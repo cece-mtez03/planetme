@@ -133,7 +133,6 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sugg-opt span{flex:1;min-width:0;overflow-wrap:anywhere}.sugg-opt em{font-style:normal;font-weight:700;color:var(--free);font-size:16px;line-height:1.2}
 .slot.plan{background:var(--soft2);color:var(--ink);border-left:3px solid var(--accent)}
 .slot.done-slot span{opacity:.8}
-.life-panel{border-color:var(--line2)}
 
 /* v11 */
 .sugg .plan-list{list-style:none;padding:0;margin:.4rem 0}
@@ -235,9 +234,6 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .tabbar .nav{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:10.5px;text-align:center;white-space:nowrap;border-radius:12px}
   .tabbar .nav i{font-style:normal;font-size:19px;line-height:1}.tabbar .nav span{margin:0}
   .more-sheet:not([hidden]){display:flex;position:fixed;inset:0 0 calc(66px + env(safe-area-inset-bottom)) 0;z-index:70;background:rgba(20,12,10,.45);align-items:flex-end}
-  .sheet-card{width:100%;background:var(--paper);border-radius:22px 22px 0 0;padding:14px;display:grid;gap:4px;box-shadow:0 -8px 24px var(--shadow)}
-  .sheet-card .nav{display:flex;align-items:center;gap:12px;font-size:15px;padding:14px;white-space:normal}
-  .sheet-card .nav i{font-style:normal;font-size:20px;width:26px;text-align:center}.sheet-card .nav span{margin:0}
   #toast{bottom:92px}
   .tl{grid-template-columns:44px 1fr;gap:8px}
   footer{padding-bottom:10px}
@@ -280,7 +276,6 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .cat-card.k-task .cc-main{border-left:4px solid #e8b64a}.cat-card.k-hobby .cc-main{border-left:4px solid var(--accent)}.cat-card.k-rest .cc-main{border-left:4px solid #7fb6e6}
 .cc-swap{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--soft);color:var(--muted);cursor:pointer;font-size:14px;line-height:1}
 .cc-swap:hover{background:var(--soft2);color:var(--ink)}
-.plan-line{margin-top:6px;border-top:1px dashed var(--line2);padding-top:10px}
 @media(max-width:520px){.cat-grid{grid-template-columns:1fr 1fr;gap:8px}.cc-main{padding:11px 30px 11px 12px}}
 
 /* v19: modo oscuro, categorías, arrastrar y editar planes */

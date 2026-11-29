@@ -2,7 +2,6 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const KEY = 'lifeos-v1'; // nombre interno antiguo: no cambiar, o se perderían los datos ya guardados
-const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DAY_SHORT = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const ENERGY = ['Baja', 'Media', 'Alta'];
@@ -170,7 +169,6 @@ function themeNow() {
   else if (t.mode === 'light' && phase === 'noche') phase = 'manana';
   return { season, phase };
 }
-const themeGlyph = () => { const t = themeNow(); return t.phase === 'noche' ? '🌙' : SEASONS[t.season].glyph; };
 const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
 const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo oscuro
   const d = new Date(), t = themeNow(), night = phaseOf(d, t.season) === 'noche', bank = SEASONS[t.season][night ? 'night' : 'day'];
@@ -440,27 +438,6 @@ function suggestionsForToday(info, nowMin) {
   return out;
 }
 /* Plan completo para un hueco: una tarea (si hay), una mezcla de hobbies de distintas categorías y un descanso */
-function planForGap(start, end, pending, evening, used) {
-  const len = end - start, n = ui.shuffle[start] || 0, seed = today() + '|' + start + '|' + n;
-  const items = []; let left = len;
-  const cands = pending.filter(t => !used.tasks.has(String(t.id)) && (!minOf(t) || minOf(t) <= len));
-  if (cands.length) {
-    const t = cands[n % cands.length], m = Math.min(minOf(t) || 45, len);
-    used.tasks.add(String(t.id)); items.push({ kind: 'task', ref: t.id, min: m, text: t.name, icon: '☷' }); left -= m;
-  }
-  const fit = data.activities.filter(a => !used.acts.has(String(a.id)) && (!evening || a.energy === 'Baja'));
-  const mix = pickMix(fit, Math.max(0, left - (left >= 60 ? 15 : 0)), seed);
-  for (const a of mix.slice(0, 3)) { used.acts.add(String(a.id)); items.push({ kind: 'hobby', ref: a.id, min: a.minutes, text: a.name, icon: '✧', cat: a.stack }); left -= a.minutes; }
-  if (left >= 15 && items.length) { const m = Math.min(20, left); items.push({ kind: 'rest', ref: '', min: m, text: 'Descansar un rato', icon: '☾' }); left -= m; }
-  let t = start; items.forEach(i => { i.s = t; t += i.min; });
-  return items;
-}
-function planRow(p) {
-  const icon = p.kind === 'task' ? '☷' : p.kind === 'hobby' ? '✧' : '☾';
-  return `<div class="item task-item"><input type="checkbox" data-plan="${esc(p.id)}" ${p.done ? 'checked' : ''} aria-label="Hecho">
-    <div class="task-main"><span class="${p.done ? 'done' : ''}">${icon} ${esc(p.text)}</span><div class="meta"><span class="meta-t">${esc(p.start)}–${esc(p.end)}</span></div></div>
-    <button class="icon-btn" data-act="del-plan" data-id="${esc(p.id)}" aria-label="Quitar de mi día">×</button></div>`;
-}
 const HIDE_SIGNIN_KEY = 'planetme-hide-signin';
 function showSignin() {
   const S = window.LifeSync && window.LifeSync.state;
@@ -1423,19 +1400,6 @@ const actions = {
     data.log.push({ id: uid(), date: today(), activityId: a.id, minutes: +a.minutes || 0 });
     save(); render();
   },
-  'plan-add-all': (id, b) => {
-    let items; try { items = JSON.parse(b.dataset.items); } catch { return; }
-    let st = +b.dataset.start;
-    for (const i of items) {
-      const m = Math.max(5, Math.min(+i.min || 30, 1439 - st));
-      let text = 'Descansar un rato';
-      if (i.kind === 'task') { const t = byId(data.tasks, i.ref); if (!t) continue; text = t.name; }
-      else if (i.kind === 'hobby') { const a = byId(data.activities, i.ref); if (!a) continue; text = a.name; }
-      data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + m), kind: i.kind, refId: i.ref || '', text, done: false });
-      st += m;
-    }
-    save(); render();
-  },
   'task-plan': id => { ui.taskPlan = same(ui.taskPlan, id) ? null : id; render(); },
   'task-plan-close': () => { ui.taskPlan = null; render(); },
   'cat-pick': () => { ui.catOpen = !ui.catOpen; render(); },
@@ -1447,7 +1411,6 @@ const actions = {
   'edit-plan': id => { ui.editPlan = same(ui.editPlan, id) ? null : id; render(); },
   'close-plan-edit': () => { ui.editPlan = null; render(); },
   'cat-swap': (id, b) => { ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; ui.moreOpen = b && b.closest('details') ? +String(id).split('|')[0] : null; render(); },
-  'sugg-shuffle': id => { ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; render(); },
   'del-log': id => { data.log = data.log.filter(l => !same(l.id, id)); save(); render(); },
   'plan-add': (id, b) => {
     const d = b.dataset, st = +d.start, m = Math.max(5, Math.min(+d.min || 30, 1439 - st));
