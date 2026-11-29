@@ -399,3 +399,5 @@ footer a{color:inherit}
 .day-line{margin:4px 0 0;font-weight:600;color:var(--head)}
 
 .done-soft{color:var(--faint)}
+
+.windown{background:linear-gradient(135deg,rgba(90,70,140,.12),transparent);border-color:rgba(120,90,170,.35)}

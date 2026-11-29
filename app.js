@@ -599,6 +599,15 @@ function renderWelcome() {
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
+const windDown = () => { const w = data.settings.windDown || {}; return { on: w.on !== false, time: w.time || '20:00' }; };
+function windDownCard(nowMin, ts) {
+  const w = windDown();
+  if (!w.on || nowMin < toMin(w.time) || data.settings.windDownSeen === ts) return '';
+  const n = data.tasks.filter(t => !t.done && t.date === ts).length;
+  const msg = n ? `Te ${n === 1 ? 'queda 1 tarea' : 'quedan ' + n + ' tareas'}, pero lo importante ya está. Lo demás puede esperar a mañana.` : 'Has terminado por hoy. Buen momento para dejar el móvil un rato.';
+  return `<section class="panel windown"><p class="eyebrow">DESCONECTAR</p><h2>Ya es hora de bajar el ritmo ☾</h2><p class="muted">${msg}</p>
+    <div class="form-actions"><button class="primary" data-act="wd-rest">Descansar ahora</button>${n ? '<button class="text-button" data-act="wd-tomorrow">Pasar lo pendiente a mañana</button>' : ''}<button class="text-button" data-act="wd-dismiss">Ahora no</button></div></section>`;
+}
 function nowStrip(info, nowMin) {
   const cur = info.slots.find(x => x.s <= nowMin && nowMin < x.e);
   const nxt = info.slots.find(x => x.s > nowMin && x.kind !== 'free');
@@ -627,6 +636,7 @@ function renderHome() {
   $('#app').innerHTML = `
     <section class="welcome compact"><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
       <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><button type="button" class="star-chip" data-act="go" data-id="sky" aria-label="Mi cielo: ${total} estrellas">✦ <b>${total}</b></button></div></section>
+    ${windDownCard(nowMin, ts)}
     ${nowStrip(info, nowMin)}
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">AGENDA</p><h2>Tu día</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver semana →</button></div>
@@ -1267,6 +1277,8 @@ function renderSettings() {
         <select name="season" aria-label="Estación"><option value="auto">Estación: automática</option>${Object.keys(SEASONS).map(k => `<option value="${k}"${data.settings.season === k ? ' selected' : ''}>${SEASONS[k].name}</option>`).join('')}</select>
         <select name="phase" aria-label="Momento del día"><option value="auto">Momento: automático</option>${[['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche']].map(([k, n]) => `<option value="${k}"${data.settings.phase === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
       </form></section>
+    <section class="panel"><p class="eyebrow">DESCONECTAR</p><h2>Aviso para descansar ${ask('A la hora que elijas, Mi día te invita a bajar el ritmo.')}</h2>
+      <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
     <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad ${ask('Tus datos se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Aquí puedes llevarte una copia o recuperarla.')}</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
@@ -1293,6 +1305,13 @@ const actions = {
   'onb-finish': () => finishOnboarding(),
   'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; render(); },
   'capture-open': () => openCapture(),
+  'wd-dismiss': () => { data.settings.windDownSeen = today(); save(); render(); },
+  'wd-tomorrow': () => { const tm = addDaysYmd(1); data.tasks.forEach(t => { if (!t.done && t.date === today()) t.date = tm; }); data.settings.windDownSeen = today(); save(); render(); toast('Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾'); },
+  'wd-rest': () => {
+    const n = new Date(), now = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 5) * 5, st = Math.ceil(nextFree(today(), now, 30) / 5) * 5;
+    if (!planConflict(today(), '', st, st + 30)) data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + 30), kind: 'rest', refId: '', text: 'Descansar un rato', done: false });
+    data.settings.windDownSeen = today(); save(); render(); toast('Descanso en tu agenda. Sin pantallas, si puedes ☾');
+  },
   'plan-tomorrow': id => {
     const pl = byId(data.plan, id); if (!pl) return;
     const len = toMin(pl.end) - toMin(pl.start), d = parseYmd(pl.date); d.setDate(d.getDate() + 1);
@@ -1480,6 +1499,7 @@ const forms = {
     data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
     save(); render();
   },
+  'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
   'dump-form': f => {
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`;
     f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean)
@@ -1691,7 +1711,7 @@ const fab = $('#fab'); if (fab) fab.addEventListener('click', () => openCapture(
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'wd-tomorrow', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);
