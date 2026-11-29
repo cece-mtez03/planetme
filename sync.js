@@ -37,6 +37,9 @@ function merge(local, cloud) { // une por id; si un elemento está en ambos, gan
   const best = { ...((local.sky && local.sky.best) || {}) }; // las estrellas ganadas se conservan: gana el máximo de cada tipo
   for (const [wk, b] of Object.entries((cloud.sky && cloud.sky.best) || {})) { const o = best[wk] || {}; best[wk] = {}; for (const x of ['t', 'h', 'r', 'b']) best[wk][x] = Math.max(+o[x] || 0, +b[x] || 0); }
   out.sky = { best, seen: 0 };
+  const arch = { ...((local.taskArchive) || {}) }; // tareas limpiadas: gana el mayor de cada semana
+  for (const [wk, a] of Object.entries(cloud.taskArchive || {})) { const o = arch[wk] || {}; arch[wk] = { tp: Math.max(+o.tp || 0, +a.tp || 0), n: Math.max(+o.n || 0, +a.n || 0) }; }
+  out.taskArchive = arch;
   return out;
 }
 
