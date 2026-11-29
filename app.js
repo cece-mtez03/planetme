@@ -223,10 +223,10 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hours: false, brush: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, brush: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
-  ui.view = view; ui.newStack = null;
+  ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
   render();
   window.scrollTo({ top: 0 });
 }
@@ -309,6 +309,17 @@ function taskEditForm(t) {
     </div>
     <div class="card-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
   </form></div>`;
+}
+function hobbyPlanForm(a) {
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = +a.minutes || 30;
+  const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowMin) >= Math.min(len, MIN_GAP));
+  const st = gap ? Math.ceil(Math.max(gap.s, nowMin) / 5) * 5 : 17 * 60, en = Math.min(gap ? gap.e : 1439, st + len);
+  return `<form data-form="hobby-plan-form" data-id="${esc(a.id)}" class="plan-form tp-form">
+    <label class="fld"><span>Día</span><input class="field" name="date" type="date" value="${today()}" required></label>
+    <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(st)}" required></label>
+    <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(Math.max(en, st + 5))}" required></label>
+    <div class="form-actions"><button class="primary small">Ponerlo en mi agenda</button><button type="button" class="text-button" data-act="hobby-plan-close">Cancelar</button></div>
+    <small class="muted">«${esc(a.name)}»: aparecerá en tu agenda y en tu calendario a esa hora.</small></form>`;
 }
 function taskPlanForm(t) {
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = minOf(t) || 45;
@@ -419,7 +430,7 @@ function suggestionsForToday(info, nowMin) {
       if (!list.length) return cat === REST_CAT ? genericRest : null;
       const key = f.s + '|' + cat, a = list[(ui.shuffle[key] || 0) % list.length];
       const g = goalOf(a), wk = weekCount(a.id);
-      return { kind: cat === REST_CAT ? 'rest' : 'hobby', ref: a.id, cat, key, more: list.length > 1, title: a.name, min: a.minutes, sub: `${a.minutes} min${g && wk < g ? ' · ' + wk + '/' + g + ' esta semana' : ''}` };
+      return { kind: cat === REST_CAT ? 'rest' : 'hobby', ref: a.id, cat, key, more: list.length > 1, all: list.map(x => ({ ref: x.id, title: x.name, min: x.minutes })), title: a.name, min: a.minutes, sub: `${a.minutes} min${g && wk < g ? ' · ' + wk + '/' + g + ' esta semana' : ''}` };
     }).filter(Boolean);
     const task = pending.find(t => !usedTasks.has(String(t.id)) && (!minOf(t) || minOf(t) <= len));
     if (task) {
@@ -543,8 +554,10 @@ function syncPlanLog(pl) {
 }
 function catCard(c, g) {
   const lab = c.kind === 'hobby' ? esc(c.cat).toUpperCase() : c.kind === 'task' ? 'TAREA' : 'DESCANSO';
-  const swap = c.more ? `<button type="button" class="cc-swap" data-act="cat-swap" data-id="${esc(c.key)}" aria-label="Otra de ${esc(c.cat)}" title="Otra de ${esc(c.cat)}">↻</button>` : '';
-  return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}" data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span><em>＋</em></button>${swap}</div>`;
+  const open = c.more && ui.catMenu === c.key;
+  const swap = c.more ? `<button type="button" class="cc-swap" data-act="cat-menu" data-id="${esc(c.key)}" aria-expanded="${open}" aria-label="Ver todas las opciones de ${esc(c.cat)}" title="Ver todas las opciones">${open ? '▴' : '↻'}</button>` : '';
+  const menu = open ? `<div class="cc-menu" role="menu"><button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>${c.all.map(o => `<button type="button" class="cc-opt" role="menuitem" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(o.ref)}" data-start="${g.s}" data-min="${o.min}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
+  return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}" data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
 }
 function catPicker() {
   const cats = orderedCats();
@@ -1062,7 +1075,7 @@ function hobbyBlock(cat, edit) {
     return `<article class="stack-card${edit && same(edit.id, a.id) ? ' editing' : ''}"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p><span class="tiny">${esc(a.tags || '')}</span>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
-      <div class="card-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">Eliminar</button></div>
+      <div class="card-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><button class="text-button tp-btn" data-act="hobby-plan" data-id="${esc(a.id)}" aria-label="Ponerlo en mi agenda" title="Ponerlo en mi agenda">＋ A mi agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">Eliminar</button></div>${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
@@ -1097,13 +1110,24 @@ function renderBrain() {
       <select id="free-energy" aria-label="Energía">${opts(ENERGY, 'Baja')}</select><button class="primary" data-act="suggest">Buscar mi plan ✧</button></div>
       <div id="plan-result" class="muted"></div></section>`;
 }
+function autoSlot(len) { // primer rato de hoy, desde ahora, donde cabe sin pisar nada
+  const n = new Date(); let c = Math.ceil(Math.max(n.getHours() * 60 + n.getMinutes(), toMin(data.settings.dayStart)) / 5) * 5; const end = toMin(data.settings.dayEnd);
+  for (let i = 0; i < 60 && c + len <= end; i++) { const hit = dayInfo(today()).blocks.find(b => c < b.e && c + len > b.s); if (!hit) return c; c = Math.ceil(hit.e / 5) * 5; }
+  return null;
+}
+function addActivityToday(a) {
+  const len = +a.minutes || 30, st = autoSlot(len); if (st == null) return null;
+  data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + len), kind: a.stack === REST_CAT ? 'rest' : 'hobby', refId: a.id, text: a.name, done: false });
+  return st;
+}
 function suggest() {
   const mins = +$('#free-time').value, energy = $('#free-energy').value;
   const allowed = data.activities.filter(a => ENERGY.indexOf(a.energy) <= ENERGY.indexOf(energy));
   const chosen = pickMix(allowed, mins);
   const total = chosen.reduce((t, a) => t + a.minutes, 0), cats = new Set(chosen.map(a => a.stack)).size;
   $('#plan-result').innerHTML = chosen.length
-    ? `<ul class="plan-list">${chosen.map(a => `<li><b>${esc(a.name)}</b> <small>${a.minutes} min · ${esc(a.stack)}</small></li>`).join('')}</ul>
+    ? `<ul class="plan-list">${chosen.map(a => `<li><b>${esc(a.name)}</b> <small>${a.minutes} min · ${esc(a.stack)}</small> <button type="button" class="text-button tp-btn" data-act="plan-hobby-auto" data-id="${esc(a.id)}" aria-label="Poner ${esc(a.name)} en mi agenda">＋ A mi agenda</button></li>`).join('')}</ul>
+       <div class="form-actions"><button type="button" class="primary small" data-act="plan-all-auto" data-ids="${chosen.map(a => esc(a.id)).join(',')}">＋ Todo el plan a mi agenda</button></div>
        <p>Un plan de ${total} minutos${cats > 1 ? ` con ${cats} categorías distintas` : ''}. Púlsalo de nuevo para otra combinación.</p>`
     : 'Aún no hay actividades que encajen. Añade alguna más o prueba con más tiempo.';
 }
@@ -1510,6 +1534,8 @@ const actions = {
     save(); render();
   },
   'task-plan': id => { ui.taskPlan = same(ui.taskPlan, id) ? null : id; render(); },
+  'hobby-plan': id => { ui.hobbyPlan = same(ui.hobbyPlan, id) ? null : id; render(); },
+  'hobby-plan-close': () => { ui.hobbyPlan = null; render(); },
   'task-plan-close': () => { ui.taskPlan = null; render(); },
   'cat-pick': () => { ui.catOpen = !ui.catOpen; render(); },
   'sugg-go': id => {
@@ -1519,9 +1545,23 @@ const actions = {
   },
   'edit-plan': id => { ui.editPlan = same(ui.editPlan, id) ? null : id; render(); },
   'close-plan-edit': () => { ui.editPlan = null; render(); },
-  'cat-swap': (id, b) => { ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; ui.moreOpen = b && b.closest('details') ? +String(id).split('|')[0] : null; render(); },
+  'plan-hobby-auto': (id, b) => {
+    const a = byId(data.activities, id); if (!a) return;
+    const st = addActivityToday(a); if (st == null) { toast('Hoy ya no queda un hueco para eso. Prueba mañana.'); return; }
+    save(); if (b) { b.textContent = '✓ En tu agenda'; b.disabled = true; } toast(`«${a.name}» está en tu agenda a las ${fmtMin(st)}`);
+  },
+  'plan-all-auto': (id, b) => {
+    const ids = String(b.dataset.ids || '').split(','), done = [];
+    ids.forEach(i => { const a = byId(data.activities, i); if (a && addActivityToday(a) != null) done.push(a); });
+    if (!done.length) { toast('Hoy ya no queda un hueco para eso. Prueba mañana.'); return; }
+    save(); $$('[data-act=plan-hobby-auto]').forEach(x => { x.textContent = '✓ En tu agenda'; x.disabled = true; }); b.disabled = true;
+    toast(done.length === ids.length ? 'Todo el plan está en tu agenda' : `${done.length} de ${ids.length} caben hoy; el resto, otro día`);
+  },
+  'cat-menu': id => { ui.catMenu = ui.catMenu === id ? null : id; render(); },
+  'cat-swap': (id, b) => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; ui.moreOpen = b && b.closest('details') ? +String(id).split('|')[0] : null; render(); },
   'del-log': id => { data.log = data.log.filter(l => !same(l.id, id)); save(); render(); },
   'plan-add': (id, b) => {
+    ui.catMenu = null;
     const d = b.dataset, st = +d.start, m = Math.max(5, Math.min(+d.min || 30, 1439 - st));
     let text = 'Descansar un rato';
     if (d.kind === 'task') { const t = byId(data.tasks, d.ref); if (!t) return; text = t.name; }
@@ -1647,6 +1687,16 @@ const forms = {
     const edit = byId(data.routines, ui.editRoutine);
     if (edit) Object.assign(edit, r); else data.routines.push({ id: uid(), over: {}, ...r });
     ui.editRoutine = null; ui.routineDay = null; save(); render();
+  },
+  'hobby-plan-form': f => {
+    const a = byId(data.activities, f.dataset.id); if (!a) return;
+    const st = toMin(f.start.value), en = toMin(f.end.value);
+    if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    const bad = planConflict(f.date.value, '', st, en);
+    if (bad) { alert(bad); return; }
+    data.plan.push({ id: uid(), date: f.date.value, start: f.start.value, end: f.end.value, kind: 'hobby', refId: a.id, text: a.name, done: false });
+    ui.hobbyPlan = null; save(); render();
+    toast(`«${a.name}» está en tu agenda de ${f.date.value === today() ? 'hoy' : fmtDate(f.date.value)} de ${f.start.value} a ${f.end.value}.`);
   },
   'task-plan-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;
@@ -1877,7 +1927,7 @@ function paintCommit(dows, s, e) {
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'wd-tomorrow', 'del-brush', 'day-off', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'day-off', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);

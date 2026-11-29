@@ -453,3 +453,13 @@ footer a{color:inherit}
 .chip-check span{display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);font-size:13px;background:var(--paper)}
 .chip-check input:checked+span{background:var(--sage);border-color:var(--accent);color:var(--head)}
 .chip-check input:focus-visible+span{outline:2px solid var(--accent)}
+
+/* ---- v29: menú de opciones por categoría ---- */
+.cat-card.menu-open{z-index:2}
+.cc-menu{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:6px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.cc-opt{display:flex;justify-content:space-between;gap:8px;align-items:center;border:0;background:transparent;text-align:left;font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.cc-opt:hover,.cc-opt:focus-visible{background:var(--sage)}.cc-opt small{color:var(--faint)}.cc-other{color:var(--accent);font-weight:600}
+.plan-list li .tp-btn{margin-left:6px}
+.cat-card{position:relative}
+.cat-card:has(.cc-menu){z-index:30}
+.cc-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);margin:0;box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:260px;overflow:auto;z-index:31}
