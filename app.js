@@ -20,12 +20,7 @@ const initial = {
   sky: { best: {}, seen: 0 },
   taskArchive: {},
   settings: { dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6 },
-  activities: [
-    { id: 1, name: 'Murdoku', stack: 'Sofá', minutes: 20, energy: 'Baja', tags: 'sin preparar, sofá' },
-    { id: 2, name: 'Leer un capítulo', stack: 'Desconexión', minutes: 30, energy: 'Baja', tags: 'sofá, tranquilo' },
-    { id: 3, name: 'Colorear por números', stack: 'Creatividad', minutes: 40, energy: 'Media', tags: 'creativo, sentado' },
-    { id: 4, name: 'Ver una serie', stack: 'Sofá', minutes: 45, energy: 'Baja', tags: 'sofá, sin preparar' }
-  ]
+  activities: []
 };
 
 /* ---------- Datos ---------- */
@@ -566,34 +561,66 @@ function gapHtml(g) {
 /* ---------- Inicio guiado (solo la primera vez) ---------- */
 const needsOnboarding = () => !data.settings.onboarded && (!(data.meta && data.meta.updatedAt) || !!ui.onb);
 function finishOnboarding() { data.settings.onboarded = true; ui.onb = null; save(); page('today'); }
+const ONB_LAST = 5;
+const ONB_PROFILES = [['trabajo', 'Trabajo', 'Tengo un horario de trabajo'], ['estudio', 'Estudio', 'Voy a clase o estudio'], ['ambos', 'Trabajo y estudio', 'Hago las dos cosas'], ['otra', 'Otra cosa', 'Sin horario fijo']];
+const HOBBY_CATALOG = [
+  ['Descanso', REST_STARTERS.map(r => r[0])],
+  ['Sofá', ['Ver una serie', 'Ver una película', 'Hacer pasatiempos', 'Jugar a videojuegos']],
+  ['Desconexión', ['Leer un capítulo', 'Escuchar un podcast']],
+  ['Creatividad', ['Dibujar o colorear', 'Escribir un diario', 'Tejer o bordar', 'Hacer manualidades']],
+  ['Música', ['Tocar la guitarra']],
+  ['Movimiento', ['Salir a correr', 'Bailar']],
+  ['Bienestar', ['Hacer yoga', 'Meditar']],
+  ['Naturaleza', ['Cuidar las plantas', 'Senderismo']],
+  ['Cocina', ['Cocinar algo rico']],
+  ['Aprender', ['Aprender un idioma']],
+  ['Social', ['Quedar con amigos']]
+];
+const SPACE_PRESETS = ['Casa', 'Trabajo', 'Estudios', 'Compras', 'Salud', 'Familia', 'Dinero'];
+const onbPrev = () => { if (!ui.onb) return; ui.onb.step = ui.onb.step === 2 && ui.onb.profile === 'otra' ? 0 : Math.max(0, ui.onb.step - 1); };
 function renderWelcome() {
-  const st = ui.onb.step, S = window.LifeSync && window.LifeSync.state;
-  const dots = [0, 1, 2].map(i => `<i class="${i === st ? 'on' : i < st ? 'done' : ''}"></i>`).join('');
+  const o = ui.onb, st = o.step, S = window.LifeSync && window.LifeSync.state, prof = o.profile || 'trabajo';
+  const dots = Array.from({ length: ONB_LAST + 1 }, (_, i) => `<i class="${i === st ? 'on' : i < st ? 'done' : ''}"></i>`).join('');
   const canSignIn = !!(S && S.configured && S.ready && !S.user);
+  const eb = `<p class="eyebrow">PASO ${st + 1} DE ${ONB_LAST + 1}</p>`, back = '<button type="button" class="text-button" data-act="onb-back">‹ Atrás</button>';
+  const rowHtml = (i, name, start, end, days) => `<div class="onb-row"><label class="fld span2"><span>Nombre</span><input class="field" name="name${i}" value="${esc(name)}" required></label>
+      <label class="fld"><span>Desde</span><input class="field" name="start${i}" type="time" value="${start}" required></label>
+      <label class="fld"><span>Hasta</span><input class="field" name="end${i}" type="time" value="${end}" required></label>
+      <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day${i}" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div></div>`;
   let body = '';
-  if (st === 0) body = `<p class="eyebrow">PASO 1 DE 3</p><h2>¿Tienes un horario fijo?</h2>
-    <p class="muted">Trabajo, clases o lo que se repita cada semana. Así solo ves tus huecos libres de verdad.</p>
-    <form data-form="onb-form" class="form-grid">
-      <label class="fld span2"><span>Nombre</span><input class="field" name="name" value="Trabajo" required></label>
-      <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="09:00" required></label>
-      <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="17:00" required></label>
-      <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${d >= 1 && d <= 5 ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
-      <label class="check span2"><input type="checkbox" name="work" checked> Es trabajo ${ask('Los días largos no verás más tareas de trabajo como sugerencia, salvo las prioritarias.')}</label>
-      <div class="form-actions span2"><button class="primary">Siguiente</button><button type="button" class="text-button" data-act="onb-next">No tengo horario fijo</button></div>
-    </form>
+  if (st === 0) body = `${eb}<h2>¿A qué dedicas tus días?</h2><p class="muted">Así te preparo un horario de partida. Luego lo cambias cuando quieras.</p>
+    <form data-form="onb-form" class="form-grid"><div class="fld span2 onb-profiles" role="radiogroup">${ONB_PROFILES.map(([k, n, d]) => `<label class="profile"><input type="radio" name="profile" value="${k}"${k === prof ? ' checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div>
+      <div class="form-actions span2"><button class="primary">Siguiente</button></div></form>
     ${canSignIn ? '<p class="muted">¿Ya usas Planet Me en otro dispositivo? <button type="button" class="text-button" data-act="sync-signin">Entrar con Google</button></p>' : ''}`;
-  else if (st === 1) body = `<p class="eyebrow">PASO 2 DE 3</p><h2>¿Qué te gusta hacer?</h2>
-    <p class="muted">Quédate con los que te apetezcan y añade los tuyos, separados por comas.</p>
+  else if (st === 1) body = `${eb}<h2>Tu horario fijo</h2><p class="muted">Lo que se repite cada semana. Así solo ves tus huecos libres de verdad.</p>
     <form data-form="onb-form" class="form-grid">
-      <div class="fld span2 checks">${data.activities.map(a => `<label class="check"><input type="checkbox" name="keep" value="${esc(a.id)}" checked> ${esc(a.name)} <small class="muted">· ${a.minutes} min</small></label>`).join('') || '<small class="muted">Aún no hay ninguno: añade el primero.</small>'}</div>
-      <label class="fld span2"><span>Añade otros</span><input class="field" name="extra" placeholder="Ej. yoga, hacer puzzles, tejer"></label>
-      <div class="form-actions span2"><button class="primary">Siguiente</button><button type="button" class="text-button" data-act="onb-back">‹ Atrás</button></div>
-    </form>`;
-  else body = `<p class="eyebrow">PASO 3 DE 3</p><h2>Tus datos, a salvo</h2>
+      ${prof === 'estudio' ? rowHtml(0, 'Clases', '09:00', '15:00', [1, 2, 3, 4, 5]) : rowHtml(0, 'Trabajo', '09:00', '17:00', [1, 2, 3, 4, 5]) + (prof === 'ambos' ? rowHtml(1, 'Clases', '18:00', '20:00', [2, 4]) : '')}
+      <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`;
+  else if (st === 2) { const w = windDown(); body = `${eb}<h2>Tu día</h2><p class="muted">Cuándo empieza y termina, y a qué hora quieres que te invite a descansar.</p>
+    <form data-form="onb-form" class="form-grid">
+      <label class="fld"><span>Empiezo a las</span><input class="field" name="dayStart" type="time" value="${esc(data.settings.dayStart)}" required></label>
+      <label class="fld"><span>Termino a las</span><input class="field" name="dayEnd" type="time" value="${esc(data.settings.dayEnd)}" required></label>
+      <label class="check span2"><input type="checkbox" name="meal" checked> Tengo un rato fijo para comer</label>
+      <label class="fld"><span>Comida desde</span><input class="field" name="mealStart" type="time" value="14:00"></label>
+      <label class="fld"><span>Comida hasta</span><input class="field" name="mealEnd" type="time" value="15:00"></label>
+      <label class="check span2"><input type="checkbox" name="wd"${w.on ? ' checked' : ''}> Avisarme para desconectar</label>
+      <label class="fld"><span>A las</span><input class="field" name="wdTime" type="time" value="${w.time}"></label>
+      <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`; }
+  else if (st === 3) body = `${eb}<h2>¿Qué te gusta hacer?</h2><p class="muted">Marca lo que te apetezca. Podrás cambiarlo siempre.</p>
+    <form data-form="onb-form" class="form-grid">
+      <div class="fld span2 onb-cats">${HOBBY_CATALOG.map(([cat, items]) => `<div class="onb-cat"><b>${esc(cat)}</b><div class="onb-chips">${items.map(n => `<label class="chip-check"><input type="checkbox" name="hobby" value="${esc(cat + '|' + n)}"${cat === 'Descanso' ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`).join('')}</div>
+      <label class="fld span2"><span>Añade otros</span><input class="field" name="extra" placeholder="Ej. hacer puzzles, patinar, fotografía"></label>
+      <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`;
+  else if (st === 4) { const pre = new Set(['Casa', ...(prof === 'estudio' ? ['Estudios'] : prof === 'ambos' ? ['Trabajo', 'Estudios'] : prof === 'trabajo' ? ['Trabajo'] : [])]);
+    body = `${eb}<h2>¿Dónde guardas tus tareas?</h2><p class="muted">Son tus espacios: cada tarea va a uno. Si no eliges ninguno, quedan en «${esc(generalName())}».</p>
+    <form data-form="onb-form" class="form-grid"><div class="fld span2 onb-chips">${SPACE_PRESETS.map(n => `<label class="chip-check"><input type="checkbox" name="space" value="${esc(n)}"${pre.has(n) || data.spaces.some(x => norm(x.name) === norm(n)) ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
+      <label class="fld span2"><span>Añade otros, separados por comas</span><input class="field" name="extra" placeholder="Ej. Mudanza, Tesis"></label>
+      <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`; }
+  else body = `${eb}<h2>Tus datos, a salvo</h2>
     <p class="muted">Ahora se guardan en este dispositivo. Si entras con Google, se sincronizan entre tu móvil y tu ordenador y no pierdes nada.</p>
     ${S && S.user ? `<p class="note">✓ Sesión iniciada como ${esc(S.user.email || S.user.name)}.</p>` : ''}
-    <div class="form-actions">${canSignIn ? '<button class="primary" data-act="sync-signin">Entrar con Google</button>' : ''}<button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button><button class="text-button" data-act="onb-back">‹ Atrás</button></div>`;
-  $('#app').innerHTML = `<section class="welcome compact"><div><p class="eyebrow">PLANET ME</p><h1>Te damos la bienvenida.</h1><p class="muted">Tu mundo, a tu ritmo. Tres pasos y listo.</p></div></section>
+    <div class="form-actions">${canSignIn ? '<button class="primary" data-act="sync-signin">Entrar con Google</button>' : ''}<button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button>${back}</div>`;
+  $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : 'Te damos la bienvenida.'}</h1><p class="muted">Tu mundo, a tu ritmo. Unas preguntas y queda a tu medida.</p></div></section>
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
@@ -1321,6 +1348,8 @@ function renderSettings() {
       <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
     <section class="panel"><p class="eyebrow">TAREAS</p><h2>Tareas completadas ${ask('Se ocultan en «Completadas» y puedes verlas. Si quieres, se borran solas pasado un tiempo; tus estrellas y tu Tracker no pierden nada.')}</h2>
       <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
+    <section class="panel"><p class="eyebrow">INTRODUCCIÓN</p><h2>Repasar la configuración inicial ${ask('Vuelves a ver las preguntas de bienvenida. No se borra nada de lo que ya tienes.')}</h2>
+      <div class="form-actions"><button class="primary small" data-act="onb-restart">Repasar ahora</button></div></section>
     <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad ${ask('Tus datos se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Aquí puedes llevarte una copia o recuperarla.')}</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
@@ -1346,8 +1375,8 @@ function renderSettings() {
 const actions = {
   go: id => page(id),
   'settings-back': () => page(ui.prev && ui.prev !== 'settings' ? ui.prev : 'today'),
-  'onb-next': () => { if (ui.onb) { ui.onb.step = Math.min(2, ui.onb.step + 1); render(); window.scrollTo({ top: 0 }); } },
-  'onb-back': () => { if (ui.onb) { ui.onb.step = Math.max(0, ui.onb.step - 1); render(); window.scrollTo({ top: 0 }); } },
+  'onb-back': () => { onbPrev(); render(); window.scrollTo({ top: 0 }); },
+  'onb-restart': () => { ui.onb = { step: 0, rerun: true }; page('today'); window.scrollTo({ top: 0 }); },
   'onb-finish': () => finishOnboarding(),
   'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; render(); },
   'capture-open': () => openCapture(),
@@ -1521,21 +1550,43 @@ const actions = {
 /* ---------- Formularios ---------- */
 const forms = {
   'onb-form': f => {
-    if (!ui.onb) return;
-    if (ui.onb.step === 0) {
-      const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
-      if (!days.length) { alert('Elige al menos un día.'); return; }
-      if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
-      data.routines.push({ id: uid(), name: f.name.value.trim() || 'Trabajo', days, start: f.start.value, end: f.end.value, work: !!f.work.checked });
-    } else if (ui.onb.step === 1) {
-      const keep = new Set([...f.querySelectorAll('input[name=keep]:checked')].map(c => c.value));
-      data.activities = data.activities.filter(a => keep.has(String(a.id)));
-      f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2).forEach(name => {
+    const o = ui.onb; if (!o) return;
+    const addRoutine = (name, days, start, end, work) => {
+      const ex = data.routines.find(r => norm(r.name) === norm(name));
+      if (ex) Object.assign(ex, { days, start, end, work });
+      else data.routines.push({ id: uid(), name, days, start, end, work, color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {} });
+    };
+    if (o.step === 0) { o.profile = f.profile.value; }
+    else if (o.step === 1) {
+      const rows = f.querySelectorAll('.onb-row'), out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const days = [...f.querySelectorAll(`input[name=day${i}]:checked`)].map(c => +c.value), start = f[`start${i}`].value, end = f[`end${i}`].value;
+        if (!days.length) { alert('Elige al menos un día.'); return; }
+        if (toMin(end) <= toMin(start)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+        out.push([f[`name${i}`].value.trim() || 'Trabajo', days, start, end, i === 0 && o.profile !== 'estudio']);
+      }
+      out.forEach(r => addRoutine(...r));
+    } else if (o.step === 2) {
+      if (toMin(f.dayEnd.value) <= toMin(f.dayStart.value)) { alert('Tu día debe terminar después de empezar.'); return; }
+      data.settings.dayStart = f.dayStart.value; data.settings.dayEnd = f.dayEnd.value;
+      if (f.meal.checked && toMin(f.mealEnd.value) > toMin(f.mealStart.value)) addRoutine('Comida', [0, 1, 2, 3, 4, 5, 6], f.mealStart.value, f.mealEnd.value, false);
+      data.settings.windDown = { on: !!f.wd.checked, time: f.wdTime.value || '20:00' };
+    } else if (o.step === 3) {
+      const has = n => data.activities.some(a => norm(a.name) === norm(n));
+      [...f.querySelectorAll('input[name=hobby]:checked')].forEach(c => {
+        const [cat, name] = c.value.split('|'); if (has(name)) return;
+        if (cat === REST_CAT) { const r = REST_STARTERS.find(x => x[0] === name); data.activities.push({ id: uid(), name, stack: REST_CAT, minutes: r ? r[1] : 20, energy: 'Baja', tags: '', goal: 0 }); return; }
+        const h = suggestHobby(name); data.activities.push({ id: uid(), name, stack: h.known ? h.stack : cat, minutes: h.minutes, energy: h.energy, tags: h.tags, goal: h.goal });
+      });
+      f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2 && !has(x)).forEach(name => {
         const h = suggestHobby(name), known = data.activities.map(a => a.stack).find(c => norm(c) === norm(h.stack));
         data.activities.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), stack: known || h.stack || 'Otros', minutes: h.minutes, energy: h.energy, tags: h.tags, goal: h.goal });
       });
+    } else if (o.step === 4) {
+      const names = [...f.querySelectorAll('input[name=space]:checked')].map(c => c.value).concat(f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2));
+      names.forEach(name => { if (data.spaces.some(x => norm(x.name) === norm(name))) return; data.spaces.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), color: COLORS[data.spaces.length % COLORS.length], work: WORK_RE.test(name) }); });
     }
-    ui.onb.step = Math.min(2, ui.onb.step + 1);
+    o.step = o.step === 0 && o.profile === 'otra' ? 2 : Math.min(ONB_LAST, o.step + 1);
     save(); render(); window.scrollTo({ top: 0 });
   },
   'task-form': f => {

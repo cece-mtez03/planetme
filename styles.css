@@ -438,3 +438,18 @@ footer a{color:inherit}
 }
 .gweek .free-total{text-transform:none}
 @media(max-width:760px){#event-form{flex-wrap:wrap}#event-form .field{flex:1 1 40%;min-width:0}#event-form input[name=name]{flex-basis:100%}}
+
+/* ---- v28: introducción guiada ---- */
+.onb-profiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.profile{display:block;cursor:pointer}.profile input{position:absolute;opacity:0}
+.profile span{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line2);border-radius:14px;background:var(--paper)}
+.profile small{color:var(--faint)}.profile input:checked+span{border-color:var(--accent);background:var(--sage)}
+.profile input:focus-visible+span{outline:2px solid var(--accent)}
+.onb-row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.onb-row .span2{grid-column:1/-1}
+.onb-cat{margin-bottom:10px}.onb-cat b{display:block;font-size:12px;letter-spacing:.06em;color:var(--faint);margin-bottom:4px;text-transform:uppercase}
+.onb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-check{cursor:pointer}.chip-check input{position:absolute;opacity:0}
+.chip-check span{display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);font-size:13px;background:var(--paper)}
+.chip-check input:checked+span{background:var(--sage);border-color:var(--accent);color:var(--head)}
+.chip-check input:focus-visible+span{outline:2px solid var(--accent)}
