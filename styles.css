@@ -132,7 +132,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sugg-opt:hover{border-color:var(--accent)}.sugg-opt:active{transform:scale(.99)}
 .sugg-opt span{flex:1;min-width:0;overflow-wrap:anywhere}.sugg-opt em{font-style:normal;font-weight:700;color:var(--free);font-size:16px;line-height:1.2}
 .slot.plan{background:var(--soft2);color:var(--ink);border-left:3px solid var(--accent)}
-.slot.done-slot span{text-decoration:line-through;opacity:.65}
+.slot.done-slot span{opacity:.8}
 .life-panel{border-color:var(--line2)}
 
 /* v11 */
@@ -222,7 +222,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .tl.past{opacity:.55}.tl.now .tl-body{box-shadow:0 0 0 2px var(--accent)}.tl.now{opacity:1}
 .tl-body .icon-btn{margin-left:auto}.tl-body input[type=checkbox]{flex:none}
 .now-tag{font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:var(--ontop);border-radius:999px;padding:2px 8px;margin-left:6px}
-.tl.done-slot .tl-name{text-decoration:line-through;opacity:.65}
+.tl.done-slot .tl-name{opacity:.8}
 .other-gaps{margin-top:.8rem}
 .sky-card{padding:12px 16px;margin:0 0 6px}.sky-card .sc-icon{font-size:1.4rem}.sky-card b{font-size:1rem}
 /* navegación inferior en el móvil */
@@ -397,3 +397,5 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 footer a{color:inherit}
 
 .day-line{margin:4px 0 0;font-weight:600;color:var(--head)}
+
+.done-soft{color:var(--faint)}

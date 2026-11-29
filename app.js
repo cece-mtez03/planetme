@@ -281,7 +281,7 @@ function slotHtml(x, ds) {
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>`
     : x.kind === 'plan' ? `<button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button>` : '';
   const tap = x.kind === 'plan' ? ` tap" role="button" tabindex="0" data-act="cal-edit" data-id="${esc(x.id)}" title="Editar` : x.kind === 'routine' ? ` tap" role="button" tabindex="0" data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${ds}" title="Editar horario` : '';
-  return `<div${x.kind === 'routine' ? ` style="--rc:${x.color}"` : ''} class="slot ${x.kind}${x.done ? ' done-slot' : ''}${tap}">${label}<span>${esc(x.name)}</span>${del}</div>`;
+  return `<div${x.kind === 'routine' ? ` style="--rc:${x.color}"` : ''} class="slot ${x.kind}${x.done ? ' done-slot' : ''}${tap}">${label}<span>${x.done ? '✓ ' : ''}${esc(x.name)}</span>${del}</div>`;
 }
 
 /* ---------- Mi día ---------- */
@@ -298,7 +298,8 @@ function taskEditForm(t) {
     <input class="field" name="name" value="${esc(t.name)}" required aria-label="Nombre de la tarea">
     <div class="edit-row">
       <select name="space" aria-label="Espacio"><option value="">General</option>${data.spaces.map(s => `<option value="${esc(s.id)}"${same(s.id, t.spaceId) ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
-      <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha">
+      <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha" oninput="this.form.nodate.checked=!this.value">
+      <label class="check"><input type="checkbox" name="nodate"${t.date ? '' : ' checked'} onchange="if(this.checked)this.form.date.value=''"> Sin fecha</label>
       ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}${repeatSelect(t.repeat)}
     </div>
     <div class="card-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
@@ -324,7 +325,7 @@ function taskRow(t, showSpace = true) {
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
-    <div class="task-main"><span class="${t.done ? 'done' : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
+    <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
     ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦ Agenda</button>` : ''}
     ${ui.view === 'tasks' ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea">✎</button>` : ''}
     <button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}`;
@@ -498,7 +499,7 @@ function tlRow(x, nowMin) {
   const attrs = `data-s="${x.s}" data-e="${x.e}" data-k="${x.kind}"`;
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
-    const pl = byId(data.plan, x.id), real = pl && pl.realMin && pl.planMin ? `<small class="tl-real">${dur(pl.realMin)} reales · ${dur(pl.planMin)} previstos</small>` : '';
+    const pl = byId(data.plan, x.id), real = '';
     const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→ mañana</button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar hora y duración">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
@@ -509,13 +510,11 @@ function tlRow(x, nowMin) {
 }
 function planEditHtml(pl, x) {
   if (!pl) return '';
-  const planned = pl.planMin || x.e - x.s, real = pl.realMin || planned;
   return `<li class="tl-editor"><form data-form="plan-form" data-id="${esc(pl.id)}" class="plan-form">
-    <label class="fld"><span>Empieza</span><input class="field" name="start" type="time" value="${fmtMin(x.s)}" required></label>
-    <label class="fld"><span>Duración prevista (min)</span><input class="field" name="min" type="number" min="5" max="720" step="5" value="${planned}" required></label>
-    <label class="fld"><span>Tiempo real (min)</span><input class="field" name="real" type="number" min="1" max="720" value="${real}"></label>
+    <label class="fld"><span>Empecé / empiezo a las</span><input class="field" name="start" type="time" value="${fmtMin(x.s)}" required></label>
+    <label class="fld"><span>Terminé / termino a las</span><input class="field" name="end" type="time" value="${fmtMin(x.e)}" required></label>
     <div class="form-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="close-plan-edit">Cerrar</button></div>
-    <small class="muted">«Tiempo real» es lo que de verdad le has dedicado: cuenta en tu Tracker y la agenda se ajusta, empujando hacia abajo lo que viene después.</small></form></li>`;
+    <small class="muted">Ocupa justo ese rato. Cuenta en tu Tracker y lo que viene después se desplaza para no pisarse.</small></form></li>`;
 }
 /* Primera hora en que cabe algo de `len` minutos desde `from` sin pisar trabajo, franjas ni eventos */
 function nextFree(ds, from, len) {
@@ -1491,7 +1490,7 @@ const forms = {
   'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
   'task-edit-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;
-    Object.assign(t, { name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
+    Object.assign(t, { name: f.name.value.trim(), date: f.nodate.checked ? '' : f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
     ui.editTask = null; save(); render();
   },
   'space-form': f => {
@@ -1539,19 +1538,18 @@ const forms = {
   },
   'plan-form': f => {
     const pl = byId(data.plan, f.dataset.id); if (!pl) return;
-    const st = toMin(f.start.value), m = Math.max(5, Math.min(720, Math.round(+f.min.value) || 30));
-    const real = Math.max(1, Math.min(720, Math.round(+f.real.value) || m)), end = st + real;
+    const st = toMin(f.start.value), end = toMin(f.end.value);
+    if (!(end > st)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
     if (end > 1439) { alert('Esa hora se sale del día.'); return; }
-    const fixed = dayInfo(pl.date).blocks.find(b => b.kind !== 'plan' && st < b.e && st + Math.min(m, real) > b.s);
+    const fixed = dayInfo(pl.date).blocks.find(b => b.kind !== 'plan' && st < b.e && end > b.s);
     if (fixed) { alert(`Se solapa con «${fixed.name}» (${fmtMin(fixed.s)}–${fmtMin(fixed.e)}).`); return; }
     const before = data.plan.find(p => p.date === pl.date && !same(p.id, pl.id) && toMin(p.start) < st && toMin(p.end) > st);
     if (before) { alert(`Se solapa con «${before.text}» (${before.start}–${before.end}).`); return; }
     const c = cascadePlans(pl, st, end);
     if (c.error) { alert(c.error); return; }
-    pl.start = fmtMin(st); pl.end = fmtMin(end);
-    if (real === m) { delete pl.realMin; delete pl.planMin; } else { pl.realMin = real; pl.planMin = m; }
+    pl.start = fmtMin(st); pl.end = fmtMin(end); delete pl.realMin; delete pl.planMin;
     c.moves.forEach(x => { x.p.start = fmtMin(x.s); x.p.end = fmtMin(x.e); });
-    if (c.moves.length) toast(`He movido ${c.moves.length} plan${c.moves.length > 1 ? 'es' : ''} más abajo para que no se pisen.`);
+    if (c.moves.length) toast(`Se han movido ${c.moves.length} plan${c.moves.length > 1 ? 'es' : ''} más abajo para que no se pisen.`);
     syncPlanLog(pl); ui.editPlan = null; save(); render();
   },
   'slot-form': f => {
