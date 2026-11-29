@@ -1072,10 +1072,20 @@ function hobbyBlock(cat, edit) {
   const acts = data.activities.filter(a => a.stack === cat);
   const cards = acts.map(a => {
     const wk = weekCount(a.id), g = goalOf(a), tn = logsOf(a.id).filter(l => l.date === today()).length;
-    return `<article class="stack-card${edit && same(edit.id, a.id) ? ' editing' : ''}"><h3>${esc(a.name)}</h3>
+    if (edit && same(edit.id, a.id)) return `<article class="stack-card editing"><form class="task-edit" data-form="activity-edit-form" data-id="${esc(a.id)}" autocomplete="off">
+      <input class="field" name="name" value="${esc(a.name)}" required aria-label="Nombre del hobby">
+      <div class="edit-grid">
+        <label class="fld"><span>Categoría</span><input class="field" name="stack" list="stack-list-edit" value="${esc(a.stack)}" required></label><datalist id="stack-list-edit">${orderedCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+        <label class="fld"><span>Minutos</span><input class="field" name="minutes" type="number" min="5" max="480" step="5" value="${esc(a.minutes)}"></label>
+        <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, a.energy)}</select></label>
+        <label class="fld"><span>Veces/semana</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Opcional" value="${goalOf(a) || ''}"></label>
+      </div>
+      <input class="field" name="tags" placeholder="Etiquetas" value="${esc(a.tags || '')}" aria-label="Etiquetas">
+      <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-edit">Cancelar</button></div></form></article>`;
+    return `<article class="stack-card"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p><span class="tiny">${esc(a.tags || '')}</span>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
-      <div class="card-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><button class="text-button tp-btn" data-act="hobby-plan" data-id="${esc(a.id)}" aria-label="Ponerlo en mi agenda" title="Ponerlo en mi agenda">＋ A mi agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">Eliminar</button></div>${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
+      <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="text-button tp-btn" data-act="hobby-plan" data-id="${esc(a.id)}" aria-label="Ponerlo en mi agenda" title="Ponerlo en mi agenda">▦ Agenda</button><button class="icon-btn" data-act="edit-activity" data-id="${esc(a.id)}" aria-label="Editar hobby">✎</button><button class="icon-btn" data-act="del-activity" data-id="${esc(a.id)}" aria-label="Eliminar hobby">×</button></div>${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
@@ -1085,14 +1095,14 @@ function hobbyBlock(cat, edit) {
 function renderBrain() {
   const edit = byId(data.activities, ui.editActivity);
   const stacks = orderedCats();
-  const v = edit || { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
+  const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = (data.settings.catCustom ? 'Las has ordenado a tu gusto. <button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : 'Van por orden alfabético. Arrastra ⋮⋮ para ordenarlas a tu gusto.') + ' Descanso va siempre la última. Toca el círculo de color para cambiar el de cada categoría.';
   $('#app').innerHTML = head('Mis hobbies', 'Tus hobbies por categorías, para elegir qué hacer más fácil.') + `
     <div class="section-head"><div><p class="eyebrow">TUS ACTIVIDADES</p><h2>Por categorías</h2></div></div>
     <p class="muted tiny sort-note">${sortNote}</p>
     <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>
     <section class="panel" id="activity-form-panel">
-      <h2>${edit ? 'Editar hobby' : 'Añade un hobby'}</h2>
+      <h2>Añade un hobby</h2>
       <form id="activity-form" class="form-grid" autocomplete="off">
         <label class="fld span2"><span>Hobby</span><input class="field" name="name" placeholder="Ej. Hacer un puzzle" value="${esc(v.name)}" required></label>
         <p class="hint span2" id="hobby-hint" aria-live="polite"></p>
@@ -1102,7 +1112,7 @@ function renderBrain() {
         <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, v.energy)}</select></label>
         <label class="fld"><span>Veces por semana (opcional)</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Ej. 3" value="${goalOf(v) || ''}"></label>
         <label class="fld span2"><span>Etiquetas</span><input class="field" name="tags" placeholder="Ej. sin preparar, sofá" value="${esc(v.tags)}"></label>
-        <div class="form-actions span2"><button class="primary">${edit ? 'Guardar cambios' : 'Guardar'}</button>${edit ? '<button type="button" class="text-button" data-act="cancel-edit">Cancelar</button>' : ''}</div>
+        <div class="form-actions span2"><button class="primary">Guardar</button></div>
       </form>
     </section>
     <section class="plan"><p class="eyebrow">PLAN SUGERIDO</p><h3>¿Qué encaja ahora? ${ask('Elige cuánto tiempo y energía tienes y verás una combinación de categorías distintas.')}</h3>
@@ -1258,8 +1268,7 @@ function recapCard() { // domingo: tu semana; lunes: la semana pasada
   if (dow !== 0 && dow !== 1) return '';
   const wk = dow === 0 ? weekStartYmd() : (() => { const x = mondayOf(new Date()); x.setDate(x.getDate() - 7); return ymd(x); })();
   const r = weekRecap(wk);
-  return `<section class="panel recap-card">${recapHtml(r, dow === 0 ? 'Tu semana, de un vistazo' : 'Tu semana pasada')}
-    <div class="form-actions"><button class="text-button" data-act="go" data-id="sky">Ver mi cielo →</button><button class="text-button" data-act="go" data-id="tracker">Ver mi tracker →</button></div></section>`;
+  return `<section class="panel recap-card">${recapHtml(r, dow === 0 ? 'Tu semana, de un vistazo' : 'Tu semana pasada')}</section>`;
 }
 function renderSky() {
   const list = skyList(), total = list.length, level = levelOf(total), seen = data.sky.seen || 0;
@@ -1458,7 +1467,7 @@ const actions = {
     data.spaces = data.spaces.filter(x => !same(x.id, s.id));
     save(); render();
   },
-  'edit-activity': id => { ui.editActivity = id; render(); const p = $('#activity-form-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'edit-activity': id => { ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
   'cancel-edit': () => { ui.editActivity = null; ui.newStack = null; render(); },
   'sync-signin': () => window.LifeSync && window.LifeSync.signIn(),
   'signin-dismiss': () => { try { localStorage.setItem(HIDE_SIGNIN_KEY, '1'); } catch {} render(); },
@@ -1670,9 +1679,14 @@ const forms = {
   'activity-form': f => {
     const stk = f.stack.value.trim(), known = data.activities.map(a => a.stack).find(c => norm(c) === norm(stk));
     const item = { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) };
-    const edit = byId(data.activities, ui.editActivity);
-    if (edit) Object.assign(edit, item); else data.activities.push({ id: uid(), ...item });
-    ui.editActivity = null; ui.newStack = null; save(); render();
+    data.activities.push({ id: uid(), ...item });
+    ui.newStack = null; save(); render();
+  },
+  'activity-edit-form': f => {
+    const a = byId(data.activities, f.dataset.id); if (!a) return;
+    const stk = f.stack.value.trim(), known = data.activities.map(x => x.stack).find(c => norm(c) === norm(stk));
+    Object.assign(a, { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) });
+    ui.editActivity = null; save(); render();
   },
   'event-form': f => {
     if (toMin(f.end.value) <= toMin(f.time.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
