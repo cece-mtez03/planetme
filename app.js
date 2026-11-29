@@ -14,6 +14,7 @@ const initial = {
   dump: [],
   spaces: [],
   routines: [],
+  lists: [],
   events: [],
   plan: [],
   log: [],
@@ -30,7 +31,9 @@ const initial = {
 /* ---------- Datos ---------- */
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
-  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; }); // las «franjas que no existen» pasan a ser rutinas normales
+  d.lists.forEach(l => { if (!Array.isArray(l.items)) l.items = []; });
   d.events = d.events.filter(e => { // un solo concepto: lo que escribías a mano en el calendario ahora es un plan
     if (!e || e.src === 'ics' || e.allDay) return true;
     const st = e.time || '09:00', en = e.end && e.end > st ? e.end : fmtMin(Math.min(toMin(st) + 60, 1439));
@@ -84,11 +87,20 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
-const isWorkRoutine = r => !r.off && (r.work !== undefined ? !!r.work : WORK_RE.test(r.name || ''));
+const isWorkRoutine = r => (r.work !== undefined ? !!r.work : WORK_RE.test(r.name || ''));
 function workMinutes(ds) {
   const dow = parseYmd(ds).getDay();
-  return data.routines.filter(r => r.days.includes(dow) && isWorkRoutine(r)).reduce((t, r) => t + Math.max(0, toMin(r.end) - toMin(r.start)), 0);
+  return data.routines.filter(r => r.days.includes(dow) && isWorkRoutine(r)).reduce((t, r) => { const w = routineOn(r, ds); return w ? t + Math.max(0, toMin(w.end) - toMin(w.start)) : t; }, 0);
 }
+const ROUTINE_COLORS = ['#7fb6e6', '#8fb996', '#e8b64a', '#d98a8a', '#c58ad8', '#e6a06a', '#6fb7b0', '#b3a58f'];
+const routineColor = r => /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : (isWorkRoutine(r) ? '#7fb6e6' : '#b3a58f');
+function routineOn(r, ds) { // ¿cuenta esta rutina ese día? (con sus cambios solo para ese día)
+  if (!r.days.includes(parseYmd(ds).getDay())) return null;
+  const o = (r.over || {})[ds];
+  if (o && o.skip) return null;
+  return { start: o && o.start ? o.start : r.start, end: o && o.end ? o.end : r.end, moved: !!o };
+}
+const ask = text => `<button type="button" class="qmark" data-act="help" aria-expanded="false" aria-label="Más información">?</button><span class="help-tip" hidden>${text}</span>`;
 const workLimitMin = () => Math.max(1, +data.settings.workLimit || 6) * 60;
 const goalOf = a => Math.max(0, Math.min(14, Math.round(+a.goal || 0)));
 const weekStartYmd = () => ymd(mondayOf(new Date()));
@@ -135,10 +147,10 @@ const opts = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''
 
 /* ---------- Tema: estación y momento del día ---------- */
 const SEASONS = {
-  primavera: { name: 'Primavera', h: 142, bg: 62, ah: 340, glyph: '🌸', day: 'Un paso cada vez. Hoy huele a flores nuevas.', night: 'Ventana entreabierta y luz suave. Ya has hecho bastante.' },
-  verano: { name: 'Verano', h: 188, bg: 46, ah: 32, glyph: '☀️', day: 'Sin prisa. Hoy toca luz, sombra y algo fresquito.', night: 'Noche templada. Buen momento para bajar el ritmo.' },
-  otono: { name: 'Otoño', h: 18, bg: 36, ah: 42, glyph: '🍂', day: 'Un paso cada vez, con algo calentito en las manos.', night: 'Manta, luz cálida y cero prisas.' },
-  invierno: { name: 'Invierno', h: 212, bg: 32, ah: 36, glyph: '❄️', day: 'Abrígate y ve a tu ritmo. Lo importante también es vivir.', night: 'Fuera hace frío; aquí dentro, calorcito. Descansa.' }
+  primavera: { name: 'Primavera', h: 142, bg: 62, ah: 340, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.','Abre la ventana: hoy todo empieza un poco de nuevo.','Sin prisa. Lo que hoy plantas, crece.','Luz larga y cabeza ligera. A tu ritmo.','Hoy toca lo pequeño, que también florece.'], night: ['Ventana entreabierta y luz suave. Ya has hecho bastante.','Huele a noche de primavera. Puedes ir parando.','Lo de mañana puede esperar a mañana.','Baja el ritmo: hoy ya floreció lo suficiente.','Luz suave y cero prisas.'] },
+  verano: { name: 'Verano', h: 188, bg: 46, ah: 32, glyph: '☀️', day: ['Sin prisa. Hoy toca luz, sombra y algo fresquito.','Días largos: hay tiempo para todo, y para nada.','Que el calor no te gane. A tu ritmo.','Agua fresca y planes sencillos.','Hoy cabe lo importante y un rato al sol.'], night: ['Noche templada. Buen momento para bajar el ritmo.','Ya refresca un poco. Respira.','Ventanas abiertas y la cabeza en paz.','El día fue largo. La noche es tuya.','Cena ligera, luz baja y cero prisas.'] },
+  otono: { name: 'Otoño', h: 18, bg: 36, ah: 42, glyph: '🍂', day: ['Un paso cada vez, con algo calentito en las manos.','Caen las hojas y se sueltan cosas. Hoy, ligereza.','Hoy cuenta más lo constante que lo grande.','Un café, un plan y a tu ritmo.','Luz dorada y lista corta: justo lo necesario.'], night: ['Manta, luz cálida y cero prisas.','Anochece pronto: tú también puedes parar.','Té caliente y el día dejado atrás.','Lo hecho, hecho está. Ahora, calma.','Aquí dentro se está bien.'] },
+  invierno: { name: 'Invierno', h: 212, bg: 32, ah: 36, glyph: '❄️', day: ['Abrígate y ve a tu ritmo. Lo importante también es vivir.','Hace frío fuera. Una cosa tras otra, sin prisa.','Días cortos: elige solo lo que importa.','Un paso pequeño también calienta.','Hoy basta con lo necesario y algo que te guste.'], night: ['Fuera hace frío; aquí dentro, calorcito. Descansa.','Noche larga: no hace falta llenarla.','Manta, luz baja y el móvil lejos.','Has llegado hasta aquí. Eso ya es mucho.','Descansa: mañana hay luz de nuevo.'] }
 };
 const PHASES = ['manana', 'tarde', 'noche'];
 const NIGHT_START = { invierno: 18.5 * 60, otono: 19.5 * 60, primavera: 20.5 * 60, verano: 21.5 * 60 };
@@ -159,7 +171,18 @@ function themeNow() {
   return { season, phase };
 }
 const themeGlyph = () => { const t = themeNow(); return t.phase === 'noche' ? '🌙' : SEASONS[t.season].glyph; };
-const themeLine = () => { const t = themeNow(); return SEASONS[t.season][t.phase === 'noche' ? 'night' : 'day']; };
+const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo oscuro
+  const d = new Date(), t = themeNow(), night = phaseOf(d, t.season) === 'noche', bank = SEASONS[t.season][night ? 'night' : 'day'];
+  return bank[dayOfYear(d) % bank.length];
+};
+function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night) {
+  const cosas = n => n === 1 ? '1 cosa' : n + ' cosas';
+  if (night) return doneN ? `Hoy has hecho ${cosas(doneN)}. Eso ya cuenta.` : 'Hoy no ha sido de hacer cosas. También vale.';
+  if (heavy) return `Día largo: ${dur(work)} de trabajo. Hoy basta con lo importante.`;
+  if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Un día para ti.';
+  return `Hoy: ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
+}
 function applyTheme() {
   const { season, phase } = themeNow();
   const S = SEASONS[season], h = S.h, bg = S.bg;
@@ -202,7 +225,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hours: false, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null;
@@ -216,17 +239,18 @@ function hobbySeg() {
 }
 function render() {
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
-  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace }[ui.view] || renderHome)();
+  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
 }
-const head = (t, sub) => `<p class="eyebrow">PLANET ME</p><h1 class="view-title">${t}</h1><p class="view-intro">${sub}</p>`;
+const head = (t, help) => `<h1 class="view-title">${t}${help ? ask(help) : ''}</h1>`;
 
 /* ---------- Calendario: cálculo de bloques y huecos ---------- */
 function dayInfo(ds) {
   const dow = parseYmd(ds).getDay();
   const blocks = [], allDay = [];
   data.routines.forEach(r => {
-    if (r.days.includes(dow)) blocks.push({ s: toMin(r.start), e: toMin(r.end), name: r.name, kind: r.off ? 'off' : 'routine', id: r.id });
+    const w = routineOn(r, ds);
+    if (w) blocks.push({ s: toMin(w.start), e: toMin(w.end), name: r.name, kind: 'routine', id: r.id, color: routineColor(r), moved: w.moved });
   });
   data.events.forEach(ev => {
     if (ev.date !== ds) return;
@@ -256,8 +280,8 @@ function slotHtml(x, ds) {
   if (x.kind === 'free') return `<div class="slot free tap" role="button" tabindex="0" data-act="slot-add" data-ds="${ds}" data-s="${x.s}" data-e="${x.e}" title="Añadir algo en este hueco">${label}<span>Libre · ${dur(x.e - x.s)}</span><em aria-hidden="true">＋</em></div>`;
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>`
     : x.kind === 'plan' ? `<button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button>` : '';
-  const tap = x.kind === 'plan' ? ` tap" role="button" tabindex="0" data-act="cal-edit" data-id="${esc(x.id)}" title="Editar` : x.kind === 'routine' ? ` tap" role="button" tabindex="0" data-act="edit-routine" data-id="${esc(x.id)}" title="Editar horario` : '';
-  return `<div class="slot ${x.kind}${x.done ? ' done-slot' : ''}${tap}">${label}<span>${esc(x.name)}</span>${del}</div>`;
+  const tap = x.kind === 'plan' ? ` tap" role="button" tabindex="0" data-act="cal-edit" data-id="${esc(x.id)}" title="Editar` : x.kind === 'routine' ? ` tap" role="button" tabindex="0" data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${ds}" title="Editar horario` : '';
+  return `<div${x.kind === 'routine' ? ` style="--rc:${x.color}"` : ''} class="slot ${x.kind}${x.done ? ' done-slot' : ''}${tap}">${label}<span>${esc(x.name)}</span>${del}</div>`;
 }
 
 /* ---------- Mi día ---------- */
@@ -275,7 +299,7 @@ function taskEditForm(t) {
     <div class="edit-row">
       <select name="space" aria-label="Espacio"><option value="">General</option>${data.spaces.map(s => `<option value="${esc(s.id)}"${same(s.id, t.spaceId) ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
       <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha">
-      ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}
+      ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}${repeatSelect(t.repeat)}
     </div>
     <div class="card-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
   </form></div>`;
@@ -297,13 +321,42 @@ function taskRow(t, showSpace = true) {
   const meta = `<span class="chip-p p-${prioOf(t).toLowerCase()}">${prioOf(t)}</span>`
     + (minOf(t) ? `<span class="meta-t">⏱ ${dur(minOf(t))}</span>` : '')
     + (sp && showSpace ? `<span class="pill" style="background:${sp.color}">${esc(sp.name)}</span>` : '')
-    + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '');
+    + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
+    + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? 'done' : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
     ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦ Agenda</button>` : ''}
     ${ui.view === 'tasks' ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea">✎</button>` : ''}
     <button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}`;
 }
+const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
+const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+function nextRepeatDate(ds, rep) {
+  const d = parseYmd(ds);
+  if (rep === 'daily') d.setDate(d.getDate() + 1);
+  else if (rep === 'weekly') d.setDate(d.getDate() + 7);
+  else { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  return ymd(d);
+}
+function spawnRepeat(t) { // al completar una tarea que se repite, aparece la siguiente
+  if (!t.repeat || t.nextId) return;
+  let nd = nextRepeatDate(t.date || today(), t.repeat), guard = 0;
+  while (nd <= today() && guard++ < 400) nd = nextRepeatDate(nd, t.repeat);
+  const n = { ...t, id: uid(), date: nd, done: false, doneAt: '' }; delete n.nextId;
+  t.nextId = n.id; data.tasks.push(n);
+}
+function unspawnRepeat(t) {
+  if (!t.nextId) return;
+  const n = byId(data.tasks, t.nextId);
+  if (n && !n.done) data.tasks = data.tasks.filter(x => !same(x.id, t.nextId));
+  delete t.nextId;
+}
+const REST_STARTERS = [['Dar un paseo', 30], ['Escuchar música', 20], ['Ver una serie sin pensar', 45], ['Tomar un té con calma', 15], ['Siesta corta', 20]];
+const reorderApply = {
+  cats: ids => { data.settings.catOrder = ids; data.settings.catCustom = true; },
+  spaces: ids => { data.settings.spaceOrder = ids; data.settings.spaceCustom = true; }
+};
+const moveBtns = () => '<span class="ro-btns"><button type="button" class="ro-btn" data-act="ro-move" data-dir="-1" aria-label="Subir">▲</button><button type="button" class="ro-btn" data-act="ro-move" data-dir="1" aria-label="Bajar">▼</button></span>';
 const MAX_CARDS = 6; // tarjetas a la vista por hueco (descanso incluido)
 const REST_CAT = 'Descanso'; // categoría predeterminada: lo que metas aquí cuenta como descanso
 const byAZ = (a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' });
@@ -446,11 +499,13 @@ function tlRow(x, nowMin) {
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
     const pl = byId(data.plan, x.id), real = pl && pl.realMin && pl.planMin ? `<small class="tl-real">${dur(pl.realMin)} reales · ${dur(pl.planMin)} previstos</small>` : '';
-    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar hora y duración">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
+    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→ mañana</button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar hora y duración">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
-  return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-name">${x.kind === 'routine' ? '◷' : '▦'} ${esc(x.name)}</span>${now}${del}</div></li>`;
+  const rc = x.kind === 'routine' ? ` style="--rc:${x.color}"` : '';
+  const edit = x.kind === 'routine' ? `<button class="icon-btn" data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${today()}" aria-label="Cambiar este horario" title="Cambiar este horario">✎</button>` : '';
+  return `<li class="${cls}" ${attrs}${rc}>${time}<div class="tl-body"><span class="tl-name">${x.kind === 'routine' ? '◷' : '▦'} ${esc(x.name)}${x.moved ? ' <small class="tl-real">solo hoy</small>' : ''}</span>${now}${edit}${del}</div></li>`;
 }
 function planEditHtml(pl, x) {
   if (!pl) return '';
@@ -520,18 +575,18 @@ function renderWelcome() {
   const canSignIn = !!(S && S.configured && S.ready && !S.user);
   let body = '';
   if (st === 0) body = `<p class="eyebrow">PASO 1 DE 3</p><h2>¿Tienes un horario fijo?</h2>
-    <p class="muted">Trabajo, clases o lo que se repita cada semana. Lo bloqueo en tu día para ver solo tus huecos de verdad libres.</p>
+    <p class="muted">Trabajo, clases o lo que se repita cada semana. Así solo ves tus huecos libres de verdad.</p>
     <form data-form="onb-form" class="form-grid">
       <label class="fld span2"><span>Nombre</span><input class="field" name="name" value="Trabajo" required></label>
       <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="09:00" required></label>
       <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="17:00" required></label>
       <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${d >= 1 && d <= 5 ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
-      <label class="check span2"><input type="checkbox" name="work" checked> Es trabajo (los días largos no te propondré más tareas de trabajo, salvo las prioritarias)</label>
+      <label class="check span2"><input type="checkbox" name="work" checked> Es trabajo ${ask('Los días largos no verás más tareas de trabajo como sugerencia, salvo las prioritarias.')}</label>
       <div class="form-actions span2"><button class="primary">Siguiente</button><button type="button" class="text-button" data-act="onb-next">No tengo horario fijo</button></div>
     </form>
     ${canSignIn ? '<p class="muted">¿Ya usas Planet Me en otro dispositivo? <button type="button" class="text-button" data-act="sync-signin">Entrar con Google</button></p>' : ''}`;
   else if (st === 1) body = `<p class="eyebrow">PASO 2 DE 3</p><h2>¿Qué te gusta hacer?</h2>
-    <p class="muted">Quédate con los que te apetezcan y añade los tuyos separados por comas. Yo te sugeriré cuánto tiempo dedicarles.</p>
+    <p class="muted">Quédate con los que te apetezcan y añade los tuyos, separados por comas.</p>
     <form data-form="onb-form" class="form-grid">
       <div class="fld span2 checks">${data.activities.map(a => `<label class="check"><input type="checkbox" name="keep" value="${esc(a.id)}" checked> ${esc(a.name)} <small class="muted">· ${a.minutes} min</small></label>`).join('') || '<small class="muted">Aún no hay ninguno: añade el primero.</small>'}</div>
       <label class="fld span2"><span>Añade otros</span><input class="field" name="extra" placeholder="Ej. yoga, hacer puzzles, tejer"></label>
@@ -545,6 +600,14 @@ function renderWelcome() {
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
+function nowStrip(info, nowMin) {
+  const cur = info.slots.find(x => x.s <= nowMin && nowMin < x.e);
+  const nxt = info.slots.find(x => x.s > nowMin && x.kind !== 'free');
+  if (!cur && !nxt) return '';
+  const a = cur ? (cur.kind === 'free' ? 'Hueco libre' : esc(cur.name)) : '';
+  const b = nxt ? `${esc(nxt.name)} · ${fmtMin(nxt.s)}` : '';
+  return `<section class="now-strip" aria-label="Ahora y siguiente">${cur ? `<span><small>AHORA</small><b>${a}</b></span>` : ''}${nxt ? `<span><small>SIGUIENTE</small><b>${b}</b></span>` : ''}</section>`;
+}
 function renderHome() {
   if (!ui.onb && needsOnboarding()) ui.onb = { step: 0 };
   if (ui.onb) return renderWelcome();
@@ -555,27 +618,30 @@ function renderHome() {
   const todays = data.tasks.filter(t => !planned.has(String(t.id)) && (t.date === ts || (!t.date && !t.done)))
     .sort((a, b) => (a.done - b.done) || ((b.date === ts) - (a.date === ts)) || PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]);
   const pendingAll = data.tasks.filter(t => !t.done).length;
+  const pendingToday = todays.filter(t => !t.done).length + data.plan.filter(p => p.date === ts && p.kind === 'task' && !p.done).length;
+  const doneToday = data.tasks.filter(t => t.done && t.doneAt === ts).length + data.plan.filter(p => p.date === ts && p.done && p.kind !== 'task').length;
   const work = workMinutes(ts), heavy = work >= workLimitMin();
   const gaps = suggestionsForToday(info, nowMin), first = gaps[0], rest = gaps.slice(1);
   const slots = info.slots.filter(x => x.kind !== 'free' || x.e > nowMin);
   const total = skyList().length;
   const nowTitle = first && first.s <= nowMin + 5 ? 'Ahora te cabe…' : 'Tu próximo hueco';
   $('#app').innerHTML = `
-    <section class="welcome compact"><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p></div>
-      <button type="button" class="star-chip" data-act="go" data-id="sky" aria-label="Mi cielo: ${total} estrellas">✦ <b>${total}</b></button></section>
+    <section class="welcome compact"><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
+      <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><button type="button" class="star-chip" data-act="go" data-id="sky" aria-label="Mi cielo: ${total} estrellas">✦ <b>${total}</b></button></div></section>
+    ${nowStrip(info, nowMin)}
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">AGENDA</p><h2>Tu día</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver semana →</button></div>
       ${info.allDay.map(ev => `<div class="slot allday"><b>Todo el día</b><span>${esc(ev.name)}</span></div>`).join('')}
-      ${slots.length ? `<ol class="timeline">${slots.map(x => tlRow(x, nowMin)).join('')}</ol>` : '<div class="empty">Nada en la agenda de hoy.</div>'}
+      ${slots.length ? `<ol class="timeline">${slots.map(x => tlRow(x, nowMin)).join('')}</ol>` : '<div class="empty">Agenda libre. <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></div>'}
     </section>
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">HOY</p><h2>Tareas de hoy</h2></div><button class="text-button" data-act="go" data-id="tasks">${pendingAll} pendientes en total →</button></div>
-      ${todays.length ? todays.map(t => taskRow(t)).join('') : '<div class="empty">Nada marcado para hoy.</div>'}
+      ${todays.length ? todays.map(t => taskRow(t)).join('') : '<div class="empty">Nada para hoy. <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></div>'}
     </section>
     <section class="panel now-panel">
       <p class="eyebrow">${first ? 'TU PRÓXIMO PLAN' : 'HOY'}</p><h2>${first ? nowTitle : 'Sin huecos por hoy'}</h2>
-      ${heavy ? `<p class="note">Hoy tienes ${dur(work)} de trabajo, así que no te propongo tareas de trabajo, salvo las de prioridad alta.</p>` : ''}
-      ${first ? catPicker() + gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">Hoy no te quedan huecos libres. Disfruta lo que tienes en la agenda.</div>'}
+      ${heavy ? `<p class="note">Día largo: ${dur(work)} de trabajo. Solo verás tareas de trabajo de prioridad alta.</p>` : ''}
+      ${first ? catPicker() + gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">Hoy no quedan huecos libres. Disfruta lo que tienes en la agenda.</div>'}
     </section>
     ${recapCard()}
     ${showSignin() ? `<section class="panel suggestion signin-card">
@@ -596,14 +662,14 @@ function spaceCard(sp) {
   const name = sp ? sp.name : 'General';
   const color = sp ? sp.color : '#e6eee6';
   return `<article class="stack-card space-card"${sp ? ` data-ro-item="${esc(sp.id)}"` : ''}>
-    <div class="space-top">${sp ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' : ''}<span class="pill" style="background:${color}">${esc(name)}</span><small>${pend} pendiente${pend === 1 ? '' : 's'}</small></div>
+    <div class="space-top">${sp ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns() : ''}<span class="pill" style="background:${color}">${esc(name)}</span><small>${pend} pendiente${pend === 1 ? '' : 's'}</small></div>
     <h3>${esc(name)}</h3>
     <div class="space-tasks">${list.map(t => taskRow(t, false)).join('') || '<p class="empty small">Sin tareas todavía</p>'}</div>
     <form class="form-row mini" data-form="task-form">
       <input type="hidden" name="space" value="${esc(id)}">
       <input class="field" name="name" placeholder="Nueva tarea…" required aria-label="Nueva tarea">
       <div class="mini-row">
-        <input class="field date" name="date" type="date" value="${today()}" aria-label="Fecha">
+        <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">
         ${minutesSelect(0)}${prioritySelect('Media')}
         <button class="primary" aria-label="Añadir tarea">+</button>
       </div>
@@ -622,9 +688,9 @@ function renderTaskDays() {
       <form class="form-row mini" data-form="task-form">
         <input class="field" name="name" placeholder="Nueva tarea…" required aria-label="Nueva tarea">
         <div class="mini-row"><select name="space" aria-label="Espacio"><option value="">General</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')}</select>
-          <input class="field date" name="date" type="date" value="${ts}" aria-label="Fecha">${minutesSelect(0)}${prioritySelect('Media')}<button class="primary" aria-label="Añadir tarea">+</button></div>
+          <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}<button class="primary" aria-label="Añadir tarea">+</button></div>
       </form></section>
-    ${html || '<section class="panel"><p class="empty">No tienes tareas pendientes. Disfruta del día ✦</p></section>'}
+    ${html || '<section class="panel"><p class="empty">Sin tareas pendientes. Disfruta del día ✦ <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></p></section>'}
     ${done.length ? `<section class="panel"><details class="sugg-more"><summary>Hechas recientemente (${done.length})</summary>${done.map(t => taskRow(t)).join('')}</details></section>` : ''}`;
 }
 function renderTasks() {
@@ -635,9 +701,9 @@ function renderTasks() {
     <section class="panel">
       <h2>Crea un espacio</h2>
       <form id="space-form" class="form-row"><input class="field" name="name" placeholder="Ej. Trabajo, Máster, Boda…" required maxlength="40"><button class="primary">Guardar</button>
-        <label class="check span-all"><input type="checkbox" name="work"> Es un espacio de trabajo (si ya has trabajado mucho ese día, no te sugeriré sus tareas, salvo las prioritarias)</label></form>
+        <label class="check span-all"><input type="checkbox" name="work"> Es un espacio de trabajo ${ask('Los días largos no verás sus tareas como sugerencia, salvo las prioritarias.')}</label></form>
     </section>
-    <div class="section-head"><div><p class="eyebrow">TUS ESPACIOS</p><h2>Mis tareas</h2></div></div>
+    <div class="section-head"><div><h2>Tus espacios</h2></div></div>
     ${data.spaces.length > 1 ? `<p class="muted tiny sort-note">${data.settings.spaceCustom ? 'Los has ordenado a tu gusto. <button class="text-button" data-act="space-az">Volver al orden A–Z</button>' : 'Van por orden alfabético. Arrastra ⋮⋮ para ordenarlos a tu gusto.'}</p>` : ''}
     <div class="stack-grid" data-ro="spaces">${orderedSpaces().map(spaceCard).join('')}${loose || !data.spaces.length ? spaceCard(null) : ''}</div>`;
 }
@@ -650,42 +716,43 @@ function gcalLink(ev) {
   const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439));
   return `${base}&dates=${d}T${ev.time.replace(':', '')}00/${d}T${e.replace(':', '')}00`;
 }
-function routinePanel(inCal) {
+function hoursPanel() {
   const er = byId(data.routines, ui.editRoutine);
-  const rv = er || { name: '', start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5], work: true, off: false };
-  return `<section class="panel" id="routine-form-wrap">
-      <p class="eyebrow">HORARIO FIJO</p><h2>Trabajo, clases y rutinas</h2>
-      <p class="muted">Lo que se repite cada semana. Se bloquea solo en los días que elijas. Pulsa ✎ para cambiar uno. Si marcas «no existe para mí», esa franja (por ejemplo la comida, de 14:00 a 15:00 todos los días) desaparece de tu día.</p>
-      ${data.routines.map(r => `<div class="item${er && same(er.id, r.id) ? ' editing-row' : ''}"><span><b>${esc(r.name)}</b>${r.off ? ' <span class="tiny">· no cuenta</span>' : isWorkRoutine(r) ? ' <span class="tiny">· trabajo</span>' : ''}</span><small>${WEEK_ORDER.filter(d => r.days.includes(d)).map(d => DAY_SHORT[d]).join(' ')} · ${esc(r.start)}–${esc(r.end)}</small><button class="icon-btn" data-act="edit-routine" data-id="${esc(r.id)}" aria-label="Editar horario">✎</button><button class="icon-btn" data-act="del-routine" data-id="${esc(r.id)}" aria-label="Eliminar horario">×</button></div>`).join('') || '<p class="empty">Aún no has añadido ningún horario fijo.</p>'}
-      <h3 class="sub-title">${er ? 'Editar «' + esc(er.name) + '»' : 'Añadir un horario fijo'}</h3>
-      <form id="routine-form" class="form-grid">
-        <label class="fld span2"><span>Nombre</span><input class="field" name="name" placeholder="Ej. Trabajo" value="${esc(rv.name)}" required></label>
-        <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${esc(rv.start)}" required></label>
-        <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(rv.end)}" required></label>
-        <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${rv.days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
-        <label class="check span2"><input type="checkbox" name="work"${isWorkRoutine(rv) ? ' checked' : ''}> Cuenta como trabajo (los días largos no te sugeriré más tareas de trabajo, salvo las prioritarias)</label>
-        <label class="check span2"><input type="checkbox" name="off"${rv.off ? ' checked' : ''}> Esta franja no existe para mí (comida, siesta…): no la muestro, no es tiempo libre y no te propongo nada en ella</label>
-        <div class="form-actions span2"><button class="primary">${er ? 'Guardar cambios' : 'Añadir horario'}</button>${er ? '<button type="button" class="text-button" data-act="cancel-routine-edit">Cancelar</button>' : ''}</div>
-      </form>
-    </section>`;
-}
-function jornadaPanel() {
-  return `<section class="panel"><p class="eyebrow">AJUSTES</p><h2>Tu jornada</h2>
-      <p class="muted">Los huecos libres se calculan dentro de este margen horario.</p>
-      <form id="settings-form" class="form-grid">
-        <label class="fld"><span>Empiezo a las</span><input class="field" name="dayStart" type="time" value="${esc(data.settings.dayStart)}" required></label>
-        <label class="fld"><span>Termino a las</span><input class="field" name="dayEnd" type="time" value="${esc(data.settings.dayEnd)}" required></label>
-        <label class="fld span2"><span>Si trabajo más de (horas), no me sugieras tareas de trabajo, salvo las prioritarias</span><input class="field" name="workLimit" type="number" min="1" max="16" step="0.5" value="${esc(data.settings.workLimit || 6)}"></label>
-        <div class="form-actions span2"><button class="primary">Guardar</button></div>
-      </form></section>`;
-}
-function icsPanel() {
+  const rv = er || { name: '', start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5], work: false, color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length] };
+  const rd = er && ui.routineDay && routineOn(er, ui.routineDay) !== null ? ui.routineDay : null, on = rd ? routineOn(er, rd) : null;
   const importedCount = data.events.filter(e => e.src === 'ics').length;
-  return `<section class="panel"><p class="eyebrow">GOOGLE CALENDAR</p><h2>Traer tu calendario de Google</h2>
-      <p class="muted">En <b>calendar.google.com → Configuración → Importar y exportar → Exportar</b> se descarga un .zip. Descomprímelo y sube aquí el archivo .ics de tu calendario. Se importan los eventos de los últimos 60 días en adelante; los que se repiten solo entran con su primera fecha. Cada plan tiene además un botón «+ Google» para enviarlo a tu Google Calendar.</p>
+  return `<section class="panel hours-panel" id="hours-panel">
+    <div class="section-head"><div><p class="eyebrow">AJUSTES DEL CALENDARIO</p><h2>Mi horario ${ask('Tu jornada y lo que se repite cada semana: trabajo, comidas, gimnasio… Cada rutina tiene su color, se bloquea en los días que elijas y no cuenta como tiempo libre.')}</h2></div><button class="text-button" data-act="hours-close">Cerrar ✕</button></div>
+    <h3 class="sub-title">Tu jornada</h3>
+    <form id="settings-form" class="form-grid">
+      <label class="fld"><span>Empiezo a las</span><input class="field" name="dayStart" type="time" value="${esc(data.settings.dayStart)}" required></label>
+      <label class="fld"><span>Termino a las</span><input class="field" name="dayEnd" type="time" value="${esc(data.settings.dayEnd)}" required></label>
+      <label class="fld span2"><span>Límite de trabajo al día (horas) ${ask('Los días que pasas de este límite no verás más tareas de trabajo como sugerencia, salvo las prioritarias.')}</span><input class="field" name="workLimit" type="number" min="1" max="16" step="0.5" value="${esc(data.settings.workLimit || 6)}"></label>
+      <div class="form-actions span2"><button class="primary small">Guardar jornada</button></div>
+    </form>
+    <div id="routine-form-wrap">
+    <h3 class="sub-title">Rutinas fijas ${ask('Lo que se repite cada semana. Toca ✎ para cambiarlo, o para moverlo solo un día concreto.')}</h3>
+    ${data.routines.map(r => `<div class="item${er && same(er.id, r.id) ? ' editing-row' : ''}"><span><i class="rdot" style="background:${routineColor(r)}"></i><b>${esc(r.name)}</b>${isWorkRoutine(r) ? ' <span class="tiny">· trabajo</span>' : ''}</span><small>${WEEK_ORDER.filter(d => r.days.includes(d)).map(d => DAY_SHORT[d]).join(' ')} · ${esc(r.start)}–${esc(r.end)}</small><button class="icon-btn" data-act="edit-routine" data-id="${esc(r.id)}" aria-label="Editar horario">✎</button><button class="icon-btn" data-act="del-routine" data-id="${esc(r.id)}" aria-label="Eliminar horario">×</button></div>`).join('') || '<p class="empty">Aún no tienes rutinas. Añade la primera: trabajo, comida, gimnasio…</p>'}
+    <h3 class="sub-title">${er ? 'Editar «' + esc(er.name) + '»' : 'Añadir una rutina'}</h3>
+    <form id="routine-form" class="form-grid">
+      <label class="fld span2"><span>Nombre</span><input class="field" name="name" placeholder="Ej. Trabajo, Comida, Gimnasio" value="${esc(rv.name)}" required></label>
+      <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${esc(rv.start)}" required></label>
+      <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(rv.end)}" required></label>
+      <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${rv.days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
+      <div class="fld span2"><span>Color</span><div class="swatches"><input class="color-in" type="color" name="color" value="${esc(routineColor(rv))}" aria-label="Color de la rutina">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+      <label class="check span2"><input type="checkbox" name="work"${isWorkRoutine(rv) ? ' checked' : ''}> Cuenta como trabajo ${ask('Si lo marcas, estas horas suman a tu jornada de trabajo.')}</label>
+      <div class="form-actions span2"><button class="primary">${er ? 'Guardar cambios' : 'Añadir rutina'}</button>${er ? '<button type="button" class="text-button" data-act="cancel-routine-edit">Cancelar</button>' : ''}</div>
+    </form>
+    ${rd ? `<div class="over-box"><h3 class="sub-title">Solo el ${esc(parseYmd(rd).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }))} ${ask('Cambia esta rutina solo ese día. El resto de la semana sigue igual.')}</h3>
+      <form data-form="routine-over-form" data-id="${esc(er.id)}" data-ds="${rd}" class="form-row">
+        <input class="field" name="start" type="time" value="${esc(on.start)}" required aria-label="Desde"><input class="field" name="end" type="time" value="${esc(on.end)}" required aria-label="Hasta"><button class="primary small">Mover solo este día</button></form>
+      <div class="card-actions"><button class="text-button" data-act="routine-skip" data-id="${esc(er.id)}" data-ds="${rd}">No la hago este día</button>${on.moved ? `<button class="text-button" data-act="routine-unover" data-id="${esc(er.id)}" data-ds="${rd}">Volver al horario normal</button>` : ''}</div></div>` : ''}
+    </div>
+    <details class="sugg-more"><summary>Importar desde Google Calendar</summary>
+      <p class="tiny">En calendar.google.com → Configuración → Importar y exportar → Exportar. Descomprime el .zip y sube aquí el .ics. Entran los eventos desde hace 60 días; los que se repiten, solo con su primera fecha.</p>
       <label class="primary file-btn">Importar archivo .ics<input type="file" id="import-ics" accept=".ics,text/calendar" hidden></label>
-      ${importedCount ? `<button class="text-button danger" data-act="clear-ics">Quitar los ${importedCount} eventos importados</button>` : ''}
-      <p class="tiny">Una sincronización automática y continua con Google necesita un servidor y la autorización de tu cuenta; esta versión funciona solo en tu dispositivo.</p></section>`;
+      ${importedCount ? `<button class="text-button danger" data-act="clear-ics">Quitar los ${importedCount} eventos importados</button>` : ''}</details>
+  </section>`;
 }
 /* Panel de edición rápida del calendario: añadir en un hueco o editar un plan */
 function calPanel() {
@@ -697,7 +764,7 @@ function calPanel() {
         <label class="fld span2"><span>¿Qué quieres poner?</span><input class="field" name="name" placeholder="Ej. Dentista, comer con mamá…" required></label>
         <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(ss)}" required></label>
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(end)}" required></label>
-        <label class="fld span2"><span>Tipo</span><select name="kind"><option value="plan">Plan solo este día</option><option value="routine">Horario que se repite (clase, rutina…)</option><option value="work">Trabajo que se repite</option><option value="off">Franja que no existe para mí (se repite)</option></select></label>
+        <label class="fld span2"><span>Tipo</span><select name="kind"><option value="plan">Plan solo este día</option><option value="routine">Rutina que se repite (comida, gimnasio…)</option><option value="work">Trabajo que se repite</option></select></label>
         <div class="fld span2"><span>Si se repite, estos días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${d === dow ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
         <div class="form-actions span2"><button class="primary">Añadir</button><button type="button" class="text-button" data-act="cal-close">Cancelar</button></div>
       </form></section>`;
@@ -715,7 +782,6 @@ function calPanel() {
         <div class="form-actions span2"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
       </form></section>`;
   }
-  if (ui.editRoutine && byId(data.routines, ui.editRoutine)) return routinePanel(true);
   return '';
 }
 function renderCalendar() {
@@ -724,10 +790,10 @@ function renderCalendar() {
   const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(monday); x.setDate(x.getDate() + i); return x; });
   const range = `${days[0].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
   const upcoming = [...data.events.filter(e => e.date >= ts), ...data.plan.filter(p => p.kind === 'custom' && p.date >= ts).map(p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end: p.end, isPlan: true }))].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 12);
-  $('#app').innerHTML = head('Mi calendario', 'Tu semana de un vistazo. Toca un hueco para añadir algo, o un bloque para editarlo.') + calPanel() + `
+  $('#app').innerHTML = head('Mi calendario', 'Toca un hueco libre para añadir algo, o un bloque para editarlo.') + (ui.hours ? hoursPanel() : '') + calPanel() + `
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">SEMANA</p><h2>${esc(range)}</h2></div>
-        <div class="week-nav"><button class="text-button" data-act="go" data-id="space" title="Tu horario fijo y tu jornada están en Mi espacio">Horario fijo →</button><button class="icon-btn" data-act="week-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="week-today">Hoy</button><button class="icon-btn" data-act="week-next" aria-label="Semana siguiente">›</button></div></div>
+        <div class="week-nav"><button class="text-button${ui.hours ? ' on' : ''}" data-act="hours-toggle" aria-expanded="${ui.hours}">⚙ Mi horario</button><button class="icon-btn" data-act="week-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="week-today">Hoy</button><button class="icon-btn" data-act="week-next" aria-label="Semana siguiente">›</button></div></div>
       <div class="week">${days.map(d => {
         const ds = ymd(d), info = dayInfo(ds);
         return `<article class="day ${ds === ts ? 'today' : ''}">
@@ -740,8 +806,7 @@ function renderCalendar() {
     </section>
 
     <section class="panel">
-      <p class="eyebrow">PLANES</p><h2>Añadir un plan</h2>
-      <p class="muted">Un plan es cualquier cosa que quieras colocar en tu día: aparece en tu semana y en Mi día. Lo que añades desde las sugerencias también es un plan.</p>
+      <p class="eyebrow">PLANES</p><h2>Añadir un plan ${ask('Un plan es cualquier cosa que quieras colocar en tu día. Aparece en tu semana y en Mi día.')}</h2>
       <form id="event-form" class="form-row">
         <input class="field" name="name" placeholder="Nombre del plan" required>
         <input class="field" name="date" type="date" value="${ts}" required>
@@ -751,7 +816,7 @@ function renderCalendar() {
       </form>
       <div class="calendar-list">${upcoming.map(e => `<div class="calendar-event"><b>${fmtDate(e.date)} · ${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</b>${esc(e.name)}
         <a class="text-button" href="${esc(gcalLink(e))}" target="_blank" rel="noopener">+ Google</a>
-        <button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">No hay planes próximos.</p>'}</div>
+        <button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">Sin planes próximos. Toca un hueco libre del calendario para añadir uno.</p>'}</div>
     </section>`;
   const wk = $('.week'), td = $('.day.today');
   if (wk && td && wk.scrollWidth > wk.clientWidth) wk.scrollLeft = Math.max(0, td.offsetLeft - wk.offsetLeft - 4);
@@ -895,7 +960,7 @@ function renderTracker() {
     return `<div class="item"><span>✓ ${esc(a ? a.name : 'Hobby eliminado')}</span><small>${+l.minutes ? l.minutes + ' min · ' : ''}<input type="date" class="date-edit" data-logdate="${esc(l.id)}" value="${esc(l.date)}" max="${today()}" aria-label="Fecha en la que lo hiciste"></small><button class="icon-btn" data-act="del-log" data-id="${esc(l.id)}" aria-label="Borrar sesión">×</button></div>`;
   }).join('');
   const empty = !data.log.length;
-  $('#app').innerHTML = head('Tracker', 'Cómo van tus hobbies: lo que haces, cuánto y cuándo. Para disfrutarlo, no para exigirte.') + `
+  $('#app').innerHTML = head('Tracker', 'Lo que haces, cuánto y cuándo. Para disfrutarlo, no para exigirte.') + `
     <section class="stats stats4">
       <article class="stat"><span class="eyebrow">SESIONES ESTA SEMANA</span><strong>${wl.length}</strong><small>${dur(mins) === '0 min' ? ['Aún nada, y está bien', 'Todavía en blanco', 'Cuando te apetezca'][new Date().getDay() % 3] : dur(mins) + ' en total'}</small></article>
       <article class="stat"><span class="eyebrow">RACHA ACTUAL</span><strong>${st}</strong><small>${st === 1 ? 'día' : 'días'} seguidos</small></article>
@@ -932,9 +997,9 @@ function hobbyBlock(cat, edit) {
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
       <div class="card-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">Eliminar</button></div>
     </article>`; }).join('');
-  const empty = cat === REST_CAT ? '<p class="empty small">Tu categoría de descanso: añade cosas como ver la tele, una siesta o escuchar música. Cuentan como descanso para tus estrellas.</p>' : '';
+  const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
-  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>'}<h3>${esc(cat)}</h3><label class="cat-color" title="Color de la categoría"><input type="color" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label>${cat === REST_CAT ? '' : `<button class="text-button" data-act="rename-stack" data-id="${esc(cat)}">Renombrar</button>`}<button class="text-button" data-act="add-to-cat" data-id="${esc(cat)}">＋ Añadir</button></div>
+  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns()}<h3>${esc(cat)}</h3><label class="cat-color" title="Color de la categoría"><input type="color" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label>${cat === REST_CAT ? '' : `<button class="text-button" data-act="rename-stack" data-id="${esc(cat)}">Renombrar</button>`}<button class="text-button" data-act="add-to-cat" data-id="${esc(cat)}">＋ Añadir</button></div>
     <div class="stack-col">${cards || empty}</div></div>`;
 }
 function renderBrain() {
@@ -942,7 +1007,7 @@ function renderBrain() {
   const stacks = orderedCats();
   const v = edit || { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = (data.settings.catCustom ? 'Las has ordenado a tu gusto. <button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : 'Van por orden alfabético. Arrastra ⋮⋮ para ordenarlas a tu gusto.') + ' Descanso va siempre la última. Toca el círculo de color para cambiar el de cada categoría.';
-  $('#app').innerHTML = head('Mis hobbies', 'Tus hobbies organizados por categorías para que elegir qué hacer sea más fácil.') + `
+  $('#app').innerHTML = head('Mis hobbies', 'Tus hobbies por categorías, para elegir qué hacer más fácil.') + `
     <div class="section-head"><div><p class="eyebrow">TUS ACTIVIDADES</p><h2>Por categorías</h2></div></div>
     <p class="muted tiny sort-note">${sortNote}</p>
     <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>
@@ -960,7 +1025,7 @@ function renderBrain() {
         <div class="form-actions span2"><button class="primary">${edit ? 'Guardar cambios' : 'Guardar'}</button>${edit ? '<button type="button" class="text-button" data-act="cancel-edit">Cancelar</button>' : ''}</div>
       </form>
     </section>
-    <section class="plan"><p class="eyebrow">PLAN SUGERIDO</p><h3>¿Qué encaja ahora?</h3><p class="muted">Dinos cuánto tiempo tienes y te proponemos una combinación de categorías distintas.</p>
+    <section class="plan"><p class="eyebrow">PLAN SUGERIDO</p><h3>¿Qué encaja ahora? ${ask('Elige cuánto tiempo y energía tienes y verás una combinación de categorías distintas.')}</h3>
       <div class="form-row"><select id="free-time" aria-label="Tiempo"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select>
       <select id="free-energy" aria-label="Energía">${opts(ENERGY, 'Baja')}</select><button class="primary" data-act="suggest">Buscar mi plan ✧</button></div>
       <div id="plan-result" class="muted"></div></section>`;
@@ -977,7 +1042,12 @@ function suggest() {
 }
 
 /* ---------- Pequeñas celebraciones ---------- */
-const CHEERS = { task: ['¡Hecho! Una cosa menos en tu cabeza ✓', 'Bien ahí. Cada tarea cuenta ✓', '¡Eso es! Respira un poco ✓', 'Un pasito más ✓'], hobby: ['Un ratito para ti, bien ganado ✧', 'Eso también cuenta ✧'], rest: ['Descansar también suma ☾', 'Bien hecho: parar es parte del plan ☾'] };
+const CHEERS = {
+  task: ['¡Hecho! Una cosa menos en tu cabeza ✓', 'Bien ahí. Cada tarea cuenta ✓', 'Eso es. Respira un poco ✓', 'Un pasito más ✓', 'Tachada. Qué gusto ✓', 'Una menos. Sin prisa con la siguiente ✓', 'Hecho es mejor que perfecto ✓', 'Lo has dejado listo ✓', 'Eso pesaba y ya no ✓', 'Bien. Te lo has ganado ✓'],
+  hobby: ['Un ratito para ti, bien ganado ✧', 'Eso también cuenta ✧', 'Tiempo bien gastado ✧', 'Esto es lo que da sentido al día ✧', 'Para ti, sin pedir permiso ✧', 'Disfrútalo: es parte del plan ✧', 'Un rato tuyo, apuntado ✧', 'Lo que te gusta importa ✧', 'Así se hace ✧', 'Qué bien sienta, ¿verdad? ✧'],
+  rest: ['Descansar también suma ☾', 'Parar es parte del plan ☾', 'Tu cabeza lo agradece ☾', 'Descanso hecho. Bien hecho ☾', 'Sin culpa: esto también cuenta ☾', 'Recargar es avanzar ☾', 'Un respiro bien merecido ☾', 'Así se cuida una ☾', 'Esto es productivo, aunque no lo parezca ☾', 'Qué buen parón ☾']
+};
+const STREAK_CHEERS = n => [`${n} días seguidos haciendo algo para ti ✦`, `Racha de ${n} días. Sin presión, pero qué bien ✦`, `${n} días seguidos: ya es un hábito que crece ✦`];
 function burst(r) {
   if (!r || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, cols = ['#e8b64a', '#c58ad8', '#7fb6e6', '#f3c969'];
@@ -990,7 +1060,10 @@ function burst(r) {
 }
 function cheer(kind, rect, newStar) {
   burst(rect);
-  if (!newStar) { const l = CHEERS[kind] || CHEERS.task; toast(l[Math.floor(Math.random() * l.length)]); }
+  if (!newStar) {
+    const sk = streak(), l = sk >= 3 && Math.random() < .3 ? STREAK_CHEERS(sk) : (CHEERS[kind] || CHEERS.task);
+    toast(l[Math.floor(Math.random() * l.length)]);
+  }
 }
 
 /* ---------- Mi cielo: estrellas, niveles y planetas ---------- */
@@ -1027,11 +1100,12 @@ function skyList() {
   Object.keys(data.sky.best).sort().forEach(k => { const b = data.sky.best[k]; for (const x of ['t', 'h', 'r', 'b']) for (let i = 0; i < (+b[x] || 0); i++) out.push({ k, x }); });
   return out;
 }
-function toast(msg) {
+function toast(msg, undo) {
   let el = $('#toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  el.textContent = msg; el.classList.add('show');
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 4500);
+  el.textContent = msg; el.classList.add('show'); el.classList.toggle('has-undo', !!undo);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Deshacer'; b.onclick = () => { el.classList.remove('show'); undo(); }; el.appendChild(b); }
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), undo ? 7000 : 4500);
 }
 function celebrate(b, a) {
   const lb = levelOf(b), la = levelOf(a);
@@ -1101,7 +1175,7 @@ function renderSky() {
   }).join('');
   const nextTxt = (v, n, noun) => `${v % n} de ${n} ${noun}`;
   const bal = [['tarea', cur.tp >= 1], ['hobby', cur.h >= 1], ['descanso', cur.r >= 1]];
-  $('#app').innerHTML = head('Mi cielo', 'Cada cosa que haces suma, también descansar. Aquí crece tu constelación.') + `
+  $('#app').innerHTML = head('Mi cielo', 'Cada cosa que haces suma, también descansar.') + `
     <section class="panel sky-hero">
       <div class="sky-top"><div><p class="eyebrow">NIVEL ${level}</p><h2>${esc(LEVELS[Math.min(level - 1, LEVELS.length - 1)])}</h2></div><div class="sky-total"><strong>${total}</strong><small>${total === 1 ? 'estrella' : 'estrellas'}</small></div></div>
       <div class="sky-stage">${skySvg(chunk, done * STARS_PER_LEVEL, seen, false)}${total ? '' : '<p class="sky-empty">Tu cielo está esperando su primera estrella ✦</p>'}</div>
@@ -1164,50 +1238,85 @@ window.addEventListener('lifesync', () => {
   renderTopAccount();
   if (ui.view === 'today') renderHome();
 });
+function listCard(l) {
+  const open = l.items.filter(i => !i.done).length;
+  return `<article class="stack-card list-card"><div class="space-top"><h3>${esc(l.name)}</h3><span class="tiny">${open}/${l.items.length}</span>
+    <button class="text-button" data-act="list-rename" data-id="${esc(l.id)}">Renombrar</button><button class="icon-btn" data-act="list-del" data-id="${esc(l.id)}" aria-label="Eliminar lista">×</button></div>
+    ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${esc(l.id)}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
+    <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required aria-label="Añadir a ${esc(l.name)}"><button class="primary small">＋</button></form></article>`;
+}
 function renderSpace() {
   const items = [...data.dump].sort((a, b) => b.created.localeCompare(a.created));
   const note = ui.dumpNote; ui.dumpNote = '';
-  $('#app').innerHTML = head('Mi espacio', 'Un lugar para tus notas, preferencias y pequeñas ideas.') + `
-    <section class="panel"><p class="eyebrow">BRAIN DUMP</p><h2>Vuelca tu cabeza</h2>
-      <p class="muted">Escribe sin ordenar todo lo que te ronde: pendientes, ideas, preocupaciones. Una idea por línea. Luego decides qué pasa a Mis tareas.</p>
-      <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="5" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para la luna de miel&#10;Preparar el índice del TFM" required></textarea>
-        <button class="primary">Guardar ideas</button></form>
+  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + `
+    <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza ${ask('Escribe sin ordenar lo que te ronde: pendientes, ideas, preocupaciones. Una por línea. Luego decides qué pasa a tus tareas.')}</h2>
+      <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
+        <button class="primary">Guardar</button></form>
       ${note ? `<p class="note">${esc(note)}</p>` : ''}
-      ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Tu cabeza está despejada por ahora.</p>'}
+      ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Nada por aquí. Cuando algo te ronde, apúntalo.</p>'}
     </section>
+    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas ${ask('Para lo que no es una tarea: películas por ver, ideas de regalo, sitios que visitar…')}</h2>
+      <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
+      ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios…</p>'}
+    </section>`;
+}
+function renderSettings() {
+  $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes', 'Tu cuenta, el aspecto de la app y tus datos.') + `
     <section class="panel" id="account-panel">${accountInner()}</section>
-    ${routinePanel(false)}
-    ${jornadaPanel()}
-    <section class="panel"><p class="eyebrow">APARIENCIA</p><h2>Tu ambiente</h2>
-      <p class="muted">Los colores cambian solos con la estación del año y con el momento del día (mañana, tarde y noche). Si prefieres, fija uno.</p>
+    <section class="panel"><p class="eyebrow">APARIENCIA</p><h2>Tu ambiente ${ask('Los colores cambian solos con la estación y el momento del día. Si prefieres, fija uno. El interruptor de arriba cambia entre claro y oscuro.')}</h2>
       <form id="theme-form" class="form-row">
         <select name="season" aria-label="Estación"><option value="auto">Estación: automática</option>${Object.keys(SEASONS).map(k => `<option value="${k}"${data.settings.season === k ? ' selected' : ''}>${SEASONS[k].name}</option>`).join('')}</select>
         <select name="phase" aria-label="Momento del día"><option value="auto">Momento: automático</option>${[['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche']].map(([k, n]) => `<option value="${k}"${data.settings.phase === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
       </form></section>
-    ${icsPanel()}
+    <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad ${ask('Tus datos se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Aquí puedes llevarte una copia o recuperarla.')}</h2>
+      <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
+      <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
     <section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona Planet Me</h2>
       <details class="sugg-more"><summary>Ver la guía rápida</summary>
         <ul class="help-list">
-          <li><b>Mi día:</b> te propone un plan para tu próximo hueco libre. Añádelo a tu día y marca cada cosa al hacerla.</li>
-          <li><b>Mis tareas:</b> agrúpalas por espacio o por día. La prioridad y la duración ayudan a sugerirte mejor.</li>
-          <li><b>Mi calendario:</b> tu semana con los huecos libres. Toca un hueco para añadir algo o un bloque para editarlo. Tu horario fijo y tu jornada se ajustan aquí, en Mi espacio.</li>
-          <li><b>Mis hobbies:</b> por categorías (puedes ordenarlas). «Descanso» es una categoría tuya para ver la tele, una siesta… <b>Tracker</b> y <b>Mi cielo</b> están dentro de Mis hobbies.  escribe un hobby y te sugiero cuánto dedicarle. El tracker te enseña cuánto y cuándo los haces.</li>
-          <li><b>Mi cielo:</b> ganas estrellas con tareas, hobbies y descansos, y desbloqueas planetas al subir de nivel. Nada se pierde.</li>
-          <li><b>Tu cuenta:</b> con Google tus datos se sincronizan entre dispositivos.</li>
+          <li><b>Mi día:</b> tu agenda, tus tareas de hoy y una idea para tu próximo hueco libre.</li>
+          <li><b>Mi calendario:</b> tu semana. Toca un hueco para añadir algo o un bloque para editarlo. En «⚙ Mi horario» pones tu jornada y tus rutinas fijas, cada una con su color.</li>
+          <li><b>Mis tareas:</b> por espacio o por día. Prioridad y duración ayudan a sugerirte mejor.</li>
+          <li><b>Mis hobbies:</b> por categorías. «Descanso» es tu categoría para ver la tele, una siesta… Dentro están el Tracker y Mi cielo.</li>
+          <li><b>Mi cielo:</b> ganas estrellas con tareas, hobbies y descansos, y subes de nivel. Nada se pierde.</li>
+          <li><b>Mi espacio:</b> el volcado mental y tus listas.</li>
         </ul></details></section>
-    <section class="panel"><h2>Tu espacio personal</h2>
-      <p class="muted">Esta versión guarda tus datos en este navegador. Puedes exportarlos como copia de seguridad.</p>
-      <button class="primary" data-act="export">Exportar mis datos</button>
-      <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></section>`;
+    <section class="panel"><p class="eyebrow">PRIVACIDAD</p><h2>Tus datos son tuyos</h2>
+      <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
 }
 
 /* ---------- Acciones (clics) ---------- */
 const actions = {
   go: id => page(id),
+  'settings-back': () => page(ui.prev && ui.prev !== 'settings' ? ui.prev : 'today'),
   'onb-next': () => { if (ui.onb) { ui.onb.step = Math.min(2, ui.onb.step + 1); render(); window.scrollTo({ top: 0 }); } },
   'onb-back': () => { if (ui.onb) { ui.onb.step = Math.max(0, ui.onb.step - 1); render(); window.scrollTo({ top: 0 }); } },
   'onb-finish': () => finishOnboarding(),
   'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; render(); },
+  'capture-open': () => openCapture(),
+  'plan-tomorrow': id => {
+    const pl = byId(data.plan, id); if (!pl) return;
+    const len = toMin(pl.end) - toMin(pl.start), d = parseYmd(pl.date); d.setDate(d.getDate() + 1);
+    const nd = ymd(d); let st = toMin(pl.start);
+    if (planConflict(nd, pl.id, st, st + len)) st = Math.ceil(nextFree(nd, st, len) / 5) * 5;
+    const bad = planConflict(nd, pl.id, st, st + len);
+    if (bad) { toast('Mañana no cabe: ' + bad); return; }
+    pl.date = nd; pl.start = fmtMin(st); pl.end = fmtMin(st + len); pl.done = false;
+    save(); render(); toast(`Pasado a mañana a las ${pl.start}`);
+  },
+  'rest-starters': () => {
+    REST_STARTERS.forEach(([name, minutes]) => { if (!data.activities.some(a => a.name.toLowerCase() === name.toLowerCase())) data.activities.push({ id: uid(), name, stack: REST_CAT, minutes, energy: 'Baja', tags: '', goal: 0 }); });
+    save(); render();
+  },
+  'ro-move': (id, b) => {
+    const it = b.closest('[data-ro-item]'), box = it && it.closest('[data-ro]'); if (!box) return;
+    const ids = [...box.querySelectorAll('[data-ro-item]')].map(n => n.dataset.roItem), k = ids.indexOf(it.dataset.roItem), j = k + (+b.dataset.dir);
+    const fixed = ids.filter(x => x === REST_CAT).length; // Descanso siempre va la última
+    if (k < 0 || j < 0 || j >= ids.length - fixed) return;
+    [ids[k], ids[j]] = [ids[j], ids[k]];
+    (reorderApply[box.dataset.ro] || (() => {}))(ids); save(); render();
+    const nb = $(`[data-ro="${box.dataset.ro}"] [data-ro-item="${CSS.escape(it.dataset.roItem)}"] [data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
+  },
   'del-task': id => { data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
   'rename-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
@@ -1234,6 +1343,9 @@ const actions = {
   'sync-delete': () => {
     if (window.LifeSync && confirm('¿Borrar tus datos de la nube y cerrar sesión? Los datos de este dispositivo no se tocan.')) window.LifeSync.deleteCloud();
   },
+  'list-rename': id => { const l = byId(data.lists, id); if (!l) return; const n = prompt('Nuevo nombre de la lista', l.name); if (n && n.trim()) { l.name = n.trim(); save(); render(); } },
+  'list-del': id => { data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
+  'list-item-del': id => { const [lid, iid] = String(id).split('|'), l = byId(data.lists, lid); if (!l) return; l.items = l.items.filter(i => !same(i.id, iid)); save(); render(); },
   'del-dump': id => { data.dump = data.dump.filter(d => !same(d.id, id)); save(); render(); },
   'dump-to-task': (id, btn) => {
     const d = byId(data.dump, id); if (!d) return;
@@ -1275,8 +1387,18 @@ const actions = {
   'week-today': () => { ui.weekOffset = 0; render(); },
   'del-event': id => { data.events = data.events.filter(e => !same(e.id, id)); save(); render(); },
   'del-routine': id => { data.routines = data.routines.filter(r => !same(r.id, id)); if (same(ui.editRoutine, id)) ui.editRoutine = null; save(); render(); },
-  'edit-routine': id => { ui.editRoutine = id; ui.slot = null; ui.calEdit = null; render(); const p = $('#routine-form') || $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-  'cancel-routine-edit': () => { ui.editRoutine = null; render(); },
+  'edit-routine': (id, b) => {
+    ui.editRoutine = id; ui.routineDay = (b && b.dataset.ds) || null; ui.hours = true; ui.slot = null; ui.calEdit = null;
+    if (ui.view !== 'calendar') page('calendar'); else render();
+    const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'cancel-routine-edit': () => { ui.editRoutine = null; ui.routineDay = null; render(); },
+  'hours-toggle': () => { ui.hours = !ui.hours; if (!ui.hours) { ui.editRoutine = null; ui.routineDay = null; } render(); if (ui.hours) { const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+  'hours-close': () => { ui.hours = false; ui.editRoutine = null; ui.routineDay = null; render(); },
+  'routine-skip': (id, b) => { const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'routine-unover': (id, b) => { const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
+  help: (id, b) => { const tip = b.nextElementSibling; if (!tip) return; tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden)); },
   'toggle-work': id => { const sp = byId(data.spaces, id); if (!sp) return; sp.work = !isWorkSpace(sp); save(); render(); },
   'log-hobby': id => {
     const a = byId(data.activities, id); if (!a) return;
@@ -1356,7 +1478,7 @@ const forms = {
     save(); render(); window.scrollTo({ top: 0 });
   },
   'task-form': f => {
-    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, done: false });
+    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
     save(); render();
   },
   'dump-form': f => {
@@ -1365,9 +1487,11 @@ const forms = {
       .forEach(text => data.dump.push({ id: uid(), text, created }));
     save(); render();
   },
+  'list-form': f => { data.lists.push({ id: uid(), name: f.name.value.trim(), items: [] }); save(); render(); },
+  'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
   'task-edit-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;
-    Object.assign(t, { name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value });
+    Object.assign(t, { name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
     ui.editTask = null; save(); render();
   },
   'space-form': f => {
@@ -1398,10 +1522,10 @@ const forms = {
     const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
     if (!days.length) { alert('Elige al menos un día.'); return; }
     if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
-    const off = !!f.off.checked, r = { name: f.name.value.trim(), days, start: f.start.value, end: f.end.value, work: off ? false : !!f.work.checked, off };
+    const r = { name: f.name.value.trim(), days, start: f.start.value, end: f.end.value, work: !!f.work.checked, color: f.color.value };
     const edit = byId(data.routines, ui.editRoutine);
-    if (edit) Object.assign(edit, r); else data.routines.push({ id: uid(), ...r });
-    ui.editRoutine = null; save(); render();
+    if (edit) Object.assign(edit, r); else data.routines.push({ id: uid(), over: {}, ...r });
+    ui.editRoutine = null; ui.routineDay = null; save(); render();
   },
   'task-plan-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;
@@ -1441,7 +1565,7 @@ const forms = {
     } else {
       const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
       if (!days.length) { alert('Elige al menos un día.'); return; }
-      data.routines.push({ id: uid(), name, days, start: f.start.value, end: f.end.value, work: kind === 'work', off: kind === 'off' });
+      data.routines.push({ id: uid(), name, days, start: f.start.value, end: f.end.value, work: kind === 'work', color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {} });
     }
     ui.slot = null; save(); render();
   },
@@ -1455,6 +1579,12 @@ const forms = {
     pl.date = f.date.value; pl.start = f.start.value; pl.end = f.end.value;
     delete pl.realMin; delete pl.planMin;
     syncPlanLog(pl); ui.calEdit = null; save(); render();
+  },
+  'routine-over-form': f => {
+    const r = byId(data.routines, f.dataset.id); if (!r) return;
+    if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    r.over = { ...(r.over || {}), [f.dataset.ds]: { start: f.start.value, end: f.end.value } };
+    ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render();
   },
   'settings-form': f => {
     if (toMin(f.dayEnd.value) <= toMin(f.dayStart.value)) { alert('El final de la jornada debe ser posterior al inicio.'); return; }
@@ -1477,19 +1607,22 @@ app.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.task !== undefined) {
     const task = byId(data.tasks, t.dataset.task);
-    if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
+    if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; if (t.checked) spawnRepeat(task); else unspawnRepeat(task); save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
   } else if (t.dataset.plan !== undefined) {
     const pl = byId(data.plan, t.dataset.plan);
     if (pl) {
       const r = t.getBoundingClientRect(), n0 = skyList().length;
       pl.done = t.checked;
-      if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; } }
+      if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; if (t.checked) spawnRepeat(tk); else unspawnRepeat(tk); } }
       syncPlanLog(pl); // hacerlo en tu día cuenta como sesión en el tracker (con el tiempo real si lo indicas)
       if (t.checked && pl.kind !== 'custom' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
       else if (!t.checked && same(ui.editPlan, pl.id)) ui.editPlan = null;
       save(); render();
       if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
     }
+  } else if (t.dataset.listitem !== undefined) {
+    const [lid, iid] = t.dataset.listitem.split('|'), l = byId(data.lists, lid), i = l && l.items.find(x => same(x.id, iid));
+    if (i) { i.done = t.checked; save(); render(); }
   } else if (t.dataset.catcolor !== undefined) {
     data.settings.catColors = { ...(data.settings.catColors || {}), [t.dataset.catcolor]: t.value };
     save(); render();
@@ -1532,12 +1665,47 @@ $('#mode-toggle').addEventListener('click', () => {
   data.settings.mode = themeNow().phase === 'noche' ? 'light' : 'dark';
   save(); applyTheme(); render();
 });
+function openCapture() {
+  closeCapture();
+  const el = document.createElement('div'); el.id = 'capture'; el.className = 'capture';
+  el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
+    <h2>Apuntar</h2>
+    <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label></div>
+    <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el || e.target.matches('[data-cap-close]')) closeCapture(); });
+  el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', () => el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked))));
+  el.querySelector('#capture-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, lines = f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
+    if (!lines.length) return;
+    const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
+    lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
+    save(); closeCapture(); render();
+    toast(`${lines.length === 1 ? 'Apuntado' : lines.length + ' apuntadas'} en ${task ? 'Mis tareas' : 'Volcado mental'} ✓`);
+  });
+  setTimeout(() => { const t = el.querySelector('textarea'); if (t) t.focus(); }, 30);
+}
+function closeCapture() { const el = $('#capture'); if (el) el.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCapture(); });
+const fab = $('#fab'); if (fab) fab.addEventListener('click', () => openCapture());
+function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
+$('#settings-btn').addEventListener('click', () => openSettings());
+/* Todo lo que se elimina se puede deshacer unos segundos */
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
+  const fn = actions[k]; if (!fn) return;
+  actions[k] = (id, b) => {
+    const snap = JSON.stringify(data); fn(id, b);
+    if (JSON.stringify(data) !== snap) toast(k === 'routine-skip' ? 'Rutina quitada solo ese día' : 'Eliminado', () => { data = normalize(JSON.parse(snap)); save(); render(); });
+  };
+});
 $('.brand').addEventListener('click', e => { e.preventDefault(); page('today'); });
 $('#top-account').addEventListener('click', () => {
   const S = window.LifeSync && window.LifeSync.state;
   if (!S) return;
   if (!S.user) { window.LifeSync.signIn(); return; }
-  page('space');
+  openSettings();
   const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 applyTheme();
@@ -1594,10 +1762,7 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', () => naviga
 (function dragBlocks() {
   let d = null;
   const clear = () => $$('.ro-before,.ro-after').forEach(n => n.classList.remove('ro-before', 'ro-after'));
-  const apply = {
-    cats: ids => { data.settings.catOrder = ids; data.settings.catCustom = true; },
-    spaces: ids => { data.settings.spaceOrder = ids; data.settings.spaceCustom = true; }
-  };
+  const apply = reorderApply;
   app.addEventListener('pointerdown', e => {
     const g = e.target.closest('[data-ro-grip]'); if (!g) return;
     const item = g.closest('[data-ro-item]'), box = item && item.closest('[data-ro]'); if (!box) return;
