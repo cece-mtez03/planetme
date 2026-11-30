@@ -223,7 +223,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, brush: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -767,10 +767,38 @@ function gcalLink(ev) {
   const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439));
   return `${base}&dates=${d}T${ev.time.replace(':', '')}00/${d}T${e.replace(':', '')}00`;
 }
-function brushes() { // un «pincel» por cada tipo de rutina que ya tienes
+const TR_TIMES = (() => { const a = []; for (let m = 0; m <= 1410; m += 30) a.push(fmtMin(m)); a.push('23:59'); return a; })();
+const typeRoutines = k => data.routines.filter(r => norm(r.name) === k);
+function typeList() { // un «tipo» por cada nombre de rutina (Trabajo, Comida…)
   const m = new Map();
-  data.routines.forEach(r => { const k = norm(r.name); if (!m.has(k)) m.set(k, { id: r.id, name: r.name, color: routineColor(r), work: isWorkRoutine(r) }); });
+  data.routines.forEach(r => { const k = norm(r.name); if (!m.has(k)) m.set(k, { k, id: r.id, name: r.name, color: routineColor(r), work: isWorkRoutine(r) }); });
   return [...m.values()];
+}
+function typeMap(k) { // {día: [{start,end}]} ordenado
+  const m = {}; WEEK_ORDER.forEach(d => { m[d] = []; });
+  typeRoutines(k).forEach(r => r.days.forEach(d => m[d].push({ start: r.start, end: r.end })));
+  WEEK_ORDER.forEach(d => m[d].sort((a, b) => toMin(a.start) - toMin(b.start)));
+  return m;
+}
+function typeSave(k, map, meta) { // reconstruye las rutinas del tipo a partir del mapa por días
+  const old = typeRoutines(k), over = {};
+  old.forEach(r => { over[r.start + '|' + r.end] = { ...(over[r.start + '|' + r.end] || {}), ...(r.over || {}) }; });
+  const g = new Map();
+  WEEK_ORDER.forEach(d => map[d].forEach(x => { const key = x.start + '|' + x.end; if (!g.has(key)) g.set(key, { start: x.start, end: x.end, days: [] }); g.get(key).days.push(d); }));
+  const pos = data.routines.findIndex(r => norm(r.name) === k);
+  data.routines = data.routines.filter(r => norm(r.name) !== k);
+  const nr = [...g.values()].map(x => ({ id: uid(), name: meta.name, color: meta.color, work: !!meta.work, days: x.days, start: x.start, end: x.end, over: over[x.start + '|' + x.end] || {} }));
+  data.routines.splice(pos < 0 ? data.routines.length : pos, 0, ...nr);
+}
+const typeMeta = k => { const r = typeRoutines(k)[0]; return r ? { name: r.name, color: routineColor(r), work: isWorkRoutine(r) } : null; };
+function typeCard(t) {
+  const map = typeMap(t.k), open = ui.rtOpen === t.k, tot = WEEK_ORDER.filter(d => map[d].length).length;
+  const sel = (cur, f, d, i) => `<select class="rt-sel" data-tr="${f}" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="${f === 'start' ? 'Desde' : 'Hasta'}">${(TR_TIMES.includes(cur) ? TR_TIMES : [...TR_TIMES, cur].sort()).map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+  const body = open ? `<div class="rt-body">
+      <div class="rt-meta"><input class="field" data-tr="name" data-k="${esc(t.k)}" value="${esc(t.name)}" aria-label="Nombre"><input class="color-in" type="color" data-tr="color" data-k="${esc(t.k)}" value="${esc(t.color)}" aria-label="Color"><label class="check"><input type="checkbox" data-tr="work" data-k="${esc(t.k)}"${t.work ? ' checked' : ''}> Es trabajo ${ask('Si lo marcas, estas horas suman a tu jornada de trabajo y los días libres las quitan.')}</label></div>
+      ${WEEK_ORDER.map(d => `<div class="rt-day"><b>${DAY_SHORT[d]}</b><div class="rt-ranges">${map[d].map((x, i) => `<span class="rt-range">${sel(x.start, 'start', d, i)}<span>–</span>${sel(x.end, 'end', d, i)}<button type="button" class="icon-btn" data-act="tr-del" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="Quitar este tramo">×</button></span>`).join('') || '<span class="muted tiny">Libre</span>'}<button type="button" class="text-button tp-btn" data-act="tr-add" data-k="${esc(t.k)}" data-dow="${d}">＋ ${map[d].length ? 'otro tramo' : 'poner horas'}</button>${map[d].length ? `<button type="button" class="text-button tp-btn" data-act="tr-copy" data-k="${esc(t.k)}" data-dow="${d}" title="Copiar este horario de lunes a viernes">⧉ L–V</button>` : ''}</div></div>`).join('')}
+      <div class="card-actions"><button type="button" class="text-button danger" data-act="del-brush" data-id="${esc(t.id)}">Quitar «${esc(t.name)}» de toda la semana</button></div></div>` : '';
+  return `<div class="rtype${open ? ' open' : ''}" style="--rc:${t.color}"><button type="button" class="rt-head" data-act="rt-toggle" data-k="${esc(t.k)}" aria-expanded="${open}"><i class="rdot"></i><b>${esc(t.name)}</b><small class="muted">${tot ? tot + (tot === 1 ? ' día' : ' días') : ''}</small><span class="grow"></span><span>${open ? '▴' : '▾'}</span></button>${body}</div>`;
 }
 function dayOffRanges() {
   const ds = [...(data.settings.daysOff || [])].filter(d => d >= today()).sort(), out = [];
@@ -783,18 +811,14 @@ function hoursPanel() {
   const rv = er || { name: '', start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5], work: false, color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length] };
   const rd = er && ui.routineDay && routineOn(er, ui.routineDay) !== null ? ui.routineDay : null, on = rd ? routineOn(er, rd) : null;
   const importedCount = data.events.filter(e => e.src === 'ics').length;
-  const br = brushes(), sel = ui.brush;
-  const isSel = b => sel && !sel.erase && norm(sel.name) === norm(b.name);
   const fmtR = r => r.from === r.to ? fmtDate(r.from) : `${fmtDate(r.from)} – ${fmtDate(r.to)}`;
   return `<section class="panel hours-panel" id="hours-panel">
-    <div class="section-head"><div><p class="eyebrow">AJUSTES DEL CALENDARIO</p><h2>Mi horario ${ask('Elige un pincel y arrastra sobre la semana para marcar tu trabajo, tus comidas, el gimnasio… Lo que pintes se repite cada semana y no cuenta como tiempo libre.')}</h2></div><button class="text-button" data-act="hours-close">Cerrar ✕</button></div>
-    <h3 class="sub-title">Pinta tu semana ${ask('Elige un pincel y arrastra sobre las horas de la semana (varios días a la vez, si quieres). Pintar encima de algo lo sustituye. En el móvil verás un día cada vez.')}</h3>
-    <div class="brushes" role="group" aria-label="Pinceles">${br.map(b => `<span class="brush-wrap"><button type="button" class="brush${isSel(b) ? ' on' : ''}" style="--rc:${b.color}" data-act="brush-pick" data-id="${esc(b.id)}" aria-pressed="${isSel(b)}"><i class="rdot"></i>${esc(b.name)}</button><button type="button" class="icon-btn" data-act="edit-routine" data-id="${esc(b.id)}" aria-label="Editar ${esc(b.name)}">✎</button><button type="button" class="icon-btn" data-act="del-brush" data-id="${esc(b.id)}" aria-label="Quitar ${esc(b.name)} de la semana">×</button></span>`).join('')}
-      <button type="button" class="brush erase${sel && sel.erase ? ' on' : ''}" data-act="brush-erase" aria-pressed="${!!(sel && sel.erase)}">⌫ Borrar</button></div>
-    <form id="brush-form" class="form-row brush-form"><input class="field" name="name" placeholder="Nuevo pincel: Trabajo, Comida…" required aria-label="Nombre del pincel">
-      <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[br.length % ROUTINE_COLORS.length]}" aria-label="Color">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
-      <label class="check"><input type="checkbox" name="work"> Cuenta como trabajo ${ask('Si lo marcas, estas horas suman a tu jornada de trabajo y los días libres las quitan.')}</label><button class="primary small">Crear pincel</button></form>
-    ${sel ? `<p class="tiny paint-note">${sel.erase ? 'Borrando.' : 'Pintando «' + esc(sel.name) + '».'} Arrastra sobre la semana de abajo. <button type="button" class="text-button" data-act="brush-off">Dejar de pintar</button></p>` : ''}
+    <div class="section-head"><div><p class="eyebrow">AJUSTES DEL CALENDARIO</p><h2>Mi horario ${ask('Pon tu trabajo, tus comidas, el gimnasio… con sus horas de cada día. Se repite cada semana y no cuenta como tiempo libre.')}</h2></div><button class="text-button" data-act="hours-close">Cerrar ✕</button></div>
+    <h3 class="sub-title">Tu semana ${ask('Abre un tipo (Trabajo, Comida…) y elige las horas de cada día con los desplegables. Con × quitas un tramo y con ＋ añades otro. Lo que pongas se repite cada semana y no cuenta como tiempo libre.')}</h3>
+    <div class="rtypes">${typeList().map(typeCard).join('') || '<small class="muted">Aún no tienes nada en tu semana. Crea el primero aquí abajo.</small>'}</div>
+    <form id="brush-form" class="form-row brush-form"><input class="field" name="name" placeholder="Nuevo: Trabajo, Comida, Gimnasio…" required aria-label="Nombre">
+      <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[typeList().length % ROUTINE_COLORS.length]}" aria-label="Color">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+      <label class="check"><input type="checkbox" name="work"> Es trabajo</label><button class="primary small">Crear</button></form>
     <h3 class="sub-title">Días libres ${ask('Festivos o vacaciones: esos días no cuenta tu trabajo. También puedes marcar un día con «Libre» en su cabecera.')}</h3>
     <form data-form="dayoff-form" class="form-row"><input class="field" name="from" type="date" required aria-label="Desde"><input class="field" name="to" type="date" aria-label="Hasta (opcional)"><button class="primary small">Marcar libres</button></form>
     <div class="chips">${dayOffRanges().map(r => `<span class="chip on">${esc(fmtR(r))}<button type="button" class="icon-btn" data-act="dayoff-del" data-from="${r.from}" data-to="${r.to}" aria-label="Quitar">×</button></span>`).join('') || '<small class="muted">Ningún día libre próximo.</small>'}</div>
@@ -864,7 +888,7 @@ function renderCalendar() {
   const ds0 = ymd, infos = days.map(d => dayInfo(ymd(d))), nowD = new Date(), nowMin = nowD.getHours() * 60 + nowD.getMinutes();
   const allB = infos.flatMap(i => i.blocks), anyAll = infos.some(i => i.allDay.length);
   const lo = Math.max(0, Math.min(Math.floor(toMin(data.settings.dayStart) / 60), ...allB.map(b => Math.floor(b.s / 60)))), hi = Math.min(24, Math.max(Math.ceil(toMin(data.settings.dayEnd) / 60), ...allB.map(b => Math.ceil(b.e / 60))));
-  const todayIdx = days.findIndex(d => ymd(d) === ts), sel = ui.calDay != null ? ui.calDay : (todayIdx >= 0 ? todayIdx : 0), paint = !!(ui.hours && ui.brush);
+  const todayIdx = days.findIndex(d => ymd(d) === ts), sel = ui.calDay != null ? ui.calDay : (todayIdx >= 0 ? todayIdx : 0);
   const range = `${days[0].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
   const upcoming = [...data.events.filter(e => e.date >= ts), ...data.plan.filter(p => p.kind === 'custom' && p.date >= ts).map(p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end: p.end, isPlan: true }))].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 12);
   $('#app').innerHTML = head('Mi calendario', 'Toca un hueco para añadir algo, o un bloque para editarlo.') + (ui.hours ? hoursPanel() : '') + calPanel() + `
@@ -872,7 +896,7 @@ function renderCalendar() {
       <div class="section-head"><div><p class="eyebrow">SEMANA</p><h2>${esc(range)}</h2></div>
         <div class="week-nav"><button class="text-button${ui.hours ? ' on' : ''}" data-act="hours-toggle" aria-expanded="${ui.hours}">⚙ Mi horario</button><button class="icon-btn" data-act="week-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="week-today">Hoy</button><button class="icon-btn" data-act="week-next" aria-label="Semana siguiente">›</button></div></div>
       <div class="gtabs" role="tablist" aria-label="Día de la semana">${days.map((d, i) => `<button type="button" role="tab" class="${i === sel ? 'on' : ''}${ds0(d) === ts ? ' is-today' : ''}" data-act="cal-day" data-id="${i}">${esc(d.toLocaleDateString('es-ES', { weekday: 'narrow' }))}<small>${d.getDate()}</small></button>`).join('')}</div>
-      <div class="gridwrap${paint ? ' painting' : ''}">
+      <div class="gridwrap">
         <div class="gaxis" aria-hidden="true"><div class="ghead"></div>${anyAll ? '<div class="gallday"></div>' : ''}<div class="gbody" style="height:${(hi - lo) * 48}px">${Array.from({ length: hi - lo }, (_, k) => `<span style="top:${k * 48}px">${lo + k}:00</span>`).join('')}</div></div>
         <div class="week gweek" data-lo="${lo}" data-hi="${hi}">${days.map((d, i) => {
           const ds = ymd(d), info = infos[i], off = isDayOff(ds);
@@ -1391,7 +1415,7 @@ function renderSettings() {
         <ul class="help-list">
           <li><b>Apuntar algo rápido:</b> el botón ＋ (en el móvil, abajo a la derecha). Una cosa por línea, como idea o como tarea.</li>
           <li><b>Colocar una tarea en tu día:</b> en Mi día, pulsa «＋» en la tarea y elige la hora. Si te pasas, mueve el plan a mañana con «→ mañana».</li>
-          <li><b>Fijar tu horario:</b> en Mi calendario, «⚙ Mi horario». Pinta tu trabajo, tus comidas o el gimnasio, cada uno con su color.</li>
+          <li><b>Fijar tu horario:</b> en Mi calendario, «⚙ Mi horario». Abre «Trabajo», «Comida»… y elige las horas de cada día con los desplegables.</li>
           <li><b>Marcar un festivo:</b> en Mi calendario, marca un día como libre. Ese día no cuenta tu trabajo.</li>
           <li><b>Tareas:</b> por espacio o por día. Las completadas se ocultan y las ves en «Completadas». Pueden repetirse.</li>
           <li><b>Hobbies y descanso:</b> por categorías. «Descanso» es tu categoría para parar sin culpa. Dentro están el Tracker y Mi cielo.</li>
@@ -1416,10 +1440,16 @@ const actions = {
   'cal-day': id => { ui.calDay = +id; render(); },
   'day-off': (id, b) => { const l = data.settings.daysOff || (data.settings.daysOff = []), d = b.dataset.ds, i = l.indexOf(d); if (i >= 0) l.splice(i, 1); else l.push(d); save(); render(); toast(i >= 0 ? 'Día normal otra vez' : 'Día libre: ese día no cuenta tu trabajo ✓'); },
   'dayoff-del': (id, b) => { const f = b.dataset.from, t = b.dataset.to; data.settings.daysOff = (data.settings.daysOff || []).filter(d => d < f || d > t); save(); render(); },
-  'brush-pick': id => { const r = byId(data.routines, id); if (!r) return; ui.brush = ui.brush && !ui.brush.erase && norm(ui.brush.name) === norm(r.name) ? null : { name: r.name, color: routineColor(r), work: isWorkRoutine(r) }; render(); scrollGrid(); },
-  'brush-erase': () => { ui.brush = ui.brush && ui.brush.erase ? null : { erase: true }; render(); scrollGrid(); },
-  'brush-off': () => { ui.brush = null; render(); },
-  'del-brush': id => { const r = byId(data.routines, id); if (!r) return; const k = norm(r.name); data.routines = data.routines.filter(x => norm(x.name) !== k); if (ui.brush && norm(ui.brush.name || '') === k) ui.brush = null; ui.editRoutine = null; save(); render(); },
+  'del-brush': id => { const r = byId(data.routines, id); if (!r) return; const k = norm(r.name); data.routines = data.routines.filter(x => norm(x.name) !== k); ui.editRoutine = null; ui.rtOpen = null; save(); render(); },
+  'rt-toggle': (id, b) => { ui.rtOpen = ui.rtOpen === b.dataset.k ? null : b.dataset.k; render(); },
+  'tr-add': (id, b) => {
+    const k = b.dataset.k, d = +b.dataset.dow, meta = typeMeta(k), map = typeMap(k); if (!meta) return;
+    const last = map[d][map[d].length - 1], s0 = last ? Math.min(toMin(last.end), 1320) : 540;
+    map[d].push({ start: fmtMin(s0), end: fmtMin(Math.min(s0 + (last ? 60 : 480), 1439)) });
+    typeSave(k, map, meta); save(); render();
+  },
+  'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
+  'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
   'wd-dismiss': () => { data.settings.windDownSeen = today(); save(); render(); },
   'wd-tomorrow': () => { const tm = addDaysYmd(1); data.tasks.forEach(t => { if (!t.done && t.date === today()) t.date = tm; }); data.settings.windDownSeen = today(); save(); render(); toast('Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾'); },
   'wd-rest': () => {
@@ -1530,8 +1560,8 @@ const actions = {
     const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   'cancel-routine-edit': () => { ui.editRoutine = null; ui.routineDay = null; render(); },
-  'hours-toggle': () => { ui.hours = !ui.hours; if (!ui.hours) { ui.brush = null; ui.editRoutine = null; ui.routineDay = null; } render(); if (ui.hours) { const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-  'hours-close': () => { ui.hours = false; ui.brush = null; ui.editRoutine = null; ui.routineDay = null; render(); },
+  'hours-toggle': () => { ui.hours = !ui.hours; if (!ui.hours) { ui.editRoutine = null; ui.routineDay = null; } render(); if (ui.hours) { const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+  'hours-close': () => { ui.hours = false; ui.editRoutine = null; ui.routineDay = null; render(); },
   'routine-skip': (id, b) => { const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'routine-unover': (id, b) => { const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
@@ -1649,7 +1679,11 @@ const forms = {
     while (d <= to && n++ < 120) { if (!l.includes(d)) l.push(d); d = addToYmd(d, 1); }
     save(); render(); toast('Días libres marcados ✓');
   },
-  'brush-form': f => { ui.brush = { name: f.name.value.trim(), color: f.color.value, work: !!f.work.checked }; render(); scrollGrid(); },
+  'brush-form': f => {
+    const name = f.name.value.trim(), k = norm(name); if (!k) return;
+    if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked, days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
+    ui.rtOpen = k; save(); render();
+  },
   'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
   'dump-form': f => {
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`;
@@ -1789,6 +1823,7 @@ app.addEventListener('submit', e => {
 });
 app.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.tr) { trChange(t); return; }
   if (t.dataset.task !== undefined) {
     const task = byId(data.tasks, t.dataset.task);
     if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; if (t.checked) spawnRepeat(task); else unspawnRepeat(task); save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
@@ -1874,61 +1909,32 @@ function openCapture() {
 function closeCapture() { const el = $('#capture'); if (el) el.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCapture(); });
 const fab = $('#fab'); if (fab) fab.addEventListener('click', () => openCapture());
-const scrollGrid = () => { if (window.matchMedia('(max-width:760px)').matches) { const g = $('.gtabs'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
-function paintCommit(dows, s, e) {
-  const br = ui.brush; if (!br || !dows.length || e <= s) return;
-  const snap = JSON.stringify(data), keep = [];
-  data.routines.forEach(r => {
-    const hit = r.days.filter(d => dows.includes(d)), rs = toMin(r.start), re = toMin(r.end);
-    if (!hit.length || re <= s || rs >= e) { keep.push(r); return; }
-    const rest = r.days.filter(d => !dows.includes(d));
-    if (rest.length) keep.push({ ...r, days: rest });
-    hit.forEach(d => {
-      if (rs < s) keep.push({ ...r, id: uid(), days: [d], end: fmtMin(s), over: {} });
-      if (re > e) keep.push({ ...r, id: uid(), days: [d], start: fmtMin(e), over: {} });
-    });
-  });
-  if (!br.erase) dows.forEach(d => keep.push({ id: uid(), name: br.name, color: br.color, work: !!br.work, days: [d], start: fmtMin(s), end: fmtMin(e), over: {} }));
-  const merged = new Map();
-  keep.forEach(r => { const k = [norm(r.name), r.color, !!r.work, r.start, r.end].join('|'), m = merged.get(k); if (m) { m.days = [...new Set([...m.days, ...r.days])]; Object.assign(m.over, r.over || {}); } else merged.set(k, { ...r, days: [...r.days], over: { ...(r.over || {}) } }); });
-  data.routines = [...merged.values()];
+function trChange(t) { // cambio en los desplegables de «Tu semana»
+  const k = t.dataset.k, meta = typeMeta(k); if (!meta) return;
+  const map = typeMap(k), f = t.dataset.tr, snap = JSON.stringify(data);
+  let nk = k;
+  if (f === 'start' || f === 'end') {
+    const x = map[+t.dataset.dow][+t.dataset.i]; if (!x) return;
+    x[f] = t.value;
+    if (toMin(x.end) <= toMin(x.start)) { if (f === 'start') x.end = fmtMin(Math.min(toMin(x.start) + 60, 1439)); else x.start = fmtMin(Math.max(toMin(x.end) - 60, 0)); }
+  } else if (f === 'name') { const n = t.value.trim(); if (!n) { render(); return; } meta.name = n; nk = norm(n); }
+  else if (f === 'color') meta.color = t.value;
+  else if (f === 'work') meta.work = t.checked;
+  typeSave(k, map, meta);
+  if (ui.rtOpen === k) ui.rtOpen = nk;
   save(); render();
-  toast(br.erase ? 'Horas borradas' : `«${br.name}» pintado ✓`, () => { data = normalize(JSON.parse(snap)); save(); render(); });
 }
 (function calGrid() {
-  let st = null;
-  const cols = () => $$('.gweek .gcol').filter(c => c.offsetParent !== null);
   const minAt = (col, y) => { const lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi; return Math.max(lo * 60, Math.min(hi * 60, lo * 60 + (y - col.getBoundingClientRect().top) / GRID_PX)); };
-  const colAt = x => { const cs = cols(); return cs.find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; }) || (cs.length ? (x < cs[0].getBoundingClientRect().left ? cs[0] : cs[cs.length - 1]) : null); };
-  const range = e => {
-    const cs = cols(), a = cs.indexOf(st.col), bc = colAt(e.clientX), b = cs.indexOf(bc), m = minAt(st.col, e.clientY);
-    const ca = Math.floor(st.m / PAINT_STEP), cb = Math.floor(minAt(bc || st.col, e.clientY) / PAINT_STEP);
-    return { cols: cs.slice(Math.min(a, b), Math.max(a, b) + 1), s: Math.min(ca, cb) * PAINT_STEP, e: (Math.max(ca, cb) + 1) * PAINT_STEP };
-  };
-  const clear = () => $$('.gpaint').forEach(n => n.remove());
-  app.addEventListener('pointerdown', e => {
-    const col = e.target.closest('.gweek .gcol'); if (!col || !ui.brush || !ui.hours) return;
-    e.preventDefault(); st = { col, m: minAt(col, e.clientY) };
-    try { col.setPointerCapture(e.pointerId); } catch {}
-    draw(e);
-  });
-  const draw = e => {
-    if (!st) return; clear(); const r = range(e), lo = +st.col.closest('.gweek').dataset.lo;
-    r.cols.forEach(c => { const d = document.createElement('div'); d.className = 'gpaint'; d.style.cssText = `top:${(r.s - lo * 60) * GRID_PX}px;height:${(r.e - r.s) * GRID_PX}px;${ui.brush.erase ? '' : '--rc:' + ui.brush.color}`; c.appendChild(d); });
-  };
-  app.addEventListener('pointermove', draw);
-  const end = e => { if (!st) return; const r = range(e), dows = r.cols.map(c => +c.closest('.day').dataset.dow); st = null; clear(); paintCommit(dows, r.s, r.e); };
-  app.addEventListener('pointerup', end);
-  app.addEventListener('pointercancel', () => { st = null; clear(); });
   app.addEventListener('click', e => { // tocar un hueco vacío para añadir algo
-    const col = e.target.closest('.gweek .gcol'); if (!col || ui.brush || e.target.closest('.slot')) return;
+    const col = e.target.closest('.gweek .gcol'); if (!col || e.target.closest('.slot')) return;
     const m = minAt(col, e.clientY), s = Math.floor(m / PAINT_STEP) * PAINT_STEP, ds = col.dataset.ds, lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi;
     const next = dayInfo(ds).blocks.filter(b => b.s >= s).map(b => b.s).sort((a, b) => a - b)[0];
     if (dayInfo(ds).blocks.some(b => b.s <= s && b.e > s)) return;
     actions['slot-add'](null, { dataset: { ds, s: String(s), e: String(Math.min(s + 60, next ?? hi * 60, hi * 60)) } });
   });
   let tx = null;
-  app.addEventListener('touchstart', e => { tx = e.target.closest('.gweek') && !ui.brush ? e.touches[0].clientX : null; }, { passive: true });
+  app.addEventListener('touchstart', e => { tx = e.target.closest('.gweek') ? e.touches[0].clientX : null; }, { passive: true });
   app.addEventListener('touchend', e => {
     if (tx == null || !window.matchMedia('(max-width:760px)').matches) return;
     const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) < 70) return;
@@ -1941,7 +1947,7 @@ function paintCommit(dows, s, e) {
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'day-off', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);
