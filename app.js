@@ -225,7 +225,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -808,6 +808,46 @@ function dayOffRanges() {
   return out;
 }
 const addToYmd = (ds, n) => { const x = parseYmd(ds); x.setDate(x.getDate() + n); return ymd(x); };
+
+/* ---------- Plantillas de semana ---------- */
+const TPL_BUILTIN = [
+  { id: 'b-oficina', name: 'Oficina', desc: 'Trabajo de lunes a viernes (9–14 y 15–18) y comida de 14 a 15', routines: [
+    { name: 'Trabajo', work: true, color: '#7fb6e6', days: [1, 2, 3, 4, 5], start: '09:00', end: '14:00' },
+    { name: 'Trabajo', work: true, color: '#7fb6e6', days: [1, 2, 3, 4, 5], start: '15:00', end: '18:00' },
+    { name: 'Comida', work: false, color: '#e8b64a', days: [1, 2, 3, 4, 5], start: '14:00', end: '15:00' }] },
+  { id: 'b-media', name: 'Media jornada', desc: 'Trabajo de lunes a viernes de 9 a 14 y comida de 14 a 15', routines: [
+    { name: 'Trabajo', work: true, color: '#7fb6e6', days: [1, 2, 3, 4, 5], start: '09:00', end: '14:00' },
+    { name: 'Comida', work: false, color: '#e8b64a', days: [1, 2, 3, 4, 5], start: '14:00', end: '15:00' }] },
+  { id: 'b-clases', name: 'Clases por la mañana', desc: 'Clases de lunes a viernes de 8:30 a 14:30 y comida de 14:30 a 15:30', routines: [
+    { name: 'Clases', work: true, color: '#9bc59b', days: [1, 2, 3, 4, 5], start: '08:30', end: '14:30' },
+    { name: 'Comida', work: false, color: '#e8b64a', days: [1, 2, 3, 4, 5], start: '14:30', end: '15:30' }] },
+  { id: 'b-tarde', name: 'Turno de tarde', desc: 'Trabajo de lunes a viernes de 15 a 22 y comida de 13:30 a 14:30', routines: [
+    { name: 'Trabajo', work: true, color: '#7fb6e6', days: [1, 2, 3, 4, 5], start: '15:00', end: '22:00' },
+    { name: 'Comida', work: false, color: '#e8b64a', days: [1, 2, 3, 4, 5], start: '13:30', end: '14:30' }] }
+];
+const userTpls = () => Array.isArray(data.settings.weekTemplates) ? data.settings.weekTemplates : [];
+const allTpls = () => [...TPL_BUILTIN.map(t => ({ ...t, builtin: true })), ...userTpls()];
+function tplPanel() {
+  const row = t => `<div class="tpl-row"><div><b>${esc(t.name)}</b><small class="muted">${esc(t.desc || ((t.routines || []).length + ' bloques de tu semana'))}</small></div><span class="grow"></span><button type="button" class="text-button" data-act="tpl-apply" data-id="${esc(t.id)}">Usar</button>${t.builtin ? '' : `<button type="button" class="icon-btn" data-act="tpl-del" data-id="${esc(t.id)}" aria-label="Borrar la plantilla ${esc(t.name)}">×</button>`}</div>`;
+  return `<h3 class="sub-title">Plantillas de semana ${ask('Guarda tu semana tal como está para recuperarla cuando quieras (vacaciones, semana de exámenes…). Al usar una plantilla se sustituye tu horario actual; puedes deshacerlo.')}</h3>
+    <div class="tpl-list">${allTpls().map(row).join('')}</div>
+    <form id="tpl-form" class="form-row"><input class="field" name="name" placeholder="Nombre: Semana de exámenes…" required aria-label="Nombre de la plantilla"${data.routines.length ? '' : ' disabled'}><button class="primary small"${data.routines.length ? '' : ' disabled'}>Guardar mi semana actual</button></form>`;
+}
+
+/* ---------- Ideas con enlace (afiliados, opcionales) ---------- */
+const affList = () => (Array.isArray(window.AFILIADOS) ? window.AFILIADOS : []).filter(x => x && /^https:\/\//.test(x.url || '') && x.title);
+const affAvailable = () => affList().length > 0;
+const affOn = () => affAvailable() && data.settings.affiliates === true;
+function affFor(a) {
+  const hay = norm([a.name, a.stack, a.tags].join(' '));
+  const hit = affList().filter(x => (x.match || []).some(k => hay.includes(norm(k))));
+  return hit.find(x => x.own) || hit[0] || null;
+}
+function affHtml(a) {
+  if (!affOn()) return '';
+  const x = affFor(a); if (!x) return '';
+  return `<p class="aff"><span aria-hidden="true">🛍</span> <a href="${esc(x.url)}" target="_blank" rel="${x.own ? 'noopener' : 'sponsored noopener'}">${esc(x.title)}</a> <small>${x.own ? 'de Planet Planners &amp; Merch' : 'enlace afiliado' + (x.shop ? ' · ' + esc(x.shop) : '')}</small></p>`;
+}
 function hoursPanel() {
   const er = byId(data.routines, ui.editRoutine);
   const rv = er || { name: '', start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5], work: false, color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length] };
@@ -821,6 +861,7 @@ function hoursPanel() {
     <form id="brush-form" class="form-row brush-form"><input class="field" name="name" placeholder="Nuevo: Trabajo, Comida, Gimnasio…" required aria-label="Nombre">
       <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[typeList().length % ROUTINE_COLORS.length]}" aria-label="Color">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
       <label class="check"><input type="checkbox" name="work"> Es trabajo</label><button class="primary small">Crear</button></form>
+    ${tplPanel()}
     <h3 class="sub-title">Días libres ${ask('Festivos o vacaciones: esos días no cuenta tu trabajo. También puedes marcar un día con «Libre» en su cabecera.')}</h3>
     <form data-form="dayoff-form" class="form-row"><input class="field" name="from" type="date" required aria-label="Desde"><input class="field" name="to" type="date" aria-label="Hasta (opcional)"><button class="primary small">Marcar libres</button></form>
     <div class="chips">${dayOffRanges().map(r => `<span class="chip on">${esc(fmtR(r))}<button type="button" class="icon-btn" data-act="dayoff-del" data-from="${r.from}" data-to="${r.to}" aria-label="Quitar">×</button></span>`).join('') || '<small class="muted">Ningún día libre próximo.</small>'}</div>
@@ -1073,6 +1114,7 @@ function renderTracker() {
       <article class="stat"><span class="eyebrow">MEJOR RACHA</span><strong>${best}</strong><small>${best === 1 ? 'día' : 'días'} seguidos</small></article>
       <article class="stat"><span class="eyebrow">SESIONES EN TOTAL</span><strong>${data.log.length}</strong><small>${new Set(data.log.map(l => l.activityId)).size} hobbies distintos</small></article>
     </section>
+    ${weeklyPanel()}
     <section class="panel tracker"><p class="eyebrow">ESTA SEMANA</p><h2>Tus días</h2>
       <p class="muted">Cada 5 sesiones de hobby te dan una estrella. <button class="text-button" data-act="go" data-id="sky">Ver mi cielo ✦ →</button></p>
       <div class="week-strip" aria-label="Días de esta semana con algún hobby">${strip}</div>
@@ -1111,6 +1153,7 @@ function hobbyBlock(cat, edit) {
     return `<article class="stack-card"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p><span class="tiny">${esc(a.tags || '')}</span>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
+      ${affHtml(a)}
       <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="text-button tp-btn" data-act="hobby-plan" data-id="${esc(a.id)}" aria-label="Ponerlo en mi agenda" title="Ponerlo en mi agenda">▦ Agenda</button><button class="icon-btn" data-act="edit-activity" data-id="${esc(a.id)}" aria-label="Editar hobby">✎</button><button class="icon-btn" data-act="del-activity" data-id="${esc(a.id)}" aria-label="Eliminar hobby">×</button></div>${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
@@ -1280,14 +1323,26 @@ function recapMsg(r) {
   if (r.stars) return '¡Qué semana! Tu cielo tiene luz nueva.';
   return 'Buen avance. Un poco más y aparece tu próxima estrella.';
 }
-function recapHtml(r, title) {
+function recapBody(r) {
   const starRow = ['t', 'h', 'r', 'b'].map(x => +r.b[x] ? `<i style="color:${STAR_KINDS[x].color}">${'★'.repeat(+r.b[x])}</i>` : '').join('');
-  return `<p class="eyebrow">RESUMEN</p><h2>${esc(title)}</h2>
-    <div class="recap-grid"><div><strong>${r.tasks}</strong><small>${r.tasks === 1 ? 'tarea hecha' : 'tareas hechas'}</small></div>
+  return `<div class="recap-grid"><div><strong>${r.tasks}</strong><small>${r.tasks === 1 ? 'tarea hecha' : 'tareas hechas'}</small></div>
       <div><strong>${r.sessions}</strong><small>${r.sessions === 1 ? 'sesión de hobby' : 'sesiones de hobby'}</small></div>
       <div><strong>${r.rests}</strong><small>${r.rests === 1 ? 'descanso' : 'descansos'}</small></div>
       <div><strong>${r.stars}</strong><small>${r.stars === 1 ? 'estrella' : 'estrellas'} ${starRow}</small></div></div>
     <p class="muted">${r.mins ? `Dedicaste ${dur(r.mins)} a tus hobbies${r.top ? `; el que más repetiste fue «${esc(r.top.name)}» (${r.topN} ${r.topN === 1 ? 'vez' : 'veces'})` : ''}. ` : ''}${recapMsg(r)}</p>`;
+}
+const recapHtml = (r, title) => `<h2>${esc(title)}</h2>` + recapBody(r);
+function weeklyPanel() { // resumen de cualquier semana, con flechas
+  const off = Math.min(0, ui.recapOff || 0), m = mondayOf(new Date()); m.setDate(m.getDate() + off * 7);
+  const wk = ymd(m), p = new Date(m); p.setDate(p.getDate() - 7);
+  const r = weekRecap(wk), q = weekRecap(ymd(p)), e = new Date(m); e.setDate(e.getDate() + 6);
+  const title = off === 0 ? 'Esta semana' : off === -1 ? 'La semana pasada' : 'Semana del ' + fmtDate(wk);
+  const diff = (a, b, one, many) => a === b ? '' : `${a > b ? '+' : '−'}${Math.abs(a - b)} ${Math.abs(a - b) === 1 ? one : many}`;
+  const parts = [diff(r.tasks, q.tasks, 'tarea', 'tareas'), diff(r.sessions, q.sessions, 'sesión', 'sesiones'), diff(r.rests, q.rests, 'descanso', 'descansos')].filter(Boolean);
+  const cmp = q.any ? `<p class="tiny muted">Frente a la semana anterior: ${parts.length ? parts.join(', ') : 'igual'}.</p>` : '';
+  return `<section class="panel recap-card" id="recap-panel"><div class="section-head"><div><h2>Resumen semanal</h2><p class="muted tiny">${esc(title)} · ${esc(fmtDate(wk))} – ${esc(fmtDate(ymd(e)))}</p></div>
+    <div class="week-nav"><button class="icon-btn" data-act="recap-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="recap-now">Esta</button><button class="icon-btn" data-act="recap-next" aria-label="Semana siguiente"${off === 0 ? ' disabled' : ''}>›</button></div></div>
+    ${recapBody(r)}${cmp}</section>`;
 }
 function recapCard() { // domingo: tu semana; lunes: la semana pasada
   const dow = new Date().getDay();
@@ -1412,6 +1467,11 @@ function renderSettings() {
     <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad ${ask('Tus datos se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Aquí puedes llevarte una copia o recuperarla.')}</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
+    ${affAvailable() ? `<section class="panel"><h2>Ideas con enlace ${ask('En tus hobbies puede salir una idea (un material, un libro…) con un enlace a una tienda. Algunos son enlaces afiliados: si compras, Planet Planners & Merch recibe una pequeña comisión sin coste para ti. Siempre se indica y puedes apagarlo.')}</h2>
+      <form id="aff-form" class="form-row"><label class="check"><input type="checkbox" name="on"${data.settings.affiliates === true ? ' checked' : ''}> Mostrar ideas con enlace en mis hobbies</label><button class="primary small">Guardar</button></form></section>` : ''}
+    <section class="panel danger-zone"><h2>Borrar mis datos ${ask('Elimina todo lo que Planet Me guarda de ti: en este dispositivo y, si has entrado con Google, también en la nube. No se puede deshacer, así que exporta antes una copia si quieres conservarla.')}</h2>
+      <p class="muted">${window.LifeSync && window.LifeSync.state.user ? 'Se borrará todo de este dispositivo y de tu cuenta en la nube.' : 'Se borrará todo de este dispositivo.'} No se puede deshacer.</p>
+      <div class="card-actions"><button class="text-button danger" data-act="wipe-all">Borrar mis datos…</button></div></section>
     <section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona Planet Me</h2>
       <details class="sugg-more"><summary>Ver la guía rápida</summary>
         <ul class="help-list">
@@ -1452,6 +1512,28 @@ const actions = {
   },
   'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
   'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
+  'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
+  'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },
+  'recap-now': () => { ui.recapOff = 0; render(); },
+  'tpl-apply': id => {
+    const t = allTpls().find(x => String(x.id) === String(id)); if (!t) return;
+    const snap = JSON.stringify(data);
+    data.routines = t.routines.map(r => ({ id: uid(), name: r.name, color: r.color, work: !!r.work, days: [...r.days], start: r.start, end: r.end, over: {} }));
+    ui.rtOpen = null; ui.editRoutine = null; save(); render();
+    toast(`Horario «${t.name}» puesto ✓`, () => { data = normalize(JSON.parse(snap)); save(); render(); });
+  },
+  'tpl-del': id => { data.settings.weekTemplates = userTpls().filter(t => String(t.id) !== String(id)); save(); render(); },
+  'wipe-all': async () => {
+    const L = window.LifeSync, signed = !!(L && L.state.user);
+    const t = prompt(`Vas a borrar TODOS tus datos de ${signed ? 'este dispositivo y de la nube' : 'este dispositivo'}. No se puede deshacer.\n\nSi quieres conservar una copia, cancela y usa «Exportar mis datos» antes.\n\nPara confirmar, escribe BORRAR:`);
+    if (!t || t.trim().toUpperCase() !== 'BORRAR') return;
+    if (signed) {
+      L.state.error = ''; await L.deleteCloud();
+      if (L.state.error) { alert('No se han podido borrar los datos de la nube: ' + L.state.error + '\nNo se ha borrado nada de este dispositivo. Inténtalo de nuevo con conexión.'); return; }
+    }
+    try { ['lifeos-sync-uid', 'lifeos-backup-before-sync', HIDE_SIGNIN_KEY].forEach(k => localStorage.removeItem(k)); } catch {}
+    window.LifeApp.reset(); toast('Todos tus datos se han borrado.');
+  },
   'wd-dismiss': () => { data.settings.windDownSeen = today(); save(); render(); },
   'wd-tomorrow': () => { const tm = addDaysYmd(1); data.tasks.forEach(t => { if (!t.done && t.date === today()) t.date = tm; }); data.settings.windDownSeen = today(); save(); render(); toast('Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾'); },
   'wd-rest': () => {
@@ -1686,6 +1768,13 @@ const forms = {
     if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked, days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
     ui.rtOpen = k; save(); render();
   },
+  'tpl-form': f => {
+    const name = f.name.value.trim(); if (!name || !data.routines.length) return;
+    const routines = data.routines.map(r => ({ name: r.name, color: routineColor(r), work: isWorkRoutine(r), days: [...r.days], start: r.start, end: r.end }));
+    data.settings.weekTemplates = [...userTpls().filter(t => norm(t.name) !== norm(name)), { id: uid(), name, routines }];
+    save(); render(); toast(`Plantilla «${name}» guardada ✓`);
+  },
+  'aff-form': f => { data.settings.affiliates = !!f.on.checked; save(); render(); toast(f.on.checked ? 'Ideas con enlace activadas' : 'Ideas con enlace apagadas'); },
   'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
   'dump-form': f => {
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`;

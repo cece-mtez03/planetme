@@ -172,7 +172,8 @@ async function main() {
     try { await F.deleteDoc(ref); } catch (e) { state.error = friendlyDb(e); emit(); listen(); return; }
     ref = null;
     try { localStorage.removeItem(UID_KEY); } catch { /* ignorar */ }
-    await A.signOut(auth);
+    try { if (auth.currentUser) await A.deleteUser(auth.currentUser); } catch { /* pide volver a entrar: se cierra sesión igualmente */ }
+    try { await A.signOut(auth); } catch { /* ya cerrada */ }
     state.info = 'Se han borrado tus datos de la nube.'; emit();
   };
 
