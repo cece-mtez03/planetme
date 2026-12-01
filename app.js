@@ -145,10 +145,10 @@ const opts = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''
 
 /* ---------- Tema: estación y momento del día ---------- */
 const SEASONS = {
-  primavera: { name: 'Primavera', h: 142, bg: 62, ah: 340, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.','Abre la ventana: hoy todo empieza un poco de nuevo.','Sin prisa. Lo que hoy plantas, crece.','Luz larga y cabeza ligera. A tu ritmo.','Hoy toca lo pequeño, que también florece.'], night: ['Ventana entreabierta y luz suave. Ya has hecho bastante.','Huele a noche de primavera. Puedes ir parando.','Lo de mañana puede esperar a mañana.','Baja el ritmo: hoy ya floreció lo suficiente.','Luz suave y cero prisas.'] },
-  verano: { name: 'Verano', h: 188, bg: 46, ah: 32, glyph: '☀️', day: ['Sin prisa. Hoy toca luz, sombra y algo fresquito.','Días largos: hay tiempo para todo, y para nada.','Que el calor no te gane. A tu ritmo.','Agua fresca y planes sencillos.','Hoy cabe lo importante y un rato al sol.'], night: ['Noche templada. Buen momento para bajar el ritmo.','Ya refresca un poco. Respira.','Ventanas abiertas y la cabeza en paz.','El día fue largo. La noche es tuya.','Cena ligera, luz baja y cero prisas.'] },
-  otono: { name: 'Otoño', h: 18, bg: 36, ah: 42, glyph: '🍂', day: ['Un paso cada vez, con algo calentito en las manos.','Caen las hojas y se sueltan cosas. Hoy, ligereza.','Hoy cuenta más lo constante que lo grande.','Un café, un plan y a tu ritmo.','Luz dorada y lista corta: justo lo necesario.'], night: ['Manta, luz cálida y cero prisas.','Anochece pronto: tú también puedes parar.','Té caliente y el día dejado atrás.','Lo hecho, hecho está. Ahora, calma.','Aquí dentro se está bien.'] },
-  invierno: { name: 'Invierno', h: 212, bg: 32, ah: 36, glyph: '❄️', day: ['Abrígate y ve a tu ritmo. Lo importante también es vivir.','Hace frío fuera. Una cosa tras otra, sin prisa.','Días cortos: elige solo lo que importa.','Un paso pequeño también calienta.','Hoy basta con lo necesario y algo que te guste.'], night: ['Fuera hace frío; aquí dentro, calorcito. Descansa.','Noche larga: no hace falta llenarla.','Manta, luz baja y el móvil lejos.','Has llegado hasta aquí. Eso ya es mucho.','Descansa: mañana hay luz de nuevo.'] }
+  primavera: { name: 'Primavera', h: 152, bg: 352, ah: 40, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.','Abre la ventana: hoy todo empieza un poco de nuevo.','Sin prisa. Lo que hoy plantas, crece.','Luz larga y cabeza ligera. A tu ritmo.','Hoy toca lo pequeño, que también florece.'], night: ['Ventana entreabierta y luz suave. Ya has hecho bastante.','Huele a noche de primavera. Puedes ir parando.','Lo de mañana puede esperar a mañana.','Baja el ritmo: hoy ya floreció lo suficiente.','Luz suave y cero prisas.'] },
+  verano: { name: 'Verano', h: 194, bg: 48, ah: 12, glyph: '☀️', day: ['Sin prisa. Hoy toca luz, sombra y algo fresquito.','Días largos: hay tiempo para todo, y para nada.','Que el calor no te gane. A tu ritmo.','Agua fresca y planes sencillos.','Hoy cabe lo importante y un rato al sol.'], night: ['Noche templada. Buen momento para bajar el ritmo.','Ya refresca un poco. Respira.','Ventanas abiertas y la cabeza en paz.','El día fue largo. La noche es tuya.','Cena ligera, luz baja y cero prisas.'] },
+  otono: { name: 'Otoño', h: 332, bg: 27, ah: 40, glyph: '🍂', day: ['Un paso cada vez, con algo calentito en las manos.','Caen las hojas y se sueltan cosas. Hoy, ligereza.','Hoy cuenta más lo constante que lo grande.','Un café, un plan y a tu ritmo.','Luz dorada y lista corta: justo lo necesario.'], night: ['Manta, luz cálida y cero prisas.','Anochece pronto: tú también puedes parar.','Té caliente y el día dejado atrás.','Lo hecho, hecho está. Ahora, calma.','Aquí dentro se está bien.'] },
+  invierno: { name: 'Invierno', h: 230, bg: 224, ah: 350, glyph: '❄️', day: ['Abrígate y ve a tu ritmo. Lo importante también es vivir.','Hace frío fuera. Una cosa tras otra, sin prisa.','Días cortos: elige solo lo que importa.','Un paso pequeño también calienta.','Hoy basta con lo necesario y algo que te guste.'], night: ['Fuera hace frío; aquí dentro, calorcito. Descansa.','Noche larga: no hace falta llenarla.','Manta, luz baja y el móvil lejos.','Has llegado hasta aquí. Eso ya es mucho.','Descansa: mañana hay luz de nuevo.'] }
 };
 const PHASES = ['manana', 'tarde', 'noche'];
 const NIGHT_START = { invierno: 18.5 * 60, otono: 19.5 * 60, primavera: 20.5 * 60, verano: 21.5 * 60 };
@@ -190,14 +190,15 @@ function applyTheme() {
     const tarde = phase === 'tarde';
     v = {
       '--forest': L(h, 42, 22), '--forest2': L(h, 34, 33), '--head': L(h, 42, 22), '--head2': L(h, 34, 33),
-      '--cream': L(bg, tarde ? 52 : 40, tarde ? 91 : 95), '--paper': L(bg, 60, 98), '--field': L(bg, 60, 99),
+      '--cream': L(bg, tarde ? 52 : 44, tarde ? 87 : 91), '--paper': L(bg, 70, 98), '--field': L(bg, 60, 99),
       '--ink': L(h, 24, 17), '--muted': L(h, 10, 42), '--faint': L(h, 8, 58),
-      '--line': L(bg, 26, 86), '--line2': L(h, 18, 78), '--sage': L(h, 24, 89), '--soft': L(h, 28, 92), '--soft2': L(h, 24, 88),
+      '--line': L(bg, 34, 82), '--line2': L(h, 22, 76), '--sage': L(h, 24, 89), '--soft': L(h, 28, 92), '--soft2': L(h, 24, 88),
       '--accent': L(S.ah, 45, 62), '--free': L(h, 22, 42), '--ontop': L(bg, 50, 95), '--topline': L(h, 22, 72), '--topsoft': L(h, 22, 80),
       '--glow': tarde ? L(32, 95, 72, .38) : L(50, 95, 82, .45), '--glow2': L(S.ah, 70, 82, .28), '--shadow': L(h, 40, 20, .35),
       '--routine-bg': L(210, 38, 90), '--routine-fg': L(210, 38, 26), '--event-bg': L(38, 70, 86), '--event-fg': L(32, 60, 24),
       '--allday-bg': L(255, 35, 90), '--allday-fg': L(255, 32, 32), '--alta-bg': L(8, 60, 89), '--alta-fg': L(8, 50, 30),
-      '--baja-bg': L(h, 25, 89), '--baja-fg': L(h, 35, 28), '--danger': L(8, 48, 48)
+      '--baja-bg': L(h, 25, 89), '--baja-fg': L(h, 35, 28), '--danger': L(8, 48, 48),
+      '--butter': L(44, 92, 74), '--tape-a': L(S.ah, 62, 76, .85), '--tape-b': L(bg, 70, 84, .9), '--stitch': L(S.ah, 55, 50, .7)
     };
   } else {
     v = {
@@ -209,7 +210,8 @@ function applyTheme() {
       '--glow': L(h, 60, 38, .20), '--glow2': L(S.ah, 60, 46, .10), '--shadow': 'rgba(0, 0, 0, .5)',
       '--routine-bg': L(210, 28, 22), '--routine-fg': L(210, 45, 82), '--event-bg': L(36, 40, 22), '--event-fg': L(38, 70, 82),
       '--allday-bg': L(255, 22, 24), '--allday-fg': L(255, 50, 86), '--alta-bg': L(8, 32, 24), '--alta-fg': L(8, 70, 84),
-      '--baja-bg': L(h, 22, 22), '--baja-fg': L(h, 40, 80), '--danger': L(8, 65, 68)
+      '--baja-bg': L(h, 22, 22), '--baja-fg': L(h, 40, 80), '--danger': L(8, 65, 68),
+      '--butter': L(44, 55, 56), '--tape-a': L(S.ah, 40, 46, .85), '--tape-b': L(h, 30, 36, .9), '--stitch': L(S.ah, 45, 62, .5)
     };
   }
   const root = document.documentElement;
