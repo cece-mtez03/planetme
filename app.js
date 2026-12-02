@@ -226,7 +226,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, spaceTab: 'ideas', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -242,6 +242,7 @@ function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, settings: renderSettings }[ui.view] || renderHome)();
+  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
 }
 const head = (t, help) => `<h1 class="view-title">${t}${help ? ask(help) : ''}</h1>`;
@@ -544,7 +545,7 @@ function expensesPanel() {
       <div class="exp-cats">${expCats().map(c => `<span class="chip">${esc(c)}${expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
       <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></details></section>`;
 }
-const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾', custom: '●' };
+const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾' };
 function tlRow(x, nowMin) {
   const cls = `tl k-${x.kind}${x.done ? ' done-slot' : ''}${x.e <= nowMin ? ' past' : ''}${x.s <= nowMin && nowMin < x.e ? ' now' : ''}`;
   const time = `<time><b>${fmtMin(x.s)}</b><small>${fmtMin(x.e)}</small></time>`;
@@ -553,7 +554,7 @@ function tlRow(x, nowMin) {
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
     const pl = byId(data.plan, x.id), real = pl && pl.cost > 0 ? ` <small class="tl-real">${eur(pl.cost)}</small>` : '';
-    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→ mañana</button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
+    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] ? PLAN_ICON[x.pkind] + ' ' : ''}${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→<span class="tl-tm"> mañana</span></button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
@@ -1496,13 +1497,11 @@ function listCard(l) {
     ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${esc(l.id)}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
     <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required aria-label="Añadir a ${esc(l.name)}"><button class="primary small">＋</button></form></article>`;
 }
+function renderExpenses() { $('#app').innerHTML = head('Mis gastos', 'Lo que gastas, sin complicarte.') + expensesPanel(); }
 function renderSpace() {
   const items = [...data.dump].sort((a, b) => b.created.localeCompare(a.created));
   const note = ui.dumpNote; ui.dumpNote = '';
-  const tab = ui.spaceTab === 'gastos' ? 'gastos' : 'ideas';
-  const seg = `<div class="seg" role="tablist" aria-label="Qué ver"><button type="button" role="tab" class="${tab === 'ideas' ? 'on' : ''}" data-act="space-tab" data-id="ideas">Ideas y listas</button><button type="button" role="tab" class="${tab === 'gastos' ? 'on' : ''}" data-act="space-tab" data-id="gastos">Gastos</button></div>`;
-  if (tab === 'gastos') { $('#app').innerHTML = head('Mi espacio', 'Lo que gastas, sin complicarte.') + seg + expensesPanel(); return; }
-  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + seg + `
+  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + `
     <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza ${ask('Escribe sin ordenar lo que te ronde: pendientes, ideas, preocupaciones. Una por línea. Luego decides qué pasa a tus tareas.')}</h2>
       <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
         <button class="primary">Guardar</button></form>
@@ -1546,9 +1545,9 @@ function renderSettings() {
           <li><b>Tareas:</b> por espacio o por día. Las completadas se ocultan y las ves en «Completadas». Pueden repetirse.</li>
           <li><b>Hobbies y descanso:</b> por categorías. «Descanso» es tu categoría para parar sin culpa. Dentro están el Tracker y Mi cielo.</li>
           <li><b>Mi cielo:</b> ganas estrellas con tareas, hobbies y descansos. Nunca se pierden.</li>
-          <li><b>Mi espacio:</b> tu volcado mental, tus listas libres y tus gastos.</li>
+          <li><b>Mi espacio:</b> tu volcado mental, tus listas libres.</li>
           <li><b>Quitar algo habitual solo un día:</b> toca el bloque en el calendario (o «No hoy» en Mi día). El resto de la semana sigue igual.</li>
-          <li><b>Gastos:</b> ponle categoría y precio a un plan al editarlo, o apunta uno suelto con ＋ Apuntar → Gasto («café 2,50»). Los verás por mes en Mi espacio → Gastos.</li>
+          <li><b>Gastos:</b> ponle categoría y precio a un plan al editarlo, o apunta uno suelto con ＋ Apuntar → Gasto («café 2,50»). Los verás por mes en Mis gastos.</li>
           <li><b>Desconectar:</b> a la hora que elijas, Mi día te invita a descansar.</li>
           <li><b>Deshacer:</b> si borras algo sin querer, pulsa «Deshacer» en el aviso.</li>
         </ul></details></section>
@@ -1578,7 +1577,6 @@ const actions = {
   },
   'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
   'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
-  'space-tab': (id) => { ui.spaceTab = id === 'gastos' ? 'gastos' : 'ideas'; render(); },
   'exp-prev': () => { ui.expMonth = Math.min(0, ui.expMonth || 0) - 1; render(); },
   'exp-next': () => { ui.expMonth = Math.min(0, (ui.expMonth || 0) + 1); render(); },
   'exp-now': () => { ui.expMonth = 0; render(); },
@@ -2090,7 +2088,7 @@ function openCapture() {
       const ok = [], bad = [];
       lines.forEach(l => { const m = l.match(/^(.*?)[\s:]*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)?$/i), a = m ? parseAmount(m[2]) : 0; if (a) ok.push({ id: uid(), date: today(), amount: a, cat: f.cat.value, note: m[1].trim() }); else bad.push(l); });
       if (!ok.length) { alert('Escribe el importe al final de cada línea, por ejemplo: café 2,50'); return; }
-      data.expenses.push(...ok); save(); closeCapture(); ui.spaceTab = 'gastos'; render();
+      data.expenses.push(...ok); save(); closeCapture(); ui.expMonth = 0; page('expenses');
       toast(`${ok.length === 1 ? 'Gasto apuntado' : ok.length + ' gastos apuntados'} (${eur(ok.reduce((t, x) => t + x.amount, 0))}) ✓${bad.length ? ' · sin importe: ' + bad.length : ''}`); return;
     }
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
