@@ -19,6 +19,7 @@ const initial = {
   log: [],
   sky: { best: {}, seen: 0 },
   taskArchive: {},
+  expenses: [],
   settings: { dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6 },
   activities: []
 };
@@ -26,7 +27,7 @@ const initial = {
 /* ---------- Datos ---------- */
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
-  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'expenses'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; }); // las «franjas que no existen» pasan a ser rutinas normales
   if (!d.taskArchive || typeof d.taskArchive !== 'object') d.taskArchive = {};
   d.lists.forEach(l => { if (!Array.isArray(l.items)) l.items = []; });
@@ -38,7 +39,7 @@ function normalize(raw) {
   });
   d.sky = Object.assign({ best: {}, seen: 0 }, d.sky && typeof d.sky === 'object' ? d.sky : {});
   if (!d.sky.best || typeof d.sky.best !== 'object') d.sky.best = {};
-  d.settings = Object.assign({ dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6, mode: 'auto', hideCats: [], catCustom: false, catOrder: [], catColors: {}, spaceCustom: false, spaceOrder: [] }, d.settings);
+  d.settings = Object.assign({ dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6, mode: 'auto', hideCats: [], catCustom: false, catOrder: [], catColors: {}, spaceCustom: false, spaceOrder: [], expenseCats: ['Comida', 'Ocio', 'Transporte', 'Salud', 'Compras', 'Casa', 'Otros'] }, d.settings);
   return d;
 }
 let data;
@@ -225,7 +226,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, spaceTab: 'ideas', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -286,9 +287,9 @@ function laneLayout(blocks) { // bloques que se solapan van en carriles lado a l
 function gridBlock(x, ds, lo) {
   const top = (x.s - lo * 60) * GRID_PX, h = Math.max(16, (x.e - x.s) * GRID_PX), w = 100 / x.lanes;
   const st = `top:${top}px;height:${h}px;left:calc(${x.lane * w}% + 1px);width:calc(${w}% - 2px)${x.kind === 'routine' ? ';--rc:' + x.color : ''}`;
-  const act = x.kind === 'plan' ? ` data-act="cal-edit" data-id="${esc(x.id)}" role="button" tabindex="0"` : x.kind === 'routine' ? ` data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${ds}" role="button" tabindex="0"` : '';
+  const act = x.kind === 'plan' ? ` data-act="cal-edit" data-id="${esc(x.id)}" role="button" tabindex="0"` : x.kind === 'routine' ? ` data-act="cal-routine" data-id="${esc(x.id)}" data-ds="${ds}" role="button" tabindex="0"` : '';
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
-  return `<div class="slot gb ${x.kind}${x.done ? ' done-slot' : ''}${act ? ' tap' : ''}" style="${st}"${act} title="${esc(x.name)} · ${fmtMin(x.s)}–${fmtMin(x.e)}"><span>${x.done ? '✓ ' : ''}${esc(x.name)}</span>${h >= 34 ? `<small>${fmtMin(x.s)}–${fmtMin(x.e)}</small>` : ''}${del}</div>`;
+  return `<div class="slot gb ${x.kind}${x.done ? ' done-slot' : ''}${act ? ' tap' : ''}" style="${st}"${act} title="${esc(x.name)} · ${fmtMin(x.s)}–${fmtMin(x.e)}"><span>${x.done ? '✓ ' : ''}${esc(x.name)}</span>${act && h >= 34 ? '<i class="gb-pen" aria-hidden="true">✎</i>' : ''}${h >= 34 ? `<small>${fmtMin(x.s)}–${fmtMin(x.e)}</small>` : ''}${del}</div>`;
 }
 
 /* ---------- Mi día ---------- */
@@ -497,6 +498,52 @@ function skyCard() {
       <small>${total} ${total === 1 ? 'estrella' : 'estrellas'} · faltan ${STARS_PER_LEVEL - into} para el nivel ${level + 1}${next ? ' (' + next[0] + ')' : ''}</small></span>
     <span class="sc-go" aria-hidden="true">→</span></button>`;
 }
+
+/* ---------- Gastos ---------- */
+const expCats = () => Array.isArray(data.settings.expenseCats) && data.settings.expenseCats.length ? data.settings.expenseCats : ['Otros'];
+const eur = n => (+n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const parseAmount = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+const catSelect = (cur, blank) => { const l = expCats(), all = cur && !l.includes(cur) ? [...l, cur] : l; return `<select name="cat" aria-label="Categoría del gasto">${blank ? `<option value="">${blank}</option>` : ''}${all.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`; };
+const costFields = pl => `<label class="fld"><span>Categoría del gasto</span>${catSelect(pl.cat, 'Sin gasto')}</label>
+  <label class="fld"><span>Cuánto cuesta (€)</span><input class="field" name="cost" type="text" inputmode="decimal" placeholder="0,00" value="${pl.cost ? String(pl.cost).replace('.', ',') : ''}"></label>`;
+function applyCost(pl, f) {
+  if (!f.cost) return;
+  const c = parseAmount(f.cost.value);
+  if (c) { pl.cost = c; pl.cat = f.cat.value || expCats()[expCats().length - 1]; } else { delete pl.cost; if (f.cat.value) pl.cat = f.cat.value; else delete pl.cat; }
+}
+const isSpent = r => r.src === 'manual' ? r.date <= today() : (r.done || r.date < today());
+function expRows(ym) {
+  const rows = [];
+  data.plan.forEach(p => { if (p.cost > 0 && String(p.date).startsWith(ym)) rows.push({ src: 'plan', id: p.id, date: p.date, amount: p.cost, cat: p.cat || 'Otros', note: p.text, done: !!p.done }); });
+  data.expenses.forEach(x => { if (String(x.date).startsWith(ym)) rows.push({ src: 'manual', id: x.id, date: x.date, amount: x.amount, cat: x.cat || 'Otros', note: x.note || '' }); });
+  return rows.sort((a, b) => b.date.localeCompare(a.date));
+}
+function expRow(r) {
+  if (same(ui.editExp, r.id)) return `<form class="exp-edit" data-form="exp-edit-form" data-id="${esc(r.id)}" data-src="${r.src}">
+    ${r.src === 'manual' ? `<input class="field" name="note" value="${esc(r.note)}" placeholder="En qué" aria-label="Concepto"><input class="field" name="date" type="date" value="${esc(r.date)}" required aria-label="Día">` : `<b class="exp-note">${esc(r.note)}</b>`}
+    ${catSelect(r.cat)}<input class="field exp-amt" name="amount" type="text" inputmode="decimal" value="${String(r.amount).replace('.', ',')}" required aria-label="Importe en euros">
+    <button class="primary small">Guardar</button><button type="button" class="text-button" data-act="exp-cancel">Cancelar</button></form>`;
+  const sp = isSpent(r);
+  return `<div class="exp-row${sp ? '' : ' planned'}"><time>${esc(fmtDate(r.date))}</time><span class="exp-note">${esc(r.note || r.cat)}${r.src === 'plan' ? ' <small class="muted">· de tu agenda</small>' : ''}${sp ? '' : ' <small class="muted">· previsto</small>'}</span><span class="chip exp-cat">${esc(r.cat)}</span><b class="exp-amt">${eur(r.amount)}</b>
+    <button class="icon-btn" data-act="edit-exp" data-id="${esc(r.id)}" aria-label="Editar gasto">✎</button><button class="icon-btn" data-act="${r.src === 'manual' ? 'del-exp' : 'exp-clear-plan'}" data-id="${esc(r.id)}" aria-label="${r.src === 'manual' ? 'Borrar gasto' : 'Quitar el gasto de este plan'}">×</button></div>`;
+}
+function expensesPanel() {
+  const m = new Date(); m.setDate(1); m.setMonth(m.getMonth() + Math.min(0, ui.expMonth || 0));
+  const ym = ymd(m).slice(0, 7), rows = expRows(ym);
+  const spent = rows.filter(isSpent).reduce((a, r) => a + r.amount, 0), planned = rows.filter(r => !isSpent(r)).reduce((a, r) => a + r.amount, 0);
+  const by = {}; rows.forEach(r => { by[r.cat] = (by[r.cat] || 0) + r.amount; });
+  const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
+  const title = m.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return `<section class="panel exp-panel" id="exp-panel"><div class="section-head"><div><h2>Gastos</h2><p class="muted tiny">${esc(title)}</p></div>
+      <div class="week-nav"><button class="icon-btn" data-act="exp-prev" aria-label="Mes anterior">‹</button><button class="text-button" data-act="exp-now">Este mes</button><button class="icon-btn" data-act="exp-next" aria-label="Mes siguiente"${(ui.expMonth || 0) >= 0 ? ' disabled' : ''}>›</button></div></div>
+    <div class="recap-grid exp-totals"><div class="stat"><b>${eur(spent)}</b><span>gastado</span></div>${planned ? `<div class="stat"><b>${eur(planned)}</b><span>previsto</span></div>` : ''}</div>
+    ${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%"></i><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
+    <form id="exp-form" class="exp-form"><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>
+    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Nada apuntado este mes. Apunta un gasto aquí, con ＋ Apuntar, o ponle precio a un plan de tu agenda.</p>'}</div>
+    <details class="sugg-more"><summary>Mis categorías</summary>
+      <div class="exp-cats">${expCats().map(c => `<span class="chip">${esc(c)}${expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
+      <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></details></section>`;
+}
 const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾', custom: '●' };
 function tlRow(x, nowMin) {
   const cls = `tl k-${x.kind}${x.done ? ' done-slot' : ''}${x.e <= nowMin ? ' past' : ''}${x.s <= nowMin && nowMin < x.e ? ' now' : ''}`;
@@ -505,20 +552,22 @@ function tlRow(x, nowMin) {
   const attrs = `data-s="${x.s}" data-e="${x.e}" data-k="${x.kind}"`;
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
-    const pl = byId(data.plan, x.id), real = '';
-    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→ mañana</button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar hora y duración">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
+    const pl = byId(data.plan, x.id), real = pl && pl.cost > 0 ? ` <small class="tl-real">${eur(pl.cost)}</small>` : '';
+    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}">${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] || '●'} ${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→ mañana</button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
   const rc = x.kind === 'routine' ? ` style="--rc:${x.color}"` : '';
-  const edit = x.kind === 'routine' ? `<button class="icon-btn" data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${today()}" aria-label="Cambiar este horario" title="Cambiar este horario">✎</button>` : '';
+  const edit = x.kind === 'routine' ? `<button class="text-button tl-edit" data-act="routine-skip" data-id="${esc(x.id)}" data-ds="${today()}" title="No la hago hoy">No hoy</button><button class="icon-btn" data-act="edit-routine" data-id="${esc(x.id)}" data-ds="${today()}" aria-label="Cambiar este horario" title="Cambiar este horario">✎</button>` : '';
   return `<li class="${cls}" ${attrs}${rc}>${time}<div class="tl-body"><span class="tl-name">${x.kind === 'routine' ? '◷' : '▦'} ${esc(x.name)}${x.moved ? ' <small class="tl-real">solo hoy</small>' : ''}</span>${now}${edit}${del}</div></li>`;
 }
 function planEditHtml(pl, x) {
   if (!pl) return '';
   return `<li class="tl-editor"><form data-form="plan-form" data-id="${esc(pl.id)}" class="plan-form">
+    ${pl.kind === 'custom' ? `<label class="fld span2"><span>Nombre</span><input class="field" name="name" value="${esc(pl.text)}" required></label>` : ''}
     <label class="fld"><span>Empecé / empiezo a las</span><input class="field" name="start" type="time" value="${fmtMin(x.s)}" required></label>
     <label class="fld"><span>Terminé / termino a las</span><input class="field" name="end" type="time" value="${fmtMin(x.e)}" required></label>
+    ${costFields(pl)}
     <div class="form-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="close-plan-edit">Cerrar</button></div>
     <small class="muted">Ocupa justo ese rato. Cuenta en tu Tracker y lo que viene después se desplaza para no pisarse.</small></form></li>`;
 }
@@ -906,19 +955,31 @@ function calPanel() {
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(end)}" required></label>
         <label class="fld span2"><span>Tipo</span><select name="kind"><option value="plan">Plan solo este día</option><option value="routine">Rutina que se repite (comida, gimnasio…)</option><option value="work">Trabajo que se repite</option></select></label>
         <div class="fld span2"><span>Si se repite, estos días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${d === dow ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
+        ${costFields({})}
         <div class="form-actions span2"><button class="primary">Añadir</button><button type="button" class="text-button" data-act="cal-close">Cancelar</button></div>
       </form></section>`;
+  }
+  if (ui.calRoutine) {
+    const { id, ds } = ui.calRoutine, r = byId(data.routines, id), on = r && routineOn(r, ds);
+    if (r && on) {
+      const dl = parseYmd(ds).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+      return `<section class="panel cal-panel" id="cal-panel"><p class="eyebrow">${esc(dl)}</p><h2>${esc(r.name)} · ${esc(on.start)}–${esc(on.end)}${on.moved ? ' <small class="tl-real">movida solo hoy</small>' : ''}</h2>
+        <div class="card-actions"><button class="primary small" data-act="routine-skip" data-id="${esc(r.id)}" data-ds="${ds}">Quitar solo este día</button>${on.moved ? `<button class="text-button" data-act="routine-unover" data-id="${esc(r.id)}" data-ds="${ds}">Volver al horario normal</button>` : ''}<button class="text-button" data-act="edit-routine" data-id="${esc(r.id)}" data-ds="${ds}">Cambiar la rutina…</button><button class="text-button" data-act="cal-close">Cerrar</button></div>
+        <form data-form="routine-over-form" data-id="${esc(r.id)}" data-ds="${ds}" class="form-row"><span class="muted tiny">Moverla solo este día:</span><input class="field" name="start" type="time" value="${esc(on.start)}" required aria-label="Desde"><input class="field" name="end" type="time" value="${esc(on.end)}" required aria-label="Hasta"><button class="primary small">Mover</button></form>
+        <p class="tiny muted">El resto de la semana sigue igual.</p></section>`;
+    }
   }
   const pl = ui.calEdit && byId(data.plan, ui.calEdit);
   if (pl) {
     const linked = pl.kind !== 'custom';
-    return `<section class="panel cal-panel" id="cal-panel"><p class="eyebrow">EDITAR PLAN</p><h2>${esc(pl.text)}</h2>
+    return `<section class="panel cal-panel" id="cal-panel"><p class="eyebrow">Editar plan</p><h2>${esc(pl.text)}</h2>
       <form data-form="cal-plan-form" data-id="${esc(pl.id)}" class="form-grid">
         <label class="fld span2"><span>Nombre${linked ? ' (viene de tus ' + (pl.kind === 'task' ? 'tareas' : 'hobbies') + ')' : ''}</span><input class="field" name="name" value="${esc(pl.text)}" ${linked ? 'readonly' : 'required'}></label>
         <label class="fld"><span>Día</span><input class="field" name="date" type="date" value="${esc(pl.date)}" required></label>
         <span></span>
         <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${esc(pl.start)}" required></label>
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(pl.end)}" required></label>
+        ${costFields(pl)}
         <div class="form-actions span2"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
       </form></section>`;
   }
@@ -965,7 +1026,7 @@ function renderCalendar() {
       </form>
       <div class="calendar-list">${upcoming.map(e => `<div class="calendar-event"><b>${fmtDate(e.date)} · ${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</b>${esc(e.name)}
         <a class="text-button" href="${esc(gcalLink(e))}" target="_blank" rel="noopener">+ Google</a>
-        <button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">Sin planes próximos. Toca un hueco libre del calendario para añadir uno.</p>'}</div>
+        ${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">Sin planes próximos. Toca un hueco libre del calendario para añadir uno.</p>'}</div>
     </section>`;
 }
 
@@ -1438,7 +1499,10 @@ function listCard(l) {
 function renderSpace() {
   const items = [...data.dump].sort((a, b) => b.created.localeCompare(a.created));
   const note = ui.dumpNote; ui.dumpNote = '';
-  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + `
+  const tab = ui.spaceTab === 'gastos' ? 'gastos' : 'ideas';
+  const seg = `<div class="seg" role="tablist" aria-label="Qué ver"><button type="button" role="tab" class="${tab === 'ideas' ? 'on' : ''}" data-act="space-tab" data-id="ideas">Ideas y listas</button><button type="button" role="tab" class="${tab === 'gastos' ? 'on' : ''}" data-act="space-tab" data-id="gastos">Gastos</button></div>`;
+  if (tab === 'gastos') { $('#app').innerHTML = head('Mi espacio', 'Lo que gastas, sin complicarte.') + seg + expensesPanel(); return; }
+  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + seg + `
     <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza ${ask('Escribe sin ordenar lo que te ronde: pendientes, ideas, preocupaciones. Una por línea. Luego decides qué pasa a tus tareas.')}</h2>
       <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
         <button class="primary">Guardar</button></form>
@@ -1482,7 +1546,9 @@ function renderSettings() {
           <li><b>Tareas:</b> por espacio o por día. Las completadas se ocultan y las ves en «Completadas». Pueden repetirse.</li>
           <li><b>Hobbies y descanso:</b> por categorías. «Descanso» es tu categoría para parar sin culpa. Dentro están el Tracker y Mi cielo.</li>
           <li><b>Mi cielo:</b> ganas estrellas con tareas, hobbies y descansos. Nunca se pierden.</li>
-          <li><b>Mi espacio:</b> tu volcado mental y tus listas libres.</li>
+          <li><b>Mi espacio:</b> tu volcado mental, tus listas libres y tus gastos.</li>
+          <li><b>Quitar algo habitual solo un día:</b> toca el bloque en el calendario (o «No hoy» en Mi día). El resto de la semana sigue igual.</li>
+          <li><b>Gastos:</b> ponle categoría y precio a un plan al editarlo, o apunta uno suelto con ＋ Apuntar → Gasto («café 2,50»). Los verás por mes en Mi espacio → Gastos.</li>
           <li><b>Desconectar:</b> a la hora que elijas, Mi día te invita a descansar.</li>
           <li><b>Deshacer:</b> si borras algo sin querer, pulsa «Deshacer» en el aviso.</li>
         </ul></details></section>
@@ -1512,6 +1578,15 @@ const actions = {
   },
   'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
   'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
+  'space-tab': (id) => { ui.spaceTab = id === 'gastos' ? 'gastos' : 'ideas'; render(); },
+  'exp-prev': () => { ui.expMonth = Math.min(0, ui.expMonth || 0) - 1; render(); },
+  'exp-next': () => { ui.expMonth = Math.min(0, (ui.expMonth || 0) + 1); render(); },
+  'exp-now': () => { ui.expMonth = 0; render(); },
+  'edit-exp': id => { ui.editExp = same(ui.editExp, id) ? null : id; render(); },
+  'exp-cancel': () => { ui.editExp = null; render(); },
+  'del-exp': id => { data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
+  'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
+  'exp-cat-del': id => { if (expCats().length < 2) return; data.settings.expenseCats = expCats().filter(c => c !== id); save(); render(); },
   'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
   'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },
   'recap-now': () => { ui.recapOff = 0; render(); },
@@ -1631,23 +1706,24 @@ const actions = {
   'space-az': () => { data.settings.spaceCustom = false; data.settings.spaceOrder = []; save(); render(); },
   suggest,
   'slot-add': (id, b) => { ui.slot = { ds: b.dataset.ds, s: +b.dataset.s, e: +b.dataset.e }; ui.calEdit = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
-  'cal-edit': id => { ui.calEdit = id; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-  'cal-close': () => { ui.slot = null; ui.calEdit = null; ui.editRoutine = null; render(); },
+  'cal-routine': (id, b) => { ui.calRoutine = { id, ds: b.dataset.ds }; ui.calEdit = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'cal-edit': id => { ui.calEdit = id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'cal-close': () => { ui.slot = null; ui.calEdit = null; ui.calRoutine = null; ui.editRoutine = null; render(); },
   'week-prev': () => { ui.weekOffset--; ui.calDay = null; render(); },
   'week-next': () => { ui.weekOffset++; ui.calDay = null; render(); },
   'week-today': () => { ui.weekOffset = 0; ui.calDay = null; render(); },
   'del-event': id => { data.events = data.events.filter(e => !same(e.id, id)); save(); render(); },
   'del-routine': id => { data.routines = data.routines.filter(r => !same(r.id, id)); if (same(ui.editRoutine, id)) ui.editRoutine = null; save(); render(); },
   'edit-routine': (id, b) => {
-    ui.editRoutine = id; ui.routineDay = (b && b.dataset.ds) || null; ui.hours = true; ui.slot = null; ui.calEdit = null;
+    ui.editRoutine = id; ui.routineDay = (b && b.dataset.ds) || null; ui.hours = true; ui.slot = null; ui.calEdit = null; ui.calRoutine = null;
     if (ui.view !== 'calendar') page('calendar'); else render();
     const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   'cancel-routine-edit': () => { ui.editRoutine = null; ui.routineDay = null; render(); },
   'hours-toggle': () => { ui.hours = !ui.hours; if (!ui.hours) { ui.editRoutine = null; ui.routineDay = null; } render(); if (ui.hours) { const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
   'hours-close': () => { ui.hours = false; ui.editRoutine = null; ui.routineDay = null; render(); },
-  'routine-skip': (id, b) => { const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
-  'routine-unover': (id, b) => { const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'routine-skip': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'routine-unover': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
   help: (id, b) => { const tip = b.nextElementSibling; if (!tip) return; tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden)); },
   'toggle-work': id => { const sp = byId(data.spaces, id); if (!sp) return; sp.work = !isWorkSpace(sp); save(); render(); },
@@ -1768,6 +1844,21 @@ const forms = {
     if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked, days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
     ui.rtOpen = k; save(); render();
   },
+  'exp-form': f => {
+    const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 2,50.'); return; }
+    data.expenses.push({ id: uid(), date: f.date.value || today(), amount, cat: f.cat.value, note: f.note.value.trim() });
+    save(); render(); toast(`Apuntado: ${eur(amount)} ✓`);
+  },
+  'exp-edit-form': f => {
+    const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 2,50.'); return; }
+    if (f.dataset.src === 'plan') { const p = byId(data.plan, f.dataset.id); if (p) { p.cost = amount; p.cat = f.cat.value; } }
+    else { const x = byId(data.expenses, f.dataset.id); if (x) Object.assign(x, { amount, cat: f.cat.value, note: f.note.value.trim(), date: f.date.value || x.date }); }
+    ui.editExp = null; save(); render();
+  },
+  'exp-cat-form': f => {
+    const n = f.name.value.trim(); if (!n || expCats().some(c => norm(c) === norm(n))) { render(); return; }
+    data.settings.expenseCats = [...expCats(), n]; save(); render();
+  },
   'tpl-form': f => {
     const name = f.name.value.trim(); if (!name || !data.routines.length) return;
     const routines = data.routines.map(r => ({ name: r.name, color: routineColor(r), work: isWorkRoutine(r), days: [...r.days], start: r.start, end: r.end }));
@@ -1859,6 +1950,8 @@ const forms = {
     const c = cascadePlans(pl, st, end);
     if (c.error) { alert(c.error); return; }
     pl.start = fmtMin(st); pl.end = fmtMin(end); delete pl.realMin; delete pl.planMin;
+    if (pl.kind === 'custom' && f.name && f.name.value.trim()) pl.text = f.name.value.trim();
+    applyCost(pl, f);
     c.moves.forEach(x => { x.p.start = fmtMin(x.s); x.p.end = fmtMin(x.e); });
     if (c.moves.length) toast(`Se han movido ${c.moves.length} plan${c.moves.length > 1 ? 'es' : ''} más abajo para que no se pisen.`);
     syncPlanLog(pl); ui.editPlan = null; save(); render();
@@ -1870,7 +1963,8 @@ const forms = {
     if (kind === 'plan') {
       const bad = planConflict(ui.slot.ds, '', st, en);
       if (bad) { alert(bad); return; }
-      data.plan.push({ id: uid(), date: ui.slot.ds, start: f.start.value, end: f.end.value, kind: 'custom', refId: '', text: name, done: false });
+      const np = { id: uid(), date: ui.slot.ds, start: f.start.value, end: f.end.value, kind: 'custom', refId: '', text: name, done: false };
+      applyCost(np, f); data.plan.push(np);
     } else {
       const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
       if (!days.length) { alert('Elige al menos un día.'); return; }
@@ -1885,7 +1979,7 @@ const forms = {
     const bad = planConflict(f.date.value, pl.id, st, en);
     if (bad) { alert(bad); return; }
     if (pl.kind === 'custom') pl.text = f.name.value.trim() || pl.text;
-    pl.date = f.date.value; pl.start = f.start.value; pl.end = f.end.value;
+    pl.date = f.date.value; pl.start = f.start.value; pl.end = f.end.value; applyCost(pl, f);
     delete pl.realMin; delete pl.planMin;
     syncPlanLog(pl); ui.calEdit = null; save(); render();
   },
@@ -1893,7 +1987,7 @@ const forms = {
     const r = byId(data.routines, f.dataset.id); if (!r) return;
     if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
     r.over = { ...(r.over || {}), [f.dataset.ds]: { start: f.start.value, end: f.end.value } };
-    ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render();
+    ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render();
   },
   'settings-form': f => {
     if (toMin(f.dayEnd.value) <= toMin(f.dayStart.value)) { alert('El final de la jornada debe ser posterior al inicio.'); return; }
@@ -1981,15 +2075,24 @@ function openCapture() {
   el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
-    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label></div>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
+    <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
     <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target === el || e.target.matches('[data-cap-close]')) closeCapture(); });
-  el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', () => el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked))));
+  const syncKind = () => { el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); const g = el.querySelector('[name=kind]:checked').value === 'exp'; el.querySelector('.cap-cat').hidden = !g; el.querySelector('textarea').placeholder = g ? 'Ej. café 2,50' : 'Una cosa por línea'; };
+  el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', syncKind));
   el.querySelector('#capture-form').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target, lines = f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
     if (!lines.length) return;
+    if (f.kind.value === 'exp') {
+      const ok = [], bad = [];
+      lines.forEach(l => { const m = l.match(/^(.*?)[\s:]*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)?$/i), a = m ? parseAmount(m[2]) : 0; if (a) ok.push({ id: uid(), date: today(), amount: a, cat: f.cat.value, note: m[1].trim() }); else bad.push(l); });
+      if (!ok.length) { alert('Escribe el importe al final de cada línea, por ejemplo: café 2,50'); return; }
+      data.expenses.push(...ok); save(); closeCapture(); ui.spaceTab = 'gastos'; render();
+      toast(`${ok.length === 1 ? 'Gasto apuntado' : ok.length + ' gastos apuntados'} (${eur(ok.reduce((t, x) => t + x.amount, 0))}) ✓${bad.length ? ' · sin importe: ' + bad.length : ''}`); return;
+    }
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
     lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
     save(); closeCapture(); render();
@@ -2038,7 +2141,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'list-item-del', 'routine-skip'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);

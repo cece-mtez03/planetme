@@ -550,3 +550,22 @@ button,input,select,textarea{font-family:inherit}
 .aff{margin:8px 0 0;font-size:13px}.aff a{font-weight:800}.aff small{color:var(--muted);margin-left:4px}
 .danger-zone{border:2px dashed color-mix(in srgb,var(--danger) 55%,transparent)!important;box-shadow:none!important;background:transparent!important}
 .recap-card .week-nav .icon-btn[disabled]{opacity:.3;cursor:default}
+
+/* v37 · gastos y bloques editables */
+.gb-pen{position:absolute;top:2px;right:4px;font-style:normal;font-size:11px;opacity:.55;pointer-events:none}
+.slot.gb{position:absolute}
+.exp-totals .stat b{font-size:24px}
+.exp-bars{display:grid;gap:6px;margin:10px 0 14px}
+.exp-bar{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:14px}
+.exp-bar i{display:block;height:12px;border-radius:999px;background:linear-gradient(90deg,var(--accent) var(--w),color-mix(in srgb,var(--accent) 16%,transparent) var(--w))}
+.exp-form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.exp-form .field{flex:1 1 130px;min-width:0}.exp-form .exp-amt{flex:0 1 110px}
+.exp-list{display:grid;gap:2px}
+.exp-row{display:grid;grid-template-columns:62px 1fr auto auto auto auto;gap:8px;align-items:center;padding:9px 0;border-top:1px dashed var(--line2)}
+.exp-row time{font-size:13px;color:var(--muted)}.exp-row.planned{opacity:.7}
+.exp-row .exp-note{min-width:0;overflow-wrap:anywhere}
+.exp-cat{font-size:12px;padding:3px 10px}
+.exp-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px dashed var(--line2)}.exp-edit .field{flex:1 1 120px;min-width:0}
+.exp-cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.exp-cats .chip{display:inline-flex;align-items:center;gap:4px}
+.cap-cat{margin:8px 0}
+@media(max-width:760px){.exp-row{grid-template-columns:1fr auto auto auto;grid-template-areas:"t a e x" "n n c c"}.exp-row time{grid-area:t}.exp-row .exp-amt{grid-area:a}.exp-row .exp-note{grid-area:n}.exp-row .exp-cat{grid-area:c;justify-self:end}}
+.exp-totals .stat{display:grid;gap:2px;align-content:center}.exp-totals .stat span{font-size:13px;color:var(--muted)}
