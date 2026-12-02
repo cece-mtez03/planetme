@@ -241,7 +241,6 @@ function hobbySeg() {
 function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
-  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, settings: renderSettings }[ui.view] || renderHome)();
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
 }
