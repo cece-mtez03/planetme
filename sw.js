@@ -1,6 +1,6 @@
-const CACHE='planetme-cache-v12';
-const FILES=['./','./index.html','./styles.css','./fonts/dynapuff.woff','./fonts/nunito.woff','./fonts/caveat.woff','./img/planeta.png','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./privacidad.html'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
+const CACHE='planetme-cache-v13';
+const FILES=['./','./index.html','./styles.css','./fonts/dynapuff.woff','./fonts/nunito.woff','./fonts/patrickhand.woff','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./privacidad.html'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(FILES.map(f=>c.add(f)))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Red primero (siempre ves la última versión) y caché como respaldo sin conexión.
 // Solo archivos de la propia web: Google (inicio de sesión y base de datos) va directo a la red.
