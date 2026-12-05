@@ -10,6 +10,19 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Antes del primer pintado: reaplica el último tema guardado y oculta la página hasta que la app esté lista (evita el parpadeo verde) */
+    (function () {
+      var d = document.documentElement;
+      d.className += ' boot';
+      try {
+        var t = JSON.parse(localStorage.getItem('planetme-theme') || 'null');
+        if (t && t.v) { for (var k in t.v) d.style.setProperty(k, t.v[k]); d.dataset.phase = t.phase || ''; d.dataset.season = t.season || ''; }
+      } catch (e) {}
+      setTimeout(function () { d.className = d.className.replace(' boot', ''); }, 3000);
+    })();
+  </script>
+  <style>html.boot body{visibility:hidden}html{background:var(--cream)}</style>
   <title>Planet Me · Tu mundo, a tu ritmo</title>
 </head>
 <body>
@@ -29,24 +42,7 @@
       </nav>
       <div class="sidebar-note"><span>✦</span><p>Una vida organizada también deja espacio para disfrutarla.</p></div>
     </aside>
-    <main id="app" class="main">
-      <section class="welcome">
-        <div><p class="eyebrow" id="date-label">TU ESPACIO, A TU RITMO</p><h1 id="greeting">Buenos días.</h1><p class="muted">Un paso cada vez. Lo importante también es vivir.</p></div>
-        <div class="sun">✺</div>
-      </section>
-      <section class="stats">
-        <article class="stat"><span class="eyebrow">TAREAS PENDIENTES</span><strong id="pending-count">0</strong><small>Sin prisa, pero sin perderlas</small></article>
-        <article class="stat"><span class="eyebrow">ACTIVIDADES EN TU STACK</span><strong id="activity-count">0</strong><small>Pequeños planes que te hacen bien</small></article>
-      </section>
-      <section class="panel">
-        <div class="section-head"><div><p class="eyebrow">HOY</p><h2>Tu lista de hoy</h2></div><button class="text-button" data-go="tasks">Ver tareas →</button></div>
-        <div id="today-tasks" class="empty">Todavía no has añadido tareas para hoy.</div>
-      </section>
-      <section class="panel suggestion">
-        <div><p class="eyebrow">UNA IDEA PARA TU TIEMPO LIBRE</p><h2>¿Un ratito para ti?</h2><p class="muted">Tus hobbies pueden ayudarte a elegir algo que encaje con tu tiempo y energía.</p></div>
-        <button class="primary" data-go="brain">Buscar un plan ✧</button>
-      </section>
-    </main>
+    <main id="app" class="main"></main>
   </div>
   <nav class="tabbar" aria-label="Navegación principal">
     <button class="nav active" data-view="today"><i>◷</i><span>Mi día</span></button>

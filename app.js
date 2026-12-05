@@ -223,6 +223,7 @@ function applyTheme() {
   if (mt) { const dk = phase === 'noche'; mt.setAttribute('aria-checked', dk ? 'true' : 'false'); mt.title = dk ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', v['--forest']);
+  try { localStorage.setItem('planetme-theme', JSON.stringify({ v, season, phase })); } catch {}
 }
 
 /* ---------- Estado de interfaz ---------- */
@@ -2185,6 +2186,7 @@ $('#top-account').addEventListener('click', () => {
 });
 applyTheme();
 render();
+document.documentElement.classList.remove('boot');
 setInterval(applyTheme, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
