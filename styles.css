@@ -488,7 +488,8 @@ h1,h2,h3,.view-title{font-family:'DynaPuff',ui-rounded,'Nunito',sans-serif;lette
 .now-strip small{letter-spacing:0;font-size:12px;font-weight:800;text-transform:none}
 /* cabecera con festón, como el borde de un mantel */
 .topbar{position:relative;z-index:6;box-shadow:none;margin-bottom:16px}
-.topbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;background:radial-gradient(circle at 14px 0,var(--forest) 13px,transparent 13.6px) 0 0/28px 14px repeat-x;filter:drop-shadow(0 5px 4px var(--shadow));pointer-events:none}
+.topbar{border-radius:0 0 26px 26px;box-shadow:0 10px 18px -14px var(--shadow)}
+.topbar::after{content:'';position:absolute;left:18px;right:18px;bottom:7px;height:0;border-top:2px dashed color-mix(in srgb,var(--ontop) 28%,transparent);pointer-events:none}
 .brand{font-family:'DynaPuff',ui-rounded,sans-serif;font-weight:600;letter-spacing:0}
 .tagline{display:inline-block;text-transform:lowercase;letter-spacing:0;font:600 14px 'DynaPuff',ui-rounded,sans-serif;color:var(--topsoft)}
 .tagline::first-letter{text-transform:uppercase}
@@ -529,7 +530,7 @@ input[type=checkbox]:active{transform:scale(.88)}
 .days span{border-radius:12px;border-width:2px}
 input[type=checkbox]:focus-visible,.nav:focus-visible,.primary:focus-visible,.text-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(max-width:760px){
-  .tagline{display:none}.brand{white-space:nowrap}.topbar{margin-bottom:26px}
+  .tagline{display:none}.brand{white-space:nowrap}.topbar{margin-bottom:22px}
   .welcome.compact{padding:22px 20px;border-radius:26px;margin-top:20px}.welcome.compact::before{left:26px}
   .welcome h1{font-size:28px}
   .panel{padding:20px 18px;border-radius:26px}
@@ -570,3 +571,12 @@ button,input,select,textarea{font-family:inherit}
 @media(max-width:760px){.exp-row{grid-template-columns:1fr auto auto auto;grid-template-areas:"t a e x" "n n c c"}.exp-row time{grid-area:t}.exp-row .exp-amt{grid-area:a}.exp-row .exp-note{grid-area:n}.exp-row .exp-cat{grid-area:c;justify-self:end}}
 .exp-totals .stat{display:grid;gap:2px;align-content:center}.exp-totals .stat span{font-size:13px;color:var(--muted)}
 @media(max-width:760px){.tl-tm{display:none}.tl-body .tl-name{flex:1 1 100px}}
+
+/* v39 · color por categoría de gasto */
+.slot.plan{background:color-mix(in srgb,var(--pc,var(--accent)) 26%,var(--paper));border-left-color:var(--pc,var(--accent))}
+.tl.k-plan .tl-body{background:color-mix(in srgb,var(--pc,var(--accent)) 22%,var(--paper));border-left-color:var(--pc,var(--accent))}
+.calendar-event{border-left:5px solid var(--pc,transparent);padding-left:10px;border-radius:6px}
+.exp-cat{background:color-mix(in srgb,var(--bc,var(--accent)) 28%,var(--paper));border-color:color-mix(in srgb,var(--bc,var(--accent)) 60%,transparent)}
+.exp-bar i{background:linear-gradient(90deg,var(--bc,var(--accent)) var(--w),color-mix(in srgb,var(--bc,var(--accent)) 16%,transparent) var(--w))}
+.exp-catchip .cat-color{margin-right:2px}
+.stack-head .icon-btn{font-size:16px}
