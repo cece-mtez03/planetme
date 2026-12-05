@@ -580,3 +580,6 @@ button,input,select,textarea{font-family:inherit}
 .exp-bar i{background:linear-gradient(90deg,var(--bc,var(--accent)) var(--w),color-mix(in srgb,var(--bc,var(--accent)) 16%,transparent) var(--w))}
 .exp-catchip .cat-color{margin-right:2px}
 .stack-head .icon-btn{font-size:16px}
+/* v40 sugerencias locales */
+.cc-opt.on{font-weight:800;box-shadow:inset 3px 0 0 var(--cc,var(--accent))}
+.list-ideas,.list-starters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}

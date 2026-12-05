@@ -226,7 +226,6 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
 
 function page(view) {
@@ -427,8 +426,8 @@ function suggestionsForToday(info, nowMin) {
     const options = [];
     const evening0 = start >= 20 * 60;
     const hidden = data.settings.hideCats || [];
-    const fitC = data.activities.filter(a => a.minutes <= len && !plannedActs.has(String(a.id)) && (!evening0 || a.energy === 'Baja'));
-    const rankedC = rankActs(fitC, ts + '|' + f.s);
+    const fitC = data.activities.filter(a => a.minutes <= len); // todos caben si hay tiempo, aunque ya estén hechos o planeados hoy
+    const rankedC = rankActs(fitC, ts + '|' + f.s).map((a, i) => ({ a, i, p: (evening0 && a.energy !== 'Baja' ? 1 : 0) + (plannedActs.has(String(a.id)) ? 1 : 0) })).sort((x, y) => x.p - y.p || x.i - y.i).map(x => x.a);
     const genericRest = { kind: 'rest', ref: '', cat: REST_CAT, title: len >= 90 ? 'Descansar o pasear' : 'Descansar un rato', min: Math.min(30, len), sub: `${Math.min(30, len)} min` };
     const catCards = orderedCats().filter(c => !hidden.includes(c)).map(cat => {
       const list = rankedC.filter(a => a.stack === cat);
@@ -612,7 +611,7 @@ function catCard(c, g) {
   const lab = c.kind === 'hobby' ? esc(c.cat).toUpperCase() : c.kind === 'task' ? 'TAREA' : 'DESCANSO';
   const open = c.more && ui.catMenu === c.key;
   const swap = c.more ? `<button type="button" class="cc-swap" data-act="cat-menu" data-id="${esc(c.key)}" aria-expanded="${open}" aria-label="Ver todas las opciones de ${esc(c.cat)}" title="Ver todas las opciones">${open ? '▴' : '↻'}</button>` : '';
-  const menu = open ? `<div class="cc-menu" role="menu"><button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>${c.all.map(o => `<button type="button" class="cc-opt" role="menuitem" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(o.ref)}" data-start="${g.s}" data-min="${o.min}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
+  const menu = open ? `<div class="cc-menu" role="menu"><button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>${c.all.map((o, i) => `<button type="button" class="cc-opt${o.ref === c.ref ? ' on' : ''}" role="menuitem" data-act="cat-sel" data-id="${esc(c.key)}" data-i="${i}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
   return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}" data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
 }
 function catPicker() {
@@ -1481,12 +1480,40 @@ window.addEventListener('lifesync', () => {
   renderTopAccount();
   if (ui.view === 'today') renderHome();
 });
+const LIST_STARTERS = [
+  { k: /compra|super|mercado|despensa/i, items: ['Leche', 'Huevos', 'Pan', 'Fruta', 'Verdura', 'Arroz', 'Pasta', 'Café', 'Papel higiénico', 'Detergente'] },
+  { k: /viaje|maleta|equipaje|vacaciones/i, items: ['Pasaporte o DNI', 'Cargador del móvil', 'Ropa interior', 'Neceser', 'Medicinas', 'Gafas de sol', 'Chaqueta', 'Auriculares'] },
+  { k: /casa|hogar|limpieza|tareas/i, items: ['Hacer la colada', 'Fregar el suelo', 'Cambiar sábanas', 'Limpiar el baño', 'Sacar la basura', 'Regar las plantas'] },
+  { k: /peli|serie|cine/i, items: ['Una comedia ligera', 'Un clásico', 'Un documental', 'Una serie corta'] },
+  { k: /libro|leer|lectura/i, items: ['Una novela', 'Un ensayo', 'Un libro de poemas', 'Un cómic'] },
+  { k: /regalo/i, items: ['Cumpleaños', 'Aniversario', 'Detalle para una amiga', 'Algo hecho a mano'] },
+  { k: /sitio|visitar|restaurante|plan/i, items: ['Un café nuevo', 'Un mirador', 'Un museo', 'Un paseo por el río'] }
+];
+const LIST_STARTER_NAMES = [['Compra', 'compra'], ['Maleta de viaje', 'viaje'], ['Tareas de la casa', 'casa'], ['Películas por ver', 'peli'], ['Libros por leer', 'libro'], ['Ideas de regalo', 'regalo']];
+function listIdeas(l) { // todo local: sin red ni IA
+  const have = new Set(l.items.filter(i => !i.done).map(i => i.text.trim().toLowerCase()));
+  const seen = new Map();
+  const add = (t, w) => { const k = t.trim().toLowerCase(); if (!k || have.has(k)) return; const e = seen.get(k) || { t: t.trim(), w: 0 }; e.w += w; seen.set(k, e); };
+  l.items.filter(i => i.done).forEach(i => add(i.text, 5)); // lo ya hecho de esta lista: ¿otra vez?
+  data.lists.filter(o => o !== l).forEach(o => o.items.forEach(i => add(i.text, 2)));
+  (LIST_STARTERS.find(x => x.k.test(l.name)) || { items: [] }).items.forEach(t => add(t, 3));
+  return [...seen.values()].sort((a, b) => b.w - a.w || a.t.localeCompare(b.t)).slice(0, 8).map(x => x.t);
+}
+function listHistory(l) {
+  const have = new Set(l.items.map(i => i.text.trim().toLowerCase())), out = new Set();
+  data.lists.forEach(o => o.items.forEach(i => { if (!have.has(i.text.trim().toLowerCase())) out.add(i.text.trim()); }));
+  LIST_STARTERS.forEach(x => x.items.forEach(t => { if (!have.has(t.toLowerCase())) out.add(t); }));
+  return [...out];
+}
 function listCard(l) {
+  const ideas = ui.listIdeas && ui.listIdeas[l.id] ? listIdeas(l) : null;
+  const ideasHtml = ideas ? `<div class="list-ideas">${ideas.length ? ideas.map(t => `<button type="button" class="chip" data-act="list-idea" data-id="${esc(l.id)}" data-text="${esc(t)}">＋ ${esc(t)}</button>`).join('') : '<p class="tiny">Aún no tengo ideas para esta lista. Según escribas, las iré aprendiendo.</p>'}</div>` : '';
   const open = l.items.filter(i => !i.done).length;
   return `<article class="stack-card list-card"><div class="space-top"><h3>${esc(l.name)}</h3><span class="tiny">${open}/${l.items.length}</span>
     <button class="text-button" data-act="list-rename" data-id="${esc(l.id)}">Renombrar</button><button class="icon-btn" data-act="list-del" data-id="${esc(l.id)}" aria-label="Eliminar lista">×</button></div>
     ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${esc(l.id)}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
-    <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required aria-label="Añadir a ${esc(l.name)}"><button class="primary small">＋</button></form></article>`;
+    <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>
+    <button type="button" class="text-button" data-act="list-ideas" data-id="${esc(l.id)}">${ideas ? '▾ Ocultar ideas' : '✧ Ideas para esta lista'}</button>${ideasHtml}</article>`;
 }
 function renderExpenses() { $('#app').innerHTML = head('Mis gastos', 'Lo que gastas, sin complicarte.') + expensesPanel(); }
 function renderSpace() {
@@ -1501,6 +1528,7 @@ function renderSpace() {
     </section>
     <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas ${ask('Para lo que no es una tarea: películas por ver, ideas de regalo, sitios que visitar…')}</h2>
       <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
+      <div class="chips list-starters"><span class="tiny">O empieza con una plantilla:</span>${LIST_STARTER_NAMES.map(([n, k]) => `<button type="button" class="chip" data-act="list-starter" data-name="${esc(n)}" data-key="${esc(k)}">${esc(n)}</button>`).join('')}</div>
       ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios…</p>'}
     </section>`;
 }
@@ -1661,6 +1689,9 @@ const actions = {
     if (window.LifeSync && confirm('¿Borrar tus datos de la nube y cerrar sesión? Los datos de este dispositivo no se tocan.')) window.LifeSync.deleteCloud();
   },
   'list-rename': id => { const l = byId(data.lists, id); if (!l) return; const n = prompt('Nuevo nombre de la lista', l.name); if (n && n.trim()) { l.name = n.trim(); save(); render(); } },
+  'list-ideas': id => { ui.listIdeas = ui.listIdeas || {}; ui.listIdeas[id] = !ui.listIdeas[id]; render(); },
+  'list-idea': (id, b) => { const l = byId(data.lists, id); if (!l) return; l.items.push({ id: uid(), text: b.dataset.text, done: false }); save(); render(); },
+  'list-starter': (id, b) => { const x = LIST_STARTERS.find(y => y.k.test(b.dataset.key)); data.lists.push({ id: uid(), name: b.dataset.name, items: (x ? x.items : []).map(t => ({ id: uid(), text: t, done: false })) }); save(); render(); },
   'list-del': id => { data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
   'list-item-del': id => { const [lid, iid] = String(id).split('|'), l = byId(data.lists, lid); if (!l) return; l.items = l.items.filter(i => !same(i.id, iid)); save(); render(); },
   'del-dump': id => { data.dump = data.dump.filter(d => !same(d.id, id)); save(); render(); },
@@ -1748,6 +1779,7 @@ const actions = {
     toast(done.length === ids.length ? 'Todo el plan está en tu agenda' : `${done.length} de ${ids.length} caben hoy; el resto, otro día`);
   },
   'cat-menu': id => { ui.catMenu = ui.catMenu === id ? null : id; render(); },
+  'cat-sel': (id, b) => { ui.catMenu = null; ui.shuffle[id] = +b.dataset.i || 0; render(); },
   'cat-swap': (id, b) => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; ui.moreOpen = b && b.closest('details') ? +String(id).split('|')[0] : null; render(); },
   'del-log': id => { data.log = data.log.filter(l => !same(l.id, id)); save(); render(); },
   'plan-add': (id, b) => {
