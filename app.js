@@ -182,39 +182,38 @@ function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night) {
   if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Un día para ti.';
   return `Hoy: ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
 }
+/* Paleta de marca fija (Planet Planners & Merch): Midnight Lavender, Dusty Lavender, Warm Ivory y Soft Peach. La estación solo cambia los textos, no los colores. */
+const BRAND = {
+  claro: {
+    '--forest': '#343044', '--forest2': '#4a4562', '--head': '#343044', '--head2': '#5b5578',
+    '--cream': '#f7f3ef', '--paper': '#fffcf9', '--field': '#ffffff',
+    '--ink': '#343044', '--muted': '#6a6480', '--faint': '#857f9a',
+    '--line': '#e8e0e0', '--line2': '#cfc8dc', '--sage': '#ece8f3', '--soft': '#f2eef5', '--soft2': '#e9e4f0',
+    '--accent': '#9289b5', '--free': '#6f6694', '--ontop': '#f7f3ef', '--topline': '#9289b5', '--topsoft': '#cbc5df',
+    '--glow': 'rgba(232, 201, 187, .45)', '--glow2': 'rgba(146, 137, 181, .22)', '--shadow': 'rgba(52, 48, 68, .30)',
+    '--routine-bg': '#e8e4f1', '--routine-fg': '#3d3858', '--event-bg': '#f6e6dd', '--event-fg': '#5e3f31',
+    '--allday-bg': '#e1dcef', '--allday-fg': '#41366a', '--alta-bg': '#f4dcd6', '--alta-fg': '#7a3a30',
+    '--baja-bg': '#e9e5f1', '--baja-fg': '#4a4268', '--danger': '#b4584a',
+    '--butter': '#e8c9bb', '--tape-a': 'rgba(232, 201, 187, .9)', '--tape-b': 'rgba(203, 197, 223, .85)', '--stitch': 'rgba(146, 137, 181, .6)',
+    '--btn': '#9289b5', '--btn-ink': '#1f1c2c'
+  },
+  noche: {
+    '--forest': '#4a4565', '--forest2': '#5a5478', '--head': '#e9e4f2', '--head2': '#cfc8e0',
+    '--cream': '#2b2839', '--paper': '#343044', '--field': '#3e3a52',
+    '--ink': '#f7f3ef', '--muted': '#c0bad2', '--faint': '#9d97b5',
+    '--line': '#47425c', '--line2': '#585270', '--sage': '#3f3b54', '--soft': '#393550', '--soft2': '#443f5b',
+    '--accent': '#b5acd8', '--free': '#b9b1db', '--ontop': '#f7f3ef', '--topline': '#7f78a0', '--topsoft': '#c5bfdc',
+    '--glow': 'rgba(146, 137, 181, .22)', '--glow2': 'rgba(232, 201, 187, .10)', '--shadow': 'rgba(0, 0, 0, .5)',
+    '--routine-bg': '#403b58', '--routine-fg': '#dcd7ec', '--event-bg': '#4d3f46', '--event-fg': '#f0d9cc',
+    '--allday-bg': '#443f66', '--allday-fg': '#e1dcf5', '--alta-bg': '#523b42', '--alta-fg': '#f3cfc8',
+    '--baja-bg': '#3f3b54', '--baja-fg': '#d3cde8', '--danger': '#e08b7c',
+    '--butter': '#e8c9bb', '--tape-a': 'rgba(232, 201, 187, .6)', '--tape-b': 'rgba(146, 137, 181, .6)', '--stitch': 'rgba(181, 172, 216, .5)',
+    '--btn': '#9289b5', '--btn-ink': '#1f1c2c'
+  }
+};
 function applyTheme() {
   const { season, phase } = themeNow();
-  const S = SEASONS[season], h = S.h, bg = S.bg;
-  const L = (hue, sat, l, a) => a === undefined ? `hsl(${hue}, ${sat}%, ${l}%)` : `hsla(${hue}, ${sat}%, ${l}%, ${a})`;
-  let v;
-  if (phase !== 'noche') {
-    const tarde = phase === 'tarde';
-    v = {
-      '--forest': L(h, 42, 22), '--forest2': L(h, 34, 33), '--head': L(h, 42, 22), '--head2': L(h, 34, 33),
-      '--cream': L(bg, tarde ? 52 : 44, tarde ? 87 : 91), '--paper': L(bg, 70, 98), '--field': L(bg, 60, 99),
-      '--ink': L(h, 24, 17), '--muted': L(h, 10, 42), '--faint': L(h, 8, 58),
-      '--line': L(bg, 34, 82), '--line2': L(h, 22, 76), '--sage': L(h, 24, 89), '--soft': L(h, 28, 92), '--soft2': L(h, 24, 88),
-      '--accent': L(S.ah, 45, 62), '--free': L(h, 22, 42), '--ontop': L(bg, 50, 95), '--topline': L(h, 22, 72), '--topsoft': L(h, 22, 80),
-      '--glow': tarde ? L(32, 95, 72, .38) : L(50, 95, 82, .45), '--glow2': L(S.ah, 70, 82, .28), '--shadow': L(h, 40, 20, .35),
-      '--routine-bg': L(210, 38, 90), '--routine-fg': L(210, 38, 26), '--event-bg': L(38, 70, 86), '--event-fg': L(32, 60, 24),
-      '--allday-bg': L(255, 35, 90), '--allday-fg': L(255, 32, 32), '--alta-bg': L(8, 60, 89), '--alta-fg': L(8, 50, 30),
-      '--baja-bg': L(h, 25, 89), '--baja-fg': L(h, 35, 28), '--danger': L(8, 48, 48),
-      '--butter': L(44, 92, 74), '--tape-a': L(S.ah, 62, 76, .85), '--tape-b': L(bg, 70, 84, .9), '--stitch': L(S.ah, 55, 50, .7)
-    };
-  } else {
-    v = {
-      '--forest': L(h, 34, 30), '--forest2': L(h, 32, 38), '--head': L(h, 38, 80), '--head2': L(h, 34, 72),
-      '--cream': L(h, 26, 9), '--paper': L(h, 22, 13), '--field': L(h, 20, 17),
-      '--ink': L(bg, 26, 90), '--muted': L(h, 12, 66), '--faint': L(h, 10, 52),
-      '--line': L(h, 18, 22), '--line2': L(h, 18, 30), '--sage': L(h, 20, 21), '--soft': L(h, 22, 17), '--soft2': L(h, 22, 23),
-      '--accent': L(S.ah, 55, 68), '--free': L(h, 30, 66), '--ontop': L(bg, 40, 92), '--topline': L(h, 22, 60), '--topsoft': L(h, 25, 72),
-      '--glow': L(h, 60, 38, .20), '--glow2': L(S.ah, 60, 46, .10), '--shadow': 'rgba(0, 0, 0, .5)',
-      '--routine-bg': L(210, 28, 22), '--routine-fg': L(210, 45, 82), '--event-bg': L(36, 40, 22), '--event-fg': L(38, 70, 82),
-      '--allday-bg': L(255, 22, 24), '--allday-fg': L(255, 50, 86), '--alta-bg': L(8, 32, 24), '--alta-fg': L(8, 70, 84),
-      '--baja-bg': L(h, 22, 22), '--baja-fg': L(h, 40, 80), '--danger': L(8, 65, 68),
-      '--butter': L(44, 55, 56), '--tape-a': L(S.ah, 40, 46, .85), '--tape-b': L(h, 30, 36, .9), '--stitch': L(S.ah, 45, 62, .5)
-    };
-  }
+  const v = phase === 'noche' ? BRAND.noche : BRAND.claro;
   const root = document.documentElement;
   if (!root) return;
   for (const k in v) root.style.setProperty(k, v[k]);
@@ -689,7 +688,7 @@ function renderWelcome() {
     <p class="muted">Ahora se guardan en este dispositivo. Si entras con Google, se sincronizan entre tu móvil y tu ordenador y no pierdes nada.</p>
     ${S && S.user ? `<p class="note">✓ Sesión iniciada como ${esc(S.user.email || S.user.name)}.</p>` : ''}
     <div class="form-actions">${canSignIn ? '<button class="primary" data-act="sync-signin">Entrar con Google</button>' : ''}<button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button>${back}</div>`;
-  $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : 'Te damos la bienvenida.'}</h1><p class="muted">Tu mundo, a tu ritmo. Unas preguntas y queda a tu medida.</p></div></section>
+  $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : 'Te damos la bienvenida.'}</h1><p class="muted">Tu vida, tu universo. Unas preguntas y queda a tu medida.</p></div></section>
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
@@ -728,7 +727,7 @@ function renderHome() {
   const total = skyList().length;
   const nowTitle = first && first.s <= nowMin + 5 ? 'Ahora te cabe…' : 'Tu próximo hueco';
   $('#app').innerHTML = `
-    <section class="welcome compact"><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
+    <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
       <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><span class="star-chip" role="img" aria-label="${total} estrellas">✦ <b>${total}</b></span></div></section>
     ${windDownCard(nowMin, ts)}
     ${nowStrip(info, nowMin)}
