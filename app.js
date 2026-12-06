@@ -146,10 +146,10 @@ const opts = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''
 
 /* ---------- Tema: estación y momento del día ---------- */
 const SEASONS = {
-  primavera: { name: 'Primavera', h: 152, bg: 352, ah: 40, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.','Abre la ventana: hoy todo empieza un poco de nuevo.','Sin prisa. Lo que hoy plantas, crece.','Luz larga y cabeza ligera. A tu ritmo.','Hoy toca lo pequeño, que también florece.'], night: ['Ventana entreabierta y luz suave. Ya has hecho bastante.','Huele a noche de primavera. Puedes ir parando.','Lo de mañana puede esperar a mañana.','Baja el ritmo: hoy ya floreció lo suficiente.','Luz suave y cero prisas.'] },
-  verano: { name: 'Verano', h: 194, bg: 48, ah: 12, glyph: '☀️', day: ['Sin prisa. Hoy toca luz, sombra y algo fresquito.','Días largos: hay tiempo para todo, y para nada.','Que el calor no te gane. A tu ritmo.','Agua fresca y planes sencillos.','Hoy cabe lo importante y un rato al sol.'], night: ['Noche templada. Buen momento para bajar el ritmo.','Ya refresca un poco. Respira.','Ventanas abiertas y la cabeza en paz.','El día fue largo. La noche es tuya.','Cena ligera, luz baja y cero prisas.'] },
-  otono: { name: 'Otoño', h: 332, bg: 27, ah: 40, glyph: '🍂', day: ['Un paso cada vez, con algo calentito en las manos.','Caen las hojas y se sueltan cosas. Hoy, ligereza.','Hoy cuenta más lo constante que lo grande.','Un café, un plan y a tu ritmo.','Luz dorada y lista corta: justo lo necesario.'], night: ['Manta, luz cálida y cero prisas.','Anochece pronto: tú también puedes parar.','Té caliente y el día dejado atrás.','Lo hecho, hecho está. Ahora, calma.','Aquí dentro se está bien.'] },
-  invierno: { name: 'Invierno', h: 230, bg: 224, ah: 350, glyph: '❄️', day: ['Abrígate y ve a tu ritmo. Lo importante también es vivir.','Hace frío fuera. Una cosa tras otra, sin prisa.','Días cortos: elige solo lo que importa.','Un paso pequeño también calienta.','Hoy basta con lo necesario y algo que te guste.'], night: ['Fuera hace frío; aquí dentro, calorcito. Descansa.','Noche larga: no hace falta llenarla.','Manta, luz baja y el móvil lejos.','Has llegado hasta aquí. Eso ya es mucho.','Descansa: mañana hay luz de nuevo.'] }
+  primavera: { name: 'Primavera', h: 152, bg: 352, ah: 40, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.', 'Abre la ventana: todo parece empezar de nuevo.', 'Lo que hoy plantas, mañana florece.', 'Más luz, días más largos y nuevas posibilidades.', 'También hay belleza en las pequeñas cosas.'], night: ['Ventana entreabierta y luz suave. Ya toca descansar.', 'Huele a primavera. Deja que el día termine despacio.', 'Lo de mañana puede esperar.', 'Baja el ritmo: hoy ya toca descansar.', 'Una noche tranquila también es un buen plan.'] },
+  verano: { name: 'Verano', h: 194, bg: 48, ah: 12, glyph: '☀️', day: ['Hoy toca luz, sombra y algo fresquito.', 'Días largos: tiempo para lo importante y para no hacer nada.', 'Que el calor no marque tu ritmo.', 'Agua fresca, planes sencillos y muchas horas de luz.', 'Guarda un ratito para disfrutar del sol.'], night: ['Noche templada. Buen momento para desconectar.', 'Ya refresca un poco. Respira y disfruta.', 'Ventanas abiertas y preocupaciones fuera.', 'El día fue largo. Ahora toca disfrutar de la noche.', 'Cena ligera, luz tenue y tiempo para ti.'] },
+  otono: { name: 'Otoño', h: 332, bg: 27, ah: 40, glyph: '🍂', day: ['Un paso cada vez, con algo calentito en las manos.', 'Caen las hojas. Buen momento para soltar lo que sobra.', 'Hoy cuenta más la constancia que la velocidad.', 'Un café, una idea y un nuevo día por delante.', 'Luz dorada y una lista con lo verdaderamente importante.'], night: ['Manta, luz cálida y una noche para ti.', 'Anochece pronto. No pasa nada por parar antes.', 'Una bebida calentita y el día en pausa.', 'Lo de hoy ya está hecho. Ahora, tranquilidad.', 'Fuera llueve, dentro se está bien.'] },
+  invierno: { name: 'Invierno', h: 230, bg: 224, ah: 350, glyph: '❄️', day: ['Abrígate y disfruta del camino, incluso en los días fríos.', 'Hace frío fuera. Vamos poco a poco.', 'Días cortos, pequeños planes y lo importante primero.', 'Hasta el paso más pequeño te acerca a donde quieres llegar.', 'Hoy deja espacio para lo necesario y para algo que te guste.'], night: ['Fuera hace frío; dentro, un poquito de calma.', 'Noche larga: no hace falta llenarla.', 'Manta, luz tenue y un rato sin pantallas.', 'Has llegado hasta aquí. Date un respiro.', 'Descansa. Mañana tendrás otra oportunidad.'] }
 };
 const PHASES = ['manana', 'tarde', 'noche'];
 const NIGHT_START = { invierno: 18.5 * 60, otono: 19.5 * 60, primavera: 20.5 * 60, verano: 21.5 * 60 };
@@ -176,11 +176,11 @@ const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo
 };
 function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night) {
   const cosas = n => n === 1 ? '1 cosa' : n + ' cosas';
-  if (isDayOff(today()) && !night) return 'Día libre: hoy no cuenta el trabajo.';
-  if (night) return doneN ? `Hoy has hecho ${cosas(doneN)}. Eso ya cuenta.` : 'Hoy no ha sido de hacer cosas. También vale.';
-  if (heavy) return `Día largo: ${dur(work)} de trabajo. Hoy basta con lo importante.`;
-  if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Un día para ti.';
-  return `Hoy: ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
+  if (isDayOff(today()) && !night) return 'Día libre: hoy toca reponer fuerzas.';
+  if (night) return doneN ? `Hoy has hecho ${cosas(doneN)}. ¡Buen trabajo!` : 'Hoy has tenido un día más tranquilo. También está bien.';
+  if (heavy) return `Día largo: ${dur(work)} de trabajo. Recuerda dejar tiempo para ti.`;
+  if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Disfruta de un día para ti.';
+  return `Hoy tienes ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
 }
 /* Paleta de marca fija (Planet Planners & Merch): Midnight Lavender, Dusty Lavender, Warm Ivory y Soft Peach. La estación solo cambia los textos, no los colores. */
 const BRAND = {
@@ -543,7 +543,7 @@ function expensesPanel() {
     <div class="recap-grid exp-totals"><div class="stat"><b>${eur(spent)}</b><span>gastado</span></div>${planned ? `<div class="stat"><b>${eur(planned)}</b><span>previsto</span></div>` : ''}</div>
     ${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
     <form id="exp-form" class="exp-form"><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>
-    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Nada apuntado este mes. Apunta un gasto aquí, con ＋ Apuntar, o ponle precio a un plan de tu agenda.</p>'}</div>
+    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Todavía no has apuntado nada este mes. Apunta un gasto aquí, con ＋, o añade un precio a un plan de tu agenda.</p>'}</div>
     <details class="sugg-more"><summary>Mis categorías</summary>
       <div class="exp-cats">${expCats().map(c => `<span class="chip exp-catchip"><label class="cat-color" title="Color de ${esc(c)}"><input type="color" data-expcolor="${esc(c)}" value="${expColor(c)}" aria-label="Color de ${esc(c)}"><span style="background:${expColor(c)}"></span></label>${esc(c)}${expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
       <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></details></section>`;
@@ -656,15 +656,15 @@ function renderWelcome() {
       <label class="fld"><span>Hasta</span><input class="field" name="end${i}" type="time" value="${end}" required></label>
       <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day${i}" value="${d}"${days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div></div>`;
   let body = '';
-  if (st === 0) body = `${eb}<h2>¿A qué dedicas tus días?</h2><p class="muted">Así te preparo un horario de partida. Luego lo cambias cuando quieras.</p>
+  if (st === 0) body = `${eb}<h2>¿A qué dedicas tus días?</h2><p class="muted">Así podremos preparar un horario inicial. Después podrás cambiarlo cuando quieras.</p>
     <form data-form="onb-form" class="form-grid"><div class="fld span2 onb-profiles" role="radiogroup">${ONB_PROFILES.map(([k, n, d]) => `<label class="profile"><input type="radio" name="profile" value="${k}"${k === prof ? ' checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div>
       <div class="form-actions span2"><button class="primary">Siguiente</button></div></form>
     ${canSignIn ? '<p class="muted">¿Ya usas Planet Me en otro dispositivo? <button type="button" class="text-button" data-act="sync-signin">Entrar con Google</button></p>' : ''}`;
-  else if (st === 1) body = `${eb}<h2>Tu horario fijo</h2><p class="muted">Lo que se repite cada semana. Así solo ves tus huecos libres de verdad.</p>
+  else if (st === 1) body = `${eb}<h2>Tu horario fijo</h2><p class="muted">Tu horario habitual. Añade lo que se repite cada semana para que podamos mostrarte tus huecos libres.</p>
     <form data-form="onb-form" class="form-grid">
       ${prof === 'estudio' ? rowHtml(0, 'Clases', '09:00', '15:00', [1, 2, 3, 4, 5]) : rowHtml(0, 'Trabajo', '09:00', '17:00', [1, 2, 3, 4, 5]) + (prof === 'ambos' ? rowHtml(1, 'Clases', '18:00', '20:00', [2, 4]) : '')}
       <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`;
-  else if (st === 2) { const w = windDown(); body = `${eb}<h2>Tu día</h2><p class="muted">Cuándo empieza y termina, y a qué hora quieres que te invite a descansar.</p>
+  else if (st === 2) { const w = windDown(); body = `${eb}<h2>Tu día</h2><p class="muted">¿A qué hora empieza y termina tu día? ¿Cuándo quieres que te recordemos que toca descansar?</p>
     <form data-form="onb-form" class="form-grid">
       <label class="fld"><span>Empiezo a las</span><input class="field" name="dayStart" type="time" value="${esc(data.settings.dayStart)}" required></label>
       <label class="fld"><span>Termino a las</span><input class="field" name="dayEnd" type="time" value="${esc(data.settings.dayEnd)}" required></label>
@@ -674,21 +674,21 @@ function renderWelcome() {
       <label class="check span2"><input type="checkbox" name="wd"${w.on ? ' checked' : ''}> Avisarme para desconectar</label>
       <label class="fld"><span>A las</span><input class="field" name="wdTime" type="time" value="${w.time}"></label>
       <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`; }
-  else if (st === 3) body = `${eb}<h2>¿Qué te gusta hacer?</h2><p class="muted">Marca lo que te apetezca. Podrás cambiarlo siempre.</p>
+  else if (st === 3) body = `${eb}<h2>¿Qué te gusta hacer?</h2><p class="muted">Elige las actividades que te apetezcan. Siempre podrás añadir o quitar opciones más adelante.</p>
     <form data-form="onb-form" class="form-grid">
       <div class="fld span2 onb-cats">${HOBBY_CATALOG.map(([cat, items]) => `<div class="onb-cat"><b>${esc(cat)}</b><div class="onb-chips">${items.map(n => `<label class="chip-check"><input type="checkbox" name="hobby" value="${esc(cat + '|' + n)}"${cat === 'Descanso' ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`).join('')}</div>
       <label class="fld span2"><span>Añade otros</span><input class="field" name="extra" placeholder="Ej. hacer puzzles, patinar, fotografía"></label>
       <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`;
   else if (st === 4) { const pre = new Set(['Casa', ...(prof === 'estudio' ? ['Estudios'] : prof === 'ambos' ? ['Trabajo', 'Estudios'] : prof === 'trabajo' ? ['Trabajo'] : [])]);
-    body = `${eb}<h2>¿Dónde guardas tus tareas?</h2><p class="muted">Son tus espacios: cada tarea va a uno. Si no eliges ninguno, quedan en «${esc(generalName())}».</p>
+    body = `${eb}<h2>¿Dónde organizas tus tareas?</h2><p class="muted">Crea tus espacios y asigna cada tarea al que corresponda. Si no eliges ninguno, quedan en «${esc(generalName())}».</p>
     <form data-form="onb-form" class="form-grid"><div class="fld span2 onb-chips">${SPACE_PRESETS.map(n => `<label class="chip-check"><input type="checkbox" name="space" value="${esc(n)}"${pre.has(n) || data.spaces.some(x => norm(x.name) === norm(n)) ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
       <label class="fld span2"><span>Añade otros, separados por comas</span><input class="field" name="extra" placeholder="Ej. Mudanza, Tesis"></label>
       <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`; }
   else body = `${eb}<h2>Tus datos, a salvo</h2>
-    <p class="muted">Ahora se guardan en este dispositivo. Si entras con Google, se sincronizan entre tu móvil y tu ordenador y no pierdes nada.</p>
+    <p class="muted">Tus datos se guardan en este dispositivo. Si inicias sesión con Google, podrás sincronizarlos entre tu móvil y tu ordenador y acceder a ellos desde ambos.</p>
     ${S && S.user ? `<p class="note">✓ Sesión iniciada como ${esc(S.user.email || S.user.name)}.</p>` : ''}
     <div class="form-actions">${canSignIn ? '<button class="primary" data-act="sync-signin">Entrar con Google</button>' : ''}<button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button>${back}</div>`;
-  $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : 'Te damos la bienvenida.'}</h1><p class="muted">Tu vida, tu universo. Unas preguntas y queda a tu medida.</p></div></section>
+  $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : '¡Qué alegría tenerte por aquí!'}</h1><p class="muted">Tu vida, tu universo. Responde a unas preguntas y empezaremos a organizarlo todo a tu medida.</p></div></section>
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
@@ -697,8 +697,8 @@ function windDownCard(nowMin, ts) {
   const w = windDown();
   if (!w.on || nowMin < toMin(w.time) || data.settings.windDownSeen === ts) return '';
   const n = data.tasks.filter(t => !t.done && t.date === ts).length;
-  const msg = n ? `Te ${n === 1 ? 'queda 1 tarea' : 'quedan ' + n + ' tareas'}, pero lo importante ya está. Lo demás puede esperar a mañana.` : 'Has terminado por hoy. Buen momento para dejar el móvil un rato.';
-  return `<section class="panel windown"><p class="eyebrow">DESCONECTAR</p><h2>Ya es hora de bajar el ritmo ☾</h2><p class="muted">${msg}</p>
+  const msg = n ? `Te ${n === 1 ? 'queda 1 tarea' : 'quedan ' + n + ' tareas'}, pero lo importante ya está. Lo demás puede esperar a mañana.` : 'Has terminado por hoy. Es un buen momento para dejar las pantallas y disfrutar de un rato para ti.';
+  return `<section class="panel windown"><p class="eyebrow">DESCONECTAR</p><h2>Ya toca bajar el ritmo ☾</h2><p class="muted">${msg}</p>
     <div class="form-actions"><button class="primary" data-act="wd-rest">Descansar ahora</button>${n ? '<button class="text-button" data-act="wd-tomorrow">Pasar lo pendiente a mañana</button>' : ''}<button class="text-button" data-act="wd-dismiss">Ahora no</button></div></section>`;
 }
 function nowStrip(info, nowMin) {
@@ -734,16 +734,16 @@ function renderHome() {
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">AGENDA</p><h2>Tu día</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver semana →</button></div>
       ${info.allDay.map(ev => `<div class="slot allday"><b>Todo el día</b><span>${esc(ev.name)}</span></div>`).join('')}
-      ${slots.length ? `<ol class="timeline">${slots.map(x => tlRow(x, nowMin)).join('')}</ol>` : '<div class="empty">Agenda libre. <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></div>'}
+      ${slots.length ? `<ol class="timeline">${slots.map(x => tlRow(x, nowMin)).join('')}</ol>` : '<div class="empty">Agenda libre. <button class="text-button" data-act="capture-open">¿Hay algo que quieras apuntar?</button></div>'}
     </section>
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">HOY</p><h2>Tareas de hoy</h2></div><button class="text-button" data-act="go" data-id="tasks">${pendingAll} pendientes en total →</button></div>
-      ${todays.length ? todays.map(t => taskRow(t)).join('') : '<div class="empty">Nada para hoy. <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></div>'}
+      ${todays.length ? todays.map(t => taskRow(t)).join('') : '<div class="empty">No tienes nada para hoy. <button class="text-button" data-act="capture-open">¿Te apetece añadir algún plan?</button></div>'}
     </section>
     <section class="panel now-panel">
       <p class="eyebrow">${first ? 'TU PRÓXIMO PLAN' : 'HOY'}</p><h2>${first ? nowTitle : 'Sin huecos por hoy'}</h2>
       ${heavy ? `<p class="note">Día largo: ${dur(work)} de trabajo. Solo verás tareas de trabajo de prioridad alta.</p>` : ''}
-      ${first ? catPicker() + gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">Hoy no quedan huecos libres. Disfruta lo que tienes en la agenda.</div>'}
+      ${first ? catPicker() + gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
     </section>
     ${recapCard()}
     ${showSignin() ? `<section class="panel suggestion signin-card">
@@ -796,7 +796,7 @@ function renderTaskDays() {
         <div class="mini-row"><select name="space" aria-label="Espacio"><option value="">${esc(generalName())}</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')}</select>
           <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}<button class="primary" aria-label="Añadir tarea">+</button></div>
       </form></section>
-    ${html || '<section class="panel"><p class="empty">Sin tareas pendientes. Disfruta del día ✦ <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></p></section>'}
+    ${html || '<section class="panel"><p class="empty">Sin tareas pendientes. ¡Disfruta del día! ✦ <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></p></section>'}
     ${done.length ? `<section class="panel"><details class="sugg-more"><summary>Completadas (${done.length})</summary>${done.map(t => taskRow(t)).join('')}</details></section>` : ''}`;
 }
 function renderTasks() {
@@ -1030,7 +1030,7 @@ function renderCalendar() {
       </form>
       <div class="calendar-list">${upcoming.map(e => `<div class="calendar-event"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}><b>${fmtDate(e.date)} · ${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</b>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span> ` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small> ` : ''}${esc(e.name)}
         <a class="text-button" href="${esc(gcalLink(e))}" target="_blank" rel="noopener">+ Google</a>
-        ${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">Sin planes próximos. Toca un hueco libre del calendario para añadir uno.</p>'}</div>
+        ${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">No tienes planes próximos. Pulsa en un hueco libre para añadir uno.</p>'}</div>
     </section>`;
   const tab = ui.calTab === 'planes' ? 'planes' : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Calendario">${[['semana', 'Calendario'], ['planes', 'Mis planes']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
@@ -1265,11 +1265,11 @@ function addActivityToday(a) {
 }
 /* ---------- Pequeñas celebraciones ---------- */
 const CHEERS = {
-  task: ['¡Hecho! Una cosa menos en tu cabeza ✓', 'Bien ahí. Cada tarea cuenta ✓', 'Eso es. Respira un poco ✓', 'Un pasito más ✓', 'Tachada. Qué gusto ✓', 'Una menos. Sin prisa con la siguiente ✓', 'Hecho es mejor que perfecto ✓', 'Lo has dejado listo ✓', 'Eso pesaba y ya no ✓', 'Bien. Te lo has ganado ✓'],
-  hobby: ['Un ratito para ti, bien ganado ✧', 'Eso también cuenta ✧', 'Tiempo bien gastado ✧', 'Esto es lo que da sentido al día ✧', 'Para ti, sin pedir permiso ✧', 'Disfrútalo: es parte del plan ✧', 'Un rato tuyo, apuntado ✧', 'Lo que te gusta importa ✧', 'Así se hace ✧', 'Qué bien sienta, ¿verdad? ✧'],
-  rest: ['Descansar también suma ☾', 'Parar es parte del plan ☾', 'Tu cabeza lo agradece ☾', 'Descanso hecho. Bien hecho ☾', 'Sin culpa: esto también cuenta ☾', 'Recargar es avanzar ☾', 'Un respiro bien merecido ☾', 'Así se cuida una ☾', 'Esto es productivo, aunque no lo parezca ☾', 'Qué buen parón ☾']
+  task: ['¡Hecho! Una cosa menos en tu lista ✓', '¡Bien! Cada pequeño avance cuenta ✓', 'Esto ya está. Respira un poco ✓', 'Un pasito más ✓', 'Tachada. ¡Qué gusto! ✓', 'Una menos. La siguiente puede esperar ✓', 'Hecho es mejor que perfecto ✓', '¡Listo! Ya puedes olvidarte de esto ✓', 'Una preocupación menos por hoy ✓', '¡Objetivo cumplido! ✓'],
+  hobby: ['Un ratito dedicado a lo que te gusta ✧', 'Eso también forma parte de tus planes ✧', 'Tiempo para ti: siempre bien invertido ✧', 'Esto es lo que da sentido al día ✧', 'Los pequeños placeres también llenan los días ✧', 'Disfrútalo: es parte del plan ✧', 'Qué bien sienta hacer algo porque sí ✧', 'Lo que te gusta también merece un hueco ✧', 'Un ratito solo para disfrutar ✧', 'Qué bien sienta, ¿verdad? ✧'],
+  rest: ['Descansar también forma parte del plan ☾', 'Parar también es avanzar ☾', 'Tu mente necesitaba este respiro ☾', 'Un descanso más que merecido ☾', 'Sin culpa. No tienes que estar siempre haciendo algo ☾', 'Recarga energía, lo demás puede esperar ☾', 'Un momento de calma para ti ☾', 'Cuidarte también es dedicarte tiempo ☾', 'No todo lo importante se puede tachar de una lista ☾', 'A veces, el mejor plan es no tener ninguno ☾']
 };
-const STREAK_CHEERS = n => [`${n} días seguidos haciendo algo para ti ✦`, `Racha de ${n} días. Sin presión, pero qué bien ✦`, `${n} días seguidos: ya es un hábito que crece ✦`];
+const STREAK_CHEERS = n => [`${n} días seguidos dedicándote tiempo ✦`, `Tu racha ya va por ${n} días. ¡Qué bien! ✦`, `${n} días creando pequeños hábitos. ¡Sigue a tu ritmo! ✦`];
 function burst(r) {
   if (!r || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, cols = ['#e8b64a', '#c58ad8', '#7fb6e6', '#f3c969'];
@@ -1420,7 +1420,7 @@ function renderSky() {
   $('#app').innerHTML = head('Mi cielo', 'Cada cosa que haces suma, también descansar.') + `
     <section class="panel sky-hero">
       <div class="sky-top"><div><p class="eyebrow">NIVEL ${level}</p><h2>${esc(LEVELS[Math.min(level - 1, LEVELS.length - 1)])}</h2></div><div class="sky-total"><strong>${total}</strong><small>${total === 1 ? 'estrella' : 'estrellas'}</small></div></div>
-      <div class="sky-stage">${skySvg(chunk, done * STARS_PER_LEVEL, seen, false)}${total ? '' : '<p class="sky-empty">Tu cielo está esperando su primera estrella ✦</p>'}</div>
+      <div class="sky-stage">${skySvg(chunk, done * STARS_PER_LEVEL, seen, false)}${total ? '' : '<p class="sky-empty">✦ Tu cielo está esperando su primera estrella ✦</p>'}</div>
       <div class="bar" role="progressbar" aria-valuenow="${into}" aria-valuemin="0" aria-valuemax="${STARS_PER_LEVEL}"><i style="width:${pct}%"></i></div>
       <p class="muted">${into} de ${STARS_PER_LEVEL} estrellas para el nivel ${level + 1}${next ? ' y desbloquear a ' + next[0] : ''}.</p>
     </section>
@@ -1524,12 +1524,12 @@ function renderSpace() {
       <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
         <button class="primary">Guardar</button></form>
       ${note ? `<p class="note">${esc(note)}</p>` : ''}
-      ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Nada por aquí. Cuando algo te ronde, apúntalo.</p>'}
+      ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Nada por aquí. Cuando se te ocurra algo, apúntalo.</p>'}
     </section>
     <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas ${ask('Para lo que no es una tarea: películas por ver, ideas de regalo, sitios que visitar…')}</h2>
       <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
       <div class="chips list-starters"><span class="tiny">O empieza con una plantilla:</span>${LIST_STARTER_NAMES.map(([n, k]) => `<button type="button" class="chip" data-act="list-starter" data-name="${esc(n)}" data-key="${esc(k)}">${esc(n)}</button>`).join('')}</div>
-      ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios…</p>'}
+      ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p>'}
     </section>`;
 }
 function renderSettings() {
