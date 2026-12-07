@@ -9,8 +9,7 @@ def gridclick(pg, hhmm):
     y=((h*60+m)-lo*60)*0.8; col.click(position={'x':20,'y':y}); pg.wait_for_timeout(200)
 def check(n,c,e=''):
     global ok; ok&=bool(c); print(('  OK  ' if c else '  FALLO ')+n+(f'  [{e}]' if e else ''))
-for f in ['sync.js','index.html','sw.js','manifest.webmanifest']: shutil.copy(ROOT+f,SITE+f)
-os.makedirs(SITE+'css',exist_ok=True); shutil.copy(ROOT+'css/styles.css',SITE+'css/styles.css')
+for f in ['sync.js','styles.css','index.html','sw.js','manifest.webmanifest']: shutil.copy(ROOT+f,SITE+f)
 shutil.rmtree(SITE+'js',ignore_errors=True); shutil.copytree(ROOT+'js',SITE+'js')
 shutil.copy(SITE+'firebase-config.null.js',SITE+'firebase-config.js')
 def act(i,n,st,m,e='Baja',goal=0): return {"id":i,"name":n,"stack":st,"minutes":m,"energy":e,"tags":"","goal":goal}

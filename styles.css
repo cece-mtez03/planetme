@@ -1,7 +1,7 @@
 /* Planet Me · estilos. Una regla por línea; sin reglas duplicadas ni selectores huérfanos. */
-@font-face{font-family:'DynaPuff';src:url('../fonts/dynapuff.woff') format('woff');font-weight:400 700;font-style:normal;font-display:swap}
-@font-face{font-family:'PatrickHand';src:url('../fonts/patrickhand.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Nunito';src:url('../fonts/nunito.woff') format('woff');font-weight:200 1000;font-style:normal;font-display:swap}
+@font-face{font-family:'DynaPuff';src:url('fonts/dynapuff.woff') format('woff');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'PatrickHand';src:url('fonts/patrickhand.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Nunito';src:url('fonts/nunito.woff') format('woff');font-weight:200 1000;font-style:normal;font-display:swap}
 :root{--forest:#173f32;--forest2:#285b49;--head:#173f32;--head2:#285b49;--cream:#f5f3eb;--paper:#fffefa;--field:#ffffff;--ink:#24352d;--muted:#77847b;--faint:#8d998f;--line:#e6e8df;--line2:#b7cbb8;--sage:#e6eee6;--soft:#edf2e9;--soft2:#e3ebe2;--accent:#9cad8e;--free:#5f8564;--ontop:#f7f5ed;--topline:#a8c2ad;--topsoft:#c6d5c8;--glow:rgba(255,236,170,.4);--glow2:rgba(255,200,200,.2);--shadow:rgba(23,63,50,.25);--routine-bg:#dfe6ee;--routine-fg:#2f4258;--event-bg:#f3e2c7;--event-fg:#5b4320;--allday-bg:#e1dcef;--allday-fg:#41366a;--alta-bg:#f2d9d6;--alta-fg:#7a3a30;--baja-bg:#e6eee6;--baja-fg:#3d6149;--danger:#b4584a}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink)}
