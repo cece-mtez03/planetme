@@ -1,0 +1,102 @@
+import json, subprocess, time, shutil, re
+from playwright.sync_api import sync_playwright
+import os
+SP = os.path.dirname(os.path.abspath(__file__)) + "/"
+ROOT = SP + "../"; SITE=SP+'site/'; BASE='http://127.0.0.1:8766'
+ok=True
+def check(n,c,e=''):
+    global ok; ok&=bool(c); print(('  OK  ' if c else '  FALLO ')+n+(f'  [{e}]' if e else ''))
+for f in ['sync.js','styles.css','index.html','sw.js','manifest.webmanifest']: shutil.copy(ROOT+f,SITE+f)
+shutil.rmtree(SITE+'js',ignore_errors=True); shutil.copytree(ROOT+'js',SITE+'js')
+shutil.copy(SITE+'firebase-config.null.js',SITE+'firebase-config.js')
+def mk():
+    return {"spaces":[{"id":"s1","name":"Trabajo","color":"#d9e8d3"},{"id":"s2","name":"Máster","color":"#f3e2c7"}],
+     "routines":[{"id":"r1","name":"Trabajo","days":[1,2,3,4,5],"start":"09:00","end":"17:00","work":True}],
+     "tasks":[{"id":"t1","name":"Informe cliente","date":"2026-11-27","spaceId":"s1","minutes":60,"priority":"Media","done":False},{"id":"t2","name":"Capítulo TFM","date":"2026-11-27","spaceId":"s2","minutes":45,"priority":"Alta","done":False}],
+     "activities":[{"id":1,"name":"Murdoku","stack":"Sofá","minutes":20,"energy":"Baja","tags":"","goal":0},{"id":2,"name":"Leer","stack":"Desconexión","minutes":30,"energy":"Baja","tags":"","goal":3},{"id":3,"name":"Colorear","stack":"Creatividad","minutes":40,"energy":"Media","tags":"","goal":0},{"id":4,"name":"Ver una serie","stack":"Sofá","minutes":45,"energy":"Baja","tags":"","goal":0}],
+     "events":[{"id":"e1","name":"Dentista","date":"2026-11-27","time":"18:00","end":"19:00"},{"id":"e2","name":"Cumple","date":"2026-11-27","time":"00:00","end":"","allDay":True,"src":"ics","uid":"x"}],
+     "settings":{"dayStart":"08:00","dayEnd":"22:00","workLimit":6},"meta":{"updatedAt":1}}
+srv=subprocess.Popen(['python3',SP+'server.py',SITE]); time.sleep(1)
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    def page(data,w=1280,h=900,mobile=False,iso="2026-11-27T11:00:00+01:00"):
+        kw=dict(viewport={'width':w,'height':h},service_workers='block',timezone_id='Europe/Madrid',locale='es-ES')
+        if mobile: kw.update(is_mobile=True,device_scale_factor=2)
+        ctx=b.new_context(**kw); ctx.clock.set_fixed_time(iso)
+        ctx.add_init_script("if(!sessionStorage.getItem('s')){localStorage.setItem('lifeos-v1',%s);sessionStorage.setItem('s','1')}"%json.dumps(json.dumps(data)))
+        pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
+        pg.goto(BASE+'/index.html'); pg.wait_for_timeout(500); return ctx,pg,errs
+    ls=lambda pg: pg.evaluate("JSON.parse(JSON.stringify(window.LifeApp.get()))")
+    print('1) Mi día en escritorio (viernes 11:00)')
+    ctx,pg,errs=page(mk())
+    h=pg.evaluate("document.body.scrollHeight")
+    panels=pg.locator('#app > section.panel').count()
+    check('página más corta y con pocos bloques', h<1900 and panels<=4, f'{h}px, {panels} paneles')
+    check('no quedan las cifras grandes ni «Mi vida más allá del trabajo»', 'TAREAS PENDIENTES\n' not in pg.inner_text('#app') and 'Mi vida más allá' not in pg.inner_text('#app'))
+    check('orden: agenda antes que el próximo plan', pg.evaluate("document.querySelector('.timeline').getBoundingClientRect().top < document.querySelector('.now-panel').getBoundingClientRect().top"))
+    check('chip de estrellas en la cabecera', pg.locator('.star-chip').count()==1)
+    check('migración: el evento manual «Dentista» ahora es un plan', any(x['text']=='Dentista' and x['kind']=='custom' for x in ls(pg)['plan']))
+    tl=pg.inner_text('.timeline')
+    check('Tu día junta trabajo, plan (dentista) y huecos', 'Trabajo' in tl and 'Dentista' in tl and 'Libre' in tl, tl.replace('\n',' ')[:150])
+    check('texto correcto: «tienes 8 h de trabajo»', 'ya llevas' not in pg.inner_text('#app'))
+    pg.screenshot(path=SP+'shots/v15-dia.png',full_page=True)
+    check('sin errores JS', not errs, str(errs)); ctx.close()
+    print('2) Mi día a las 18:30 (hay hueco ahora): «Ahora te cabe…»')
+    ctx,pg,errs=page(mk(),iso="2026-11-27T17:30:00+01:00")
+    check('título «Ahora te cabe…»', 'Ahora te cabe' in pg.inner_text('.now-panel'), pg.inner_text('.now-panel')[:80].replace('\n',' '))
+    check('la franja actual lleva «ahora»', pg.locator('.tl.now').count()>=1)
+    pg.click('.now-panel .cc-main >> nth=0'); pg.wait_for_timeout(300); pg.click('.now-panel .cc-main >> nth=0'); pg.wait_for_timeout(300)
+    check('añadir el plan lo mete en la línea de tiempo con casillas', pg.locator('.timeline li.k-plan input[data-plan]').count()>=2)
+    check('sin errores JS', not errs, str(errs)); ctx.close()
+    print('3) Calendario: un solo concepto de plan')
+    ctx,pg,errs=page(mk())
+    pg.click('.nav[data-view=calendar]:not([data-settings]):visible'); pg.wait_for_timeout(300)
+    pg.click('[data-act=cal-tab][data-id=planes]'); pg.wait_for_timeout(200)
+    pg.fill('#event-form [name=name]','Cena con amigas'); pg.fill('#event-form [name=date]','2026-11-27'); pg.fill('#event-form [name=time]','21:00'); pg.fill('#event-form [name=end]','22:00')
+    pg.click('#event-form .primary'); pg.wait_for_timeout(300)
+    d=ls(pg)
+    check('se guarda como plan (no como evento)', any(x['text']=='Cena con amigas' and x['kind']=='custom' for x in d['plan']) and not any(e.get('name')=='Cena con amigas' for e in d['events']))
+    check('la migración movió «Dentista» a planes', any(x['text']=='Dentista' for x in d['plan']) and not any(e['id']=='e1' for e in d['events']))
+    check('el evento importado de Google sigue ahí', any(e['id']=='e2' for e in d['events']))
+    check('aparece en la lista de próximos planes con +Google', 'Cena con amigas' in pg.inner_text('.calendar-list') and pg.locator('.calendar-list a').count()>=1)
+    pg.click('.nav[data-view=today]:not([data-settings]):visible'); pg.wait_for_timeout(300)
+    check('y en Mi día', 'Cena con amigas' in pg.inner_text('.timeline'))
+    pg.click('.nav[data-view=calendar]:not([data-settings]):visible'); pg.wait_for_timeout(300)
+    pg.locator('.calendar-event:has-text("Cena con amigas") [data-act=del-plan]').click(); pg.wait_for_timeout(300)
+    check('se puede eliminar desde el calendario', not any(x['text']=='Cena con amigas' for x in ls(pg)['plan']))
+    check('sin errores JS', not errs, str(errs)); ctx.close()
+    print('4) Hobbies en ordenador')
+    ctx,pg,errs=page(mk())
+    pg.click('.nav[data-view=brain]:not([data-settings]):visible'); pg.wait_for_timeout(300)
+    n=pg.locator('.hobby-group').count()
+    xs=pg.evaluate("[...document.querySelectorAll('.hobby-group')].map(g=>Math.round(g.getBoundingClientRect().left))")
+    check('cada categoría ocupa una fila entera', n>=3 and len(set(xs))==1, str(xs))
+    pg.fill('#activity-form [name=name]','Otro puzzle'); pg.fill('#activity-form [name=stack]','sofa'); pg.click('#activity-form .primary'); pg.wait_for_timeout(300)
+    stacks={a['stack'] for a in ls(pg)['activities']}
+    check('«sofa» se unifica con «Sofá»', 'sofa' not in stacks and len(stacks)==3, str(stacks))
+    check('hay lista de categorías al escribir', pg.locator('#stack-list option').count()>=3)
+    gap=pg.evaluate("document.querySelector('#activity-form-panel').getBoundingClientRect().top-document.querySelector('.hobby-groups').getBoundingClientRect().bottom")
+    check('formulario separado de las tarjetas', gap>=8, f'{gap:.0f}px')
+    pg.screenshot(path=SP+'shots/v15-hobbies.png',full_page=True)
+    check('sin errores JS', not errs, str(errs)); ctx.close()
+    print('5) Móvil: barra inferior')
+    ctx,pg,errs=page(mk(),w=390,h=844,mobile=True,iso="2026-11-27T17:30:00+01:00")
+    check('barra inferior visible con 6 botones', pg.locator('.tabbar').is_visible() and pg.locator('.tabbar .nav').count()==6)
+    check('menú lateral oculto', not pg.locator('.sidebar').is_visible())
+    box=pg.evaluate("(()=>{const r=document.querySelector('.tabbar').getBoundingClientRect();return [Math.round(r.bottom),innerHeight]})()")
+    check('la barra está pegada abajo', box[0]==box[1], str(box))
+    check('sin scroll horizontal', pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    pg.screenshot(path=SP+'shots/v15-movil-dia.png')
+    pg.screenshot(path=SP+'shots/v15-movil-dia-full.png',full_page=True)
+    pg.click('.tabbar [data-view=tasks]'); pg.wait_for_timeout(300)
+    check('navega con la barra', 'Mis tareas' in pg.inner_text('h1.view-title') and pg.locator('.tabbar .nav.active').inner_text().strip().endswith('Tareas'))
+    pg.click('.tabbar .nav[data-view=space]'); pg.wait_for_timeout(300)
+    check('Espacio en la barra lleva a Mi espacio con volcado y listas', pg.locator('#dump-form').count()==1)
+    pg.click('.tabbar .nav[data-view=brain]'); pg.click('.hseg button:has-text("Mi cielo")'); pg.wait_for_timeout(300)
+    check('Mi cielo desde Hobbies, y «Hobbies» queda marcado', 'Mi cielo' in pg.inner_text('h1.view-title') and 'active' in (pg.locator('.tabbar .nav[data-view=brain]').get_attribute('class') or ''))
+    pg.screenshot(path=SP+'shots/v15-movil-cielo.png')
+    check('sin errores JS', not errs, str(errs)); ctx.close()
+    b.close()
+finally: srv.terminate()
+print('\nRESULTADO:','TODO OK' if ok else 'HAY FALLOS')

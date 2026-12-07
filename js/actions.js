@@ -1,0 +1,262 @@
+'use strict';
+/* ---------- Acciones (clics) ---------- */
+function addSession(id, min) {
+  const t = byId(data.tasks, id); if (!t || !(min > 0)) return;
+  (t.sessions = t.sessions || []).push({ date: today(), min: Math.round(min) }); ui.taskWork = null; save(); render(); toast(`Apuntado: ${dur(Math.round(min))} en «${t.name}». Sigue pendiente.`);
+}
+function setActual(id, min) {
+  const t = byId(data.tasks, id); if (!t || !(min > 0)) return;
+  t.actual = Math.round(min); ui.askTime = null; save(); render();
+  const h = taskHistory(t.name, t.id); toast(h ? `Apuntado. ${histText(h)}.` : 'Apuntado. La próxima vez te diré cuánto sueles tardar.');
+}
+const actions = {
+  go: id => page(id),
+  'settings-back': () => page(ui.prev && ui.prev !== 'settings' ? ui.prev : 'today'),
+  'onb-back': () => { onbPrev(); render(); window.scrollTo({ top: 0 }); },
+  'onb-restart': () => { ui.onb = { step: 0, rerun: true }; page('today'); window.scrollTo({ top: 0 }); },
+  'onb-finish': () => finishOnboarding(),
+  'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; render(); },
+  'capture-open': () => openCapture(),
+  'cal-day': id => { ui.calDay = +id; render(); },
+  'day-off': (id, b) => { const l = data.settings.daysOff || (data.settings.daysOff = []), d = b.dataset.ds, i = l.indexOf(d); if (i >= 0) l.splice(i, 1); else l.push(d); save(); render(); toast(i >= 0 ? 'Día normal otra vez' : 'Día libre: ese día no cuenta tu trabajo ✓'); },
+  'dayoff-del': (id, b) => { const f = b.dataset.from, t = b.dataset.to; data.settings.daysOff = (data.settings.daysOff || []).filter(d => d < f || d > t); save(); render(); },
+  'del-brush': id => { const r = byId(data.routines, id); if (!r) return; const k = norm(r.name); data.routines = data.routines.filter(x => norm(x.name) !== k); ui.editRoutine = null; ui.rtOpen = null; save(); render(); },
+  'rt-toggle': (id, b) => { ui.rtOpen = ui.rtOpen === b.dataset.k ? null : b.dataset.k; render(); },
+  'tr-add': (id, b) => {
+    const k = b.dataset.k, d = +b.dataset.dow, meta = typeMeta(k), map = typeMap(k); if (!meta) return;
+    const last = map[d][map[d].length - 1], s0 = last ? Math.min(toMin(last.end), 1320) : 540;
+    map[d].push({ start: fmtMin(s0), end: fmtMin(Math.min(s0 + (last ? 60 : 480), 1439)) });
+    typeSave(k, map, meta); save(); render();
+  },
+  'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
+  'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
+  'exp-prev': () => { ui.expMonth = Math.min(0, ui.expMonth || 0) - 1; render(); },
+  'exp-next': () => { ui.expMonth = Math.min(0, (ui.expMonth || 0) + 1); render(); },
+  'exp-now': () => { ui.expMonth = 0; render(); },
+  'edit-exp': id => { ui.editExp = same(ui.editExp, id) ? null : id; render(); },
+  'exp-cancel': () => { ui.editExp = null; render(); },
+  'del-exp': id => { data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
+  'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
+  'exp-cat-del': id => { if (expCats().length < 2) return; data.settings.expenseCats = expCats().filter(c => c !== id); save(); render(); },
+  'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
+  'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },
+  'recap-now': () => { ui.recapOff = 0; render(); },
+  'tpl-apply': id => {
+    const t = allTpls().find(x => String(x.id) === String(id)); if (!t) return;
+    const snap = JSON.stringify(data);
+    data.routines = t.routines.map(r => ({ id: uid(), name: r.name, color: r.color, work: !!r.work, days: [...r.days], start: r.start, end: r.end, over: {} }));
+    ui.rtOpen = null; ui.editRoutine = null; save(); render();
+    toast(`Horario «${t.name}» puesto ✓`, () => { data = normalize(JSON.parse(snap)); save(); render(); });
+  },
+  'tpl-del': id => { data.settings.weekTemplates = userTpls().filter(t => String(t.id) !== String(id)); save(); render(); },
+  'wipe-all': async () => {
+    const L = window.LifeSync, signed = !!(L && L.state.user);
+    const t = prompt(`Vas a borrar TODOS tus datos de ${signed ? 'este dispositivo y de la nube' : 'este dispositivo'}. No se puede deshacer.\n\nSi quieres conservar una copia, cancela y usa «Exportar mis datos» antes.\n\nPara confirmar, escribe BORRAR:`);
+    if (!t || t.trim().toUpperCase() !== 'BORRAR') return;
+    if (signed) {
+      L.state.error = ''; await L.deleteCloud();
+      if (L.state.error) { alert('No se han podido borrar los datos de la nube: ' + L.state.error + '\nNo se ha borrado nada de este dispositivo. Inténtalo de nuevo con conexión.'); return; }
+    }
+    try { ['lifeos-sync-uid', 'lifeos-backup-before-sync', HIDE_SIGNIN_KEY].forEach(k => localStorage.removeItem(k)); } catch {}
+    window.LifeApp.reset(); toast('Todos tus datos se han borrado.');
+  },
+  'wd-dismiss': () => { data.settings.windDownSeen = today(); save(); render(); },
+  'wd-tomorrow': () => { const tm = addDaysYmd(1); data.tasks.forEach(t => { if (!t.done && t.date === today()) t.date = tm; }); data.settings.windDownSeen = today(); save(); render(); toast('Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾'); },
+  'wd-rest': () => {
+    const n = new Date(), now = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 5) * 5, st = Math.ceil(nextFree(today(), now, 30) / 5) * 5;
+    if (!planConflict(today(), '', st, st + 30)) data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + 30), kind: 'rest', refId: '', text: 'Descansar un rato', done: false });
+    data.settings.windDownSeen = today(); save(); render(); toast('Descanso en tu agenda. Sin pantallas, si puedes ☾');
+  },
+  'plan-tomorrow': id => {
+    const pl = byId(data.plan, id); if (!pl) return;
+    const len = toMin(pl.end) - toMin(pl.start), d = parseYmd(pl.date); d.setDate(d.getDate() + 1);
+    const nd = ymd(d); let st = toMin(pl.start);
+    if (planConflict(nd, pl.id, st, st + len)) st = Math.ceil(nextFree(nd, st, len) / 5) * 5;
+    const bad = planConflict(nd, pl.id, st, st + len);
+    if (bad) { toast('Mañana no cabe: ' + bad); return; }
+    pl.date = nd; pl.start = fmtMin(st); pl.end = fmtMin(st + len); pl.done = false;
+    save(); render(); toast(`Pasado a mañana a las ${pl.start}`);
+  },
+  'rest-starters': () => {
+    REST_STARTERS.forEach(([name, minutes]) => { if (!data.activities.some(a => a.name.toLowerCase() === name.toLowerCase())) data.activities.push({ id: uid(), name, stack: REST_CAT, minutes, energy: 'Baja', tags: '', goal: 0 }); });
+    save(); render();
+  },
+  'ro-move': (id, b) => {
+    const it = b.closest('[data-ro-item]'), box = it && it.closest('[data-ro]'); if (!box) return;
+    const ids = [...box.querySelectorAll('[data-ro-item]')].map(n => n.dataset.roItem), k = ids.indexOf(it.dataset.roItem), j = k + (+b.dataset.dir);
+    const fixed = ids.filter(x => x === REST_CAT).length; // Descanso siempre va la última
+    if (k < 0 || j < 0 || j >= ids.length - fixed) return;
+    [ids[k], ids[j]] = [ids[j], ids[k]];
+    (reorderApply[box.dataset.ro] || (() => {}))(ids); save(); render();
+    const nb = $(`[data-ro="${box.dataset.ro}"] [data-ro-item="${CSS.escape(it.dataset.roItem)}"] [data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
+  },
+  'del-task': id => { data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
+  'rename-general': () => {
+    const n = prompt('Nuevo nombre para este espacio', generalName());
+    if (n && n.trim()) { data.settings.generalName = n.trim(); save(); render(); }
+  },
+  'rename-space': id => {
+    const s = byId(data.spaces, id); if (!s) return;
+    const n = prompt('Nuevo nombre del espacio', s.name);
+    if (n && n.trim()) { s.name = n.trim(); save(); render(); }
+  },
+  'del-space': id => {
+    const s = byId(data.spaces, id); if (!s) return;
+    if (!confirm(`¿Eliminar el espacio «${s.name}»? Sus tareas se mantienen, pero sin espacio.`)) return;
+    data.tasks.forEach(t => { if (same(t.spaceId, s.id)) t.spaceId = ''; });
+    data.spaces = data.spaces.filter(x => !same(x.id, s.id));
+    save(); render();
+  },
+  'edit-activity': id => { ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
+  'cancel-edit': () => { ui.editActivity = null; ui.newStack = null; render(); },
+  'sync-signin': () => window.LifeSync && window.LifeSync.signIn(),
+  'signin-dismiss': () => { try { localStorage.setItem(HIDE_SIGNIN_KEY, '1'); } catch {} render(); },
+  'sync-signout': () => {
+    if (!window.LifeSync) return;
+    const clear = confirm('¿Quieres borrar también los datos de este dispositivo? Seguirán guardados en tu cuenta.\n\nAceptar: borrarlos de aquí.\nCancelar: conservarlos en este dispositivo.');
+    window.LifeSync.signOut(clear);
+  },
+  'sync-resolve': id => window.LifeSync && window.LifeSync.resolve(id),
+  'sync-delete': () => {
+    if (window.LifeSync && confirm('¿Borrar tus datos de la nube y cerrar sesión? Los datos de este dispositivo no se tocan.')) window.LifeSync.deleteCloud();
+  },
+  'list-rename': id => { const l = byId(data.lists, id); if (!l) return; const n = prompt('Nuevo nombre de la lista', l.name); if (n && n.trim()) { l.name = n.trim(); save(); render(); } },
+  'list-ideas': id => { ui.listIdeas = ui.listIdeas || {}; ui.listIdeas[id] = !ui.listIdeas[id]; render(); },
+  'list-idea': (id, b) => { const l = byId(data.lists, id); if (!l) return; l.items.push({ id: uid(), text: b.dataset.text, done: false }); listRemember(l, b.dataset.text); save(); render(); },
+  'list-tpl-save': id => {
+    const l = byId(data.lists, id); if (!l || !l.items.length) return;
+    const nm = l.name.trim(), items = [...new Map(l.items.map(i => i.text.trim()).filter(Boolean).map(t => [t.toLowerCase(), t])).values()];
+    data.settings.listTemplates = [...userListTpls().filter(t => t.name.trim().toLowerCase() !== nm.toLowerCase()), { id: uid(), name: nm, items }];
+    save(); render(); toast(`Plantilla «${nm}» guardada con ${items.length} cosas. La verás al crear una lista.`);
+  },
+  'list-tpl-use': id => {
+    const t = userListTpls().find(x => same(x.id, id)); if (!t) return;
+    let nm = t.name, n = 2; while (data.lists.some(l => l.name.trim().toLowerCase() === nm.toLowerCase())) nm = `${t.name} (${n++})`;
+    data.lists.push({ id: uid(), name: nm, items: t.items.map(x => ({ id: uid(), text: x, done: false })) }); save(); render();
+  },
+  'ltpl-del': id => { data.settings.listTemplates = userListTpls().filter(t => !same(t.id, id)); save(); render(); },
+  'list-del': id => { data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
+  'list-item-del': id => { const [lid, iid] = String(id).split('|'), l = byId(data.lists, lid); if (!l) return; l.items = l.items.filter(i => !same(i.id, iid)); save(); render(); },
+  'del-dump': id => { data.dump = data.dump.filter(d => !same(d.id, id)); save(); render(); },
+  'dump-to-task': (id, btn) => {
+    const d = byId(data.dump, id); if (!d) return;
+    const sel = btn.parentElement.querySelector('select');
+    data.tasks.push({ id: uid(), name: d.text, date: '', spaceId: sel ? sel.value : '', minutes: 0, priority: 'Media', done: false });
+    data.dump = data.dump.filter(x => !same(x.id, id));
+    ui.dumpNote = `«${d.text}» ya está en Mis tareas. Allí puedes ponerle duración y prioridad.`;
+    save(); render();
+  },
+  'edit-task': id => { ui.editTask = id; render(); },
+  'cancel-task-edit': () => { ui.editTask = null; render(); },
+  'del-activity': id => {
+    const a = byId(data.activities, id);
+    if (!a || !confirm(`¿Eliminar «${a.name}»?`)) return;
+    data.activities = data.activities.filter(x => !same(x.id, id));
+    data.log = data.log.filter(l => !same(l.activityId, id));
+    if (same(ui.editActivity, id)) ui.editActivity = null;
+    save(); render();
+  },
+  'rename-stack': name => {
+    const n = prompt('Nuevo nombre de la categoría', name);
+    if (n && n.trim()) {
+      const nn = n.trim(), st = data.settings, sw = l => (l || []).map(x => x === name ? nn : x);
+      data.activities.forEach(a => { if (a.stack === name) a.stack = nn; });
+      st.catOrder = sw(st.catOrder); st.hideCats = sw(st.hideCats);
+      if (st.catColors && st.catColors[name]) { st.catColors[nn] = st.catColors[name]; delete st.catColors[name]; }
+      save(); render();
+    }
+  },
+  'add-to-cat': name => { ui.newStack = name; ui.editActivity = null; render(); const p = $('#activity-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'cat-az': () => { data.settings.catCustom = false; data.settings.catOrder = []; save(); render(); },
+  'space-az': () => { data.settings.spaceCustom = false; data.settings.spaceOrder = []; save(); render(); },
+  'slot-add': (id, b) => { ui.slot = { ds: b.dataset.ds, s: +b.dataset.s, e: +b.dataset.e }; ui.calEdit = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'cal-routine': (id, b) => { ui.calRoutine = { id, ds: b.dataset.ds }; ui.calEdit = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'cal-edit': id => { ui.calEdit = id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'cal-tab': id => { ui.calTab = id === 'planes' ? 'planes' : 'semana'; ui.slot = null; ui.calEdit = null; ui.calRoutine = null; render(); },
+  'cal-close': () => { ui.slot = null; ui.calEdit = null; ui.calRoutine = null; ui.editRoutine = null; render(); },
+  'week-prev': () => { ui.weekOffset--; ui.calDay = null; render(); },
+  'week-next': () => { ui.weekOffset++; ui.calDay = null; render(); },
+  'week-today': () => { ui.weekOffset = 0; ui.calDay = null; render(); },
+  'del-event': id => { data.events = data.events.filter(e => !same(e.id, id)); save(); render(); },
+  'del-routine': id => { data.routines = data.routines.filter(r => !same(r.id, id)); if (same(ui.editRoutine, id)) ui.editRoutine = null; save(); render(); },
+  'edit-routine': (id, b) => {
+    ui.editRoutine = id; ui.routineDay = (b && b.dataset.ds) || null; ui.hours = true; ui.slot = null; ui.calEdit = null; ui.calRoutine = null;
+    if (ui.view !== 'calendar') page('calendar'); else render();
+    const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'cancel-routine-edit': () => { ui.editRoutine = null; ui.routineDay = null; render(); },
+  'hours-toggle': () => { ui.hours = !ui.hours; if (!ui.hours) { ui.editRoutine = null; ui.routineDay = null; } render(); if (ui.hours) { const p = $('#hours-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+  'hours-close': () => { ui.hours = false; ui.editRoutine = null; ui.routineDay = null; render(); },
+  'routine-skip': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'routine-unover': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
+  'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
+  help: (id, b) => { const tip = b.nextElementSibling; if (!tip) return; tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden)); },
+  'toggle-work': id => { const sp = byId(data.spaces, id); if (!sp) return; sp.work = !isWorkSpace(sp); save(); render(); },
+  'log-hobby': id => {
+    const a = byId(data.activities, id); if (!a) return;
+    data.log.push({ id: uid(), date: today(), activityId: a.id, minutes: +a.minutes || 0 });
+    save(); render();
+  },
+  'task-plan': id => { ui.taskPlan = same(ui.taskPlan, id) ? null : id; render(); },
+  'hobby-plan': id => { ui.hobbyPlan = same(ui.hobbyPlan, id) ? null : id; render(); },
+  'hobby-plan-close': () => { ui.hobbyPlan = null; render(); },
+  'task-plan-close': () => { ui.taskPlan = null; render(); },
+  'task-work': id => { ui.taskWork = same(ui.taskWork, id) ? null : id; ui.taskPlan = null; render(); },
+  'use-est': (id, b) => { const f = b.closest('form'); if (f && f.elements.minutes) f.elements.minutes.value = b.dataset.min; b.closest('.est-hint').remove(); },
+  'work-close': () => { ui.taskWork = null; render(); },
+  'work-add': (id, b) => addSession(id, +b.dataset.min),
+  'actual-set': (id, b) => setActual(id, +b.dataset.min),
+  'actual-skip': () => { ui.askTime = null; render(); },
+  'cat-pick': () => { ui.catOpen = !ui.catOpen; render(); },
+  'sugg-go': id => {
+    const el = $(`.sugg[data-fs="${id}"]`) || $('.now-panel'); if (!el) return;
+    const d = el.closest('details'); if (d) d.open = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
+  'edit-plan': id => { ui.editPlan = same(ui.editPlan, id) ? null : id; render(); },
+  'close-plan-edit': () => { ui.editPlan = null; render(); },
+  'plan-hobby-auto': (id, b) => {
+    const a = byId(data.activities, id); if (!a) return;
+    const st = addActivityToday(a); if (st == null) { toast('Hoy ya no queda un hueco para eso. Prueba mañana.'); return; }
+    save(); if (b) { b.textContent = '✓ En tu agenda'; b.disabled = true; } toast(`«${a.name}» está en tu agenda a las ${fmtMin(st)}`);
+  },
+  'plan-all-auto': (id, b) => {
+    const ids = String(b.dataset.ids || '').split(','), done = [];
+    ids.forEach(i => { const a = byId(data.activities, i); if (a && addActivityToday(a) != null) done.push(a); });
+    if (!done.length) { toast('Hoy ya no queda un hueco para eso. Prueba mañana.'); return; }
+    save(); $$('[data-act=plan-hobby-auto]').forEach(x => { x.textContent = '✓ En tu agenda'; x.disabled = true; }); b.disabled = true;
+    toast(done.length === ids.length ? 'Todo el plan está en tu agenda' : `${done.length} de ${ids.length} caben hoy; el resto, otro día`);
+  },
+  'cat-menu': id => { ui.catMenu = ui.catMenu === id ? null : id; render(); },
+  'cat-sel': (id, b) => { ui.catMenu = null; ui.shuffle[id] = +b.dataset.i || 0; render(); },
+  'cat-swap': (id, b) => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; ui.moreOpen = b && b.closest('details') ? +String(id).split('|')[0] : null; render(); },
+  'del-log': id => { data.log = data.log.filter(l => !same(l.id, id)); save(); render(); },
+  'plan-add': (id, b) => {
+    ui.catMenu = null;
+    const d = b.dataset, st = +d.start, m = Math.max(5, Math.min(+d.min || 30, 1439 - st));
+    let text = 'Descansar un rato';
+    if (d.kind === 'task') { const t = byId(data.tasks, d.ref); if (!t) return; text = t.name; }
+    else if (d.kind === 'hobby' || (d.kind === 'rest' && d.ref)) { const a = byId(data.activities, d.ref); if (!a) return; text = a.name; }
+    data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + m), kind: d.kind, refId: d.ref || '', text, done: false });
+    save(); render();
+  },
+  'del-plan': id => {
+    if (same(ui.calEdit, id)) ui.calEdit = null;
+    data.plan = data.plan.filter(p => !same(p.id, id));
+    data.log = data.log.filter(l => !same(l.planId, id));
+    if (same(ui.editPlan, id)) ui.editPlan = null;
+    save(); render();
+  },
+  'clear-ics': () => {
+    if (!confirm('¿Quitar todos los eventos importados desde .ics?')) return;
+    data.events = data.events.filter(e => e.src !== 'ics'); save(); render();
+  },
+  export: () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'planet-me-backup.json'; a.click();
+    URL.revokeObjectURL(a.href);
+    data.settings.lastExport = today(); save(); if (ui.view === 'today') render();
+  },
+  'backup-later': () => { const d = new Date(); d.setDate(d.getDate() + 7); data.settings.backupSnooze = ymd(d); save(); render(); },
+  'backup-settings': () => { page('settings'); const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+};

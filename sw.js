@@ -1,5 +1,5 @@
-const CACHE='planetme-cache-v15';
-const FILES=['./','./index.html','./styles.css','./fonts/dynapuff.woff','./fonts/nunito.woff','./fonts/patrickhand.woff','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./privacidad.html'];
+const CACHE='planetme-cache-v17';
+const FILES=['./','./index.html','./styles.css','./fonts/dynapuff.woff','./fonts/nunito.woff','./fonts/patrickhand.woff','./js/core.js','./js/planning.js','./js/today.js','./js/expenses.js','./js/onboarding.js','./js/tasks.js','./js/calendar.js','./js/hobbies.js','./js/sky.js','./js/space.js','./js/actions.js','./js/forms.js','./js/events.js','./js/drag.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./privacidad.html'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(FILES.map(f=>c.add(f)))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Red primero (siempre ves la última versión) y caché como respaldo sin conexión.

@@ -1,0 +1,214 @@
+'use strict';
+/* ---------- Formularios ---------- */
+const forms = {
+  'work-form': f => addSession(f.dataset.id, +new FormData(f).get('min')),
+  'actual-form': f => setActual(f.dataset.id, +new FormData(f).get('min')),
+  'onb-form': f => {
+    const o = ui.onb; if (!o) return;
+    const addRoutine = (name, days, start, end, work) => {
+      const ex = data.routines.find(r => norm(r.name) === norm(name));
+      if (ex) Object.assign(ex, { days, start, end, work });
+      else data.routines.push({ id: uid(), name, days, start, end, work, color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {} });
+    };
+    if (o.step === 0) { o.profile = f.profile.value; }
+    else if (o.step === 1) {
+      const rows = f.querySelectorAll('.onb-row'), out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const days = [...f.querySelectorAll(`input[name=day${i}]:checked`)].map(c => +c.value), start = f[`start${i}`].value, end = f[`end${i}`].value;
+        if (!days.length) { alert('Elige al menos un día.'); return; }
+        if (toMin(end) <= toMin(start)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+        out.push([f[`name${i}`].value.trim() || 'Trabajo', days, start, end, i === 0 && o.profile !== 'estudio']);
+      }
+      out.forEach(r => addRoutine(...r));
+    } else if (o.step === 2) {
+      if (toMin(f.dayEnd.value) <= toMin(f.dayStart.value)) { alert('Tu día debe terminar después de empezar.'); return; }
+      data.settings.dayStart = f.dayStart.value; data.settings.dayEnd = f.dayEnd.value;
+      if (f.meal.checked && toMin(f.mealEnd.value) > toMin(f.mealStart.value)) addRoutine('Comida', [0, 1, 2, 3, 4, 5, 6], f.mealStart.value, f.mealEnd.value, false);
+      data.settings.windDown = { on: !!f.wd.checked, time: f.wdTime.value || '20:00' };
+    } else if (o.step === 3) {
+      const has = n => data.activities.some(a => norm(a.name) === norm(n));
+      [...f.querySelectorAll('input[name=hobby]:checked')].forEach(c => {
+        const [cat, name] = c.value.split('|'); if (has(name)) return;
+        if (cat === REST_CAT) { const r = REST_STARTERS.find(x => x[0] === name); data.activities.push({ id: uid(), name, stack: REST_CAT, minutes: r ? r[1] : 20, energy: 'Baja', tags: '', goal: 0 }); return; }
+        const h = suggestHobby(name); data.activities.push({ id: uid(), name, stack: h.known ? h.stack : cat, minutes: h.minutes, energy: h.energy, tags: h.tags, goal: h.goal });
+      });
+      f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2 && !has(x)).forEach(name => {
+        const h = suggestHobby(name), known = data.activities.map(a => a.stack).find(c => norm(c) === norm(h.stack));
+        data.activities.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), stack: known || h.stack || 'Otros', minutes: h.minutes, energy: h.energy, tags: h.tags, goal: h.goal });
+      });
+    } else if (o.step === 4) {
+      const names = [...f.querySelectorAll('input[name=space]:checked')].map(c => c.value).concat(f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2));
+      names.forEach(name => { if (data.spaces.some(x => norm(x.name) === norm(name))) return; data.spaces.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), color: COLORS[data.spaces.length % COLORS.length], work: WORK_RE.test(name) }); });
+    }
+    o.step = o.step === 0 && o.profile === 'otra' ? 2 : Math.min(ONB_LAST, o.step + 1);
+    save(); render(); window.scrollTo({ top: 0 });
+  },
+  'task-form': f => {
+    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
+    save(); render();
+  },
+  'purge-form': f => { data.settings.purgeDays = +f.days.value || 0; ui.purged = ''; save(); render(); toast(data.settings.purgeDays ? 'Las completadas antiguas se borrarán solas ✓' : 'No se borrará nada ✓'); },
+  'dayoff-form': f => {
+    const from = f.from.value, to = f.to.value || from; if (!from || to < from) { alert('Revisa las fechas.'); return; }
+    const l = data.settings.daysOff || (data.settings.daysOff = []); let d = from, n = 0;
+    while (d <= to && n++ < 120) { if (!l.includes(d)) l.push(d); d = addToYmd(d, 1); }
+    save(); render(); toast('Días libres marcados ✓');
+  },
+  'brush-form': f => {
+    const name = f.name.value.trim(), k = norm(name); if (!k) return;
+    if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked, days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
+    ui.rtOpen = k; save(); render();
+  },
+  'exp-form': f => {
+    const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 2,50.'); return; }
+    data.expenses.push({ id: uid(), date: f.date.value || today(), amount, cat: f.cat.value, note: f.note.value.trim() });
+    save(); render(); toast(`Apuntado: ${eur(amount)} ✓`);
+  },
+  'exp-edit-form': f => {
+    const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 2,50.'); return; }
+    if (f.dataset.src === 'plan') { const p = byId(data.plan, f.dataset.id); if (p) { p.cost = amount; p.cat = f.cat.value; } }
+    else { const x = byId(data.expenses, f.dataset.id); if (x) Object.assign(x, { amount, cat: f.cat.value, note: f.note.value.trim(), date: f.date.value || x.date }); }
+    ui.editExp = null; save(); render();
+  },
+  'exp-cat-form': f => {
+    const n = f.name.value.trim(); if (!n || expCats().some(c => norm(c) === norm(n))) { render(); return; }
+    data.settings.expenseCats = [...expCats(), n]; save(); render();
+  },
+  'exp-settings-form': f => { data.settings.showPrices = !!f.prices.checked; save(); render(); toast('Guardado ✓'); },
+  'tpl-form': f => {
+    const name = f.name.value.trim(); if (!name || !data.routines.length) return;
+    const routines = data.routines.map(r => ({ name: r.name, color: routineColor(r), work: isWorkRoutine(r), days: [...r.days], start: r.start, end: r.end }));
+    data.settings.weekTemplates = [...userTpls().filter(t => norm(t.name) !== norm(name)), { id: uid(), name, routines }];
+    save(); render(); toast(`Plantilla «${name}» guardada ✓`);
+  },
+  'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
+  'dump-form': f => {
+    const n = new Date(), created = `${ymd(n)}T${hm(n)}`;
+    f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean)
+      .forEach(text => data.dump.push({ id: uid(), text, created }));
+    save(); render();
+  },
+  'list-form': f => { data.lists.push({ id: uid(), name: f.name.value.trim(), items: [] }); save(); render(); },
+  'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); listRemember(l, f.text.value); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
+  'task-edit-form': f => {
+    const t = byId(data.tasks, f.dataset.id); if (!t) return;
+    Object.assign(t, { name: f.name.value.trim(), date: f.nodate.checked ? '' : f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
+    ui.editTask = null; save(); render();
+  },
+  'space-form': f => {
+    const name = f.name.value.trim(); if (!name) return;
+    const sp = { id: uid(), name, color: COLORS[data.spaces.length % COLORS.length], work: !!(f.work && f.work.checked) || WORK_RE.test(name) };
+    data.spaces.push(sp); save(); render();
+  },
+  'log-form': f => {
+    const a = byId(data.activities, f.hobby.value), date = f.date.value;
+    if (!a || !date) return;
+    if (date > today()) { alert('Esa fecha todavía no ha llegado.'); return; }
+    data.log.push({ id: uid(), date, activityId: a.id, minutes: +a.minutes || 0 });
+    save(); render();
+  },
+  'activity-form': f => {
+    const stk = f.stack.value.trim(), known = data.activities.map(a => a.stack).find(c => norm(c) === norm(stk));
+    const item = { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) };
+    data.activities.push({ id: uid(), ...item });
+    ui.newStack = null; save(); render();
+  },
+  'activity-edit-form': f => {
+    const a = byId(data.activities, f.dataset.id); if (!a) return;
+    const stk = f.stack.value.trim(), known = data.activities.map(x => x.stack).find(c => norm(c) === norm(stk));
+    Object.assign(a, { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) });
+    ui.editActivity = null; save(); render();
+  },
+  'event-form': f => {
+    if (toMin(f.end.value) <= toMin(f.time.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    data.plan.push({ id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false });
+    save(); render();
+  },
+  'routine-form': f => {
+    const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
+    if (!days.length) { alert('Elige al menos un día.'); return; }
+    if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    const r = { name: f.name.value.trim(), days, start: f.start.value, end: f.end.value, work: !!f.work.checked, color: f.color.value };
+    const edit = byId(data.routines, ui.editRoutine);
+    if (edit) Object.assign(edit, r); else data.routines.push({ id: uid(), over: {}, ...r });
+    ui.editRoutine = null; ui.routineDay = null; save(); render();
+  },
+  'hobby-plan-form': f => {
+    const a = byId(data.activities, f.dataset.id); if (!a) return;
+    const st = toMin(f.start.value), en = toMin(f.end.value);
+    if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    const bad = planConflict(f.date.value, '', st, en);
+    if (bad) { alert(bad); return; }
+    data.plan.push({ id: uid(), date: f.date.value, start: f.start.value, end: f.end.value, kind: 'hobby', refId: a.id, text: a.name, done: false });
+    ui.hobbyPlan = null; save(); render();
+    toast(`«${a.name}» está en tu agenda de ${f.date.value === today() ? 'hoy' : fmtDate(f.date.value)} de ${f.start.value} a ${f.end.value}.`);
+  },
+  'task-plan-form': f => {
+    const t = byId(data.tasks, f.dataset.id); if (!t) return;
+    const st = toMin(f.start.value), en = toMin(f.end.value);
+    if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    const bad = planConflict(f.date.value, '', st, en);
+    if (bad) { alert(bad); return; }
+    data.plan.push({ id: uid(), date: f.date.value, start: f.start.value, end: f.end.value, kind: 'task', refId: t.id, text: t.name, done: false });
+    ui.taskPlan = null; save(); render();
+    toast(`«${t.name}» está en tu agenda de ${f.date.value === today() ? 'hoy' : fmtDate(f.date.value)} de ${f.start.value} a ${f.end.value}.`);
+  },
+  'plan-form': f => {
+    const pl = byId(data.plan, f.dataset.id); if (!pl) return;
+    const st = toMin(f.start.value), end = toMin(f.end.value);
+    if (!(end > st)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    if (end > 1439) { alert('Esa hora se sale del día.'); return; }
+    const fixed = dayInfo(pl.date).blocks.find(b => b.kind !== 'plan' && st < b.e && end > b.s);
+    if (fixed) { alert(`Se solapa con «${fixed.name}» (${fmtMin(fixed.s)}–${fmtMin(fixed.e)}).`); return; }
+    const before = data.plan.find(p => p.date === pl.date && !same(p.id, pl.id) && toMin(p.start) < st && toMin(p.end) > st);
+    if (before) { alert(`Se solapa con «${before.text}» (${before.start}–${before.end}).`); return; }
+    const c = cascadePlans(pl, st, end);
+    if (c.error) { alert(c.error); return; }
+    pl.start = fmtMin(st); pl.end = fmtMin(end); delete pl.realMin; delete pl.planMin;
+    if (pl.kind === 'custom' && f.name && f.name.value.trim()) pl.text = f.name.value.trim();
+    applyCost(pl, f);
+    c.moves.forEach(x => { x.p.start = fmtMin(x.s); x.p.end = fmtMin(x.e); });
+    if (c.moves.length) toast(`Se han movido ${c.moves.length} plan${c.moves.length > 1 ? 'es' : ''} más abajo para que no se pisen.`);
+    syncPlanLog(pl); ui.editPlan = null; save(); render();
+  },
+  'slot-form': f => {
+    if (!ui.slot) return;
+    const st = toMin(f.start.value), en = toMin(f.end.value), name = f.name.value.trim(), kind = f.kind.value;
+    if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    if (kind === 'plan') {
+      const bad = planConflict(ui.slot.ds, '', st, en);
+      if (bad) { alert(bad); return; }
+      const np = { id: uid(), date: ui.slot.ds, start: f.start.value, end: f.end.value, kind: 'custom', refId: '', text: name, done: false };
+      applyCost(np, f); data.plan.push(np);
+    } else {
+      const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
+      if (!days.length) { alert('Elige al menos un día.'); return; }
+      data.routines.push({ id: uid(), name, days, start: f.start.value, end: f.end.value, work: kind === 'work', color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {} });
+    }
+    ui.slot = null; save(); render();
+  },
+  'cal-plan-form': f => {
+    const pl = byId(data.plan, f.dataset.id); if (!pl) return;
+    const st = toMin(f.start.value), en = toMin(f.end.value);
+    if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    const bad = planConflict(f.date.value, pl.id, st, en);
+    if (bad) { alert(bad); return; }
+    if (pl.kind === 'custom') pl.text = f.name.value.trim() || pl.text;
+    pl.date = f.date.value; pl.start = f.start.value; pl.end = f.end.value; applyCost(pl, f);
+    delete pl.realMin; delete pl.planMin;
+    syncPlanLog(pl); ui.calEdit = null; save(); render();
+  },
+  'routine-over-form': f => {
+    const r = byId(data.routines, f.dataset.id); if (!r) return;
+    if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+    r.over = { ...(r.over || {}), [f.dataset.ds]: { start: f.start.value, end: f.end.value } };
+    ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render();
+  },
+  'settings-form': f => {
+    if (toMin(f.dayEnd.value) <= toMin(f.dayStart.value)) { alert('El final de la jornada debe ser posterior al inicio.'); return; }
+    Object.assign(data.settings, { dayStart: f.dayStart.value, dayEnd: f.dayEnd.value, workLimit: Math.max(1, Math.min(16, +f.workLimit.value || 6)) });
+    save(); render();
+  }
+};
+
+const app = $('#app');

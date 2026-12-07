@@ -1,0 +1,181 @@
+'use strict';
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && actions[b.dataset.act]) actions[b.dataset.act](b.dataset.id, b);
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const fn = forms[e.target.dataset.form || e.target.id];
+  if (fn) fn(e.target);
+});
+app.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.tr) { trChange(t); return; }
+  if (t.dataset.task !== undefined) {
+    const task = byId(data.tasks, t.dataset.task);
+    if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; if (t.checked) { const sm = sessMin(task); if (sm > 0) { task.actual = sm; ui.askTime = null; } else if (!(+task.actual > 0)) ui.askTime = task.id; spawnRepeat(task); } else { unspawnRepeat(task); if ((task.sessions || []).length) task.actual = 0; else delete task.actual; if (same(ui.askTime, task.id)) ui.askTime = null; } save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
+  } else if (t.dataset.plan !== undefined) {
+    const pl = byId(data.plan, t.dataset.plan);
+    if (pl) {
+      const r = t.getBoundingClientRect(), n0 = skyList().length;
+      pl.done = t.checked;
+      if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; if (t.checked) spawnRepeat(tk); else unspawnRepeat(tk); } }
+      syncPlanLog(pl); // hacerlo en tu día cuenta como sesión en el tracker (con el tiempo real si lo indicas)
+      if (t.checked && pl.kind !== 'custom' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
+      else if (!t.checked && same(ui.editPlan, pl.id)) ui.editPlan = null;
+      save(); render();
+      if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
+    }
+  } else if (t.dataset.listitem !== undefined) {
+    const [lid, iid] = t.dataset.listitem.split('|'), l = byId(data.lists, lid), i = l && l.items.find(x => same(x.id, iid));
+    if (i) { i.done = t.checked; save(); render(); }
+  } else if (t.dataset.expcolor !== undefined) {
+    data.settings.expenseColors = { ...(data.settings.expenseColors || {}), [t.dataset.expcolor]: t.value };
+    save(); render(); return;
+  } else if (t.dataset.catcolor !== undefined) {
+    data.settings.catColors = { ...(data.settings.catColors || {}), [t.dataset.catcolor]: t.value };
+    save(); render();
+  } else if (t.dataset.cat !== undefined) {
+    const h = new Set(data.settings.hideCats || []);
+    t.checked ? h.delete(t.dataset.cat) : h.add(t.dataset.cat);
+    data.settings.hideCats = [...h]; save(); render();
+  } else if (t.dataset.logdate !== undefined) {
+    const l = byId(data.log, t.dataset.logdate);
+    if (l && t.value && t.value <= today()) { l.date = t.value; save(); }
+    render();
+  } else if (t.closest && t.closest('#theme-form')) {
+    data.settings.season = t.form.season.value; data.settings.phase = t.form.phase.value;
+    save(); applyTheme(); render();
+  } else if (t.id === 'import-ics' && t.files[0]) {
+    try {
+      const n = importICS(await t.files[0].text());
+      save(); render(); alert(n ? `Se han importado ${n} eventos.` : 'No se ha encontrado ningún evento nuevo.');
+    } catch { alert('No se ha podido leer ese archivo.'); }
+  } else if (t.id === 'import' && t.files[0]) {
+    try { data = normalize(JSON.parse(await t.files[0].text())); save(); render(); alert('Copia importada.'); }
+    catch { alert('No se ha podido leer ese archivo.'); }
+  }
+});
+
+app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar…»
+  const t = e.target, f = t.form;
+  if (f && t.name === 'name' && f.elements.minutes && f.id !== 'activity-form' && !f.querySelector('[name=kind]')) {
+    const own = f.dataset.id || ui.editTask, h = t.value.trim().length > 2 ? taskHistory(t.value, own) : null;
+    let el = f.querySelector('.est-hint');
+    if (!h) { if (el) el.remove(); }
+    else {
+      if (!el) { el = document.createElement('p'); el.className = 'est-hint span-all'; f.appendChild(el); }
+      const opt = [...f.elements.minutes.options].map(o => +o.value).filter(Boolean).reduce((a, b) => Math.abs(b - h.med) < Math.abs(a - h.med) ? b : a, 15);
+      el.innerHTML = `${esc(histText(h))}. <button type="button" class="text-button" data-act="use-est" data-min="${opt}">Usar ${dur(opt)}</button>`;
+    }
+  }
+  if (!f || f.id !== 'activity-form') return;
+  if (t.name === 'name' && !ui.editActivity) applyHobbyHint(f);
+  else if (['minutes', 'energy', 'stack', 'tags', 'goal'].includes(t.name)) f.dataset['t' + t.name] = '1';
+});
+
+$$('.nav').forEach(b => b.onclick = () => {
+  page(b.dataset.view);
+});
+const moreSheet = $('#more-sheet');
+if (moreSheet) moreSheet.addEventListener('click', e => { if (e.target === moreSheet) moreSheet.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && moreSheet) moreSheet.hidden = true; });
+$('#mode-toggle').addEventListener('click', () => {
+  data.settings.mode = themeNow().phase === 'noche' ? 'light' : 'dark';
+  save(); applyTheme(); render();
+});
+function openCapture() {
+  closeCapture();
+  const el = document.createElement('div'); el.id = 'capture'; el.className = 'capture';
+  el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
+    <h2>Apuntar</h2>
+    <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
+    <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
+    <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el || e.target.matches('[data-cap-close]')) closeCapture(); });
+  const syncKind = () => { el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); const g = el.querySelector('[name=kind]:checked').value === 'exp'; el.querySelector('.cap-cat').hidden = !g; el.querySelector('textarea').placeholder = g ? 'Ej. café 2,50' : 'Una cosa por línea'; };
+  el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', syncKind));
+  el.querySelector('#capture-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, lines = f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
+    if (!lines.length) return;
+    if (f.kind.value === 'exp') {
+      const ok = [], bad = [];
+      lines.forEach(l => { const m = l.match(/^(.*?)[\s:]*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)?$/i), a = m ? parseAmount(m[2]) : 0; if (a) ok.push({ id: uid(), date: today(), amount: a, cat: f.cat.value, note: m[1].trim() }); else bad.push(l); });
+      if (!ok.length) { alert('Escribe el importe al final de cada línea, por ejemplo: café 2,50'); return; }
+      data.expenses.push(...ok); save(); closeCapture(); ui.expMonth = 0; page('expenses');
+      toast(`${ok.length === 1 ? 'Gasto apuntado' : ok.length + ' gastos apuntados'} (${eur(ok.reduce((t, x) => t + x.amount, 0))}) ✓${bad.length ? ' · sin importe: ' + bad.length : ''}`); return;
+    }
+    const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
+    lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
+    save(); closeCapture(); render();
+    toast(`${lines.length === 1 ? 'Apuntado' : lines.length + ' apuntadas'} en ${task ? 'Mis tareas' : 'Volcado mental'} ✓`);
+  });
+  setTimeout(() => { const t = el.querySelector('textarea'); if (t) t.focus(); }, 30);
+}
+function closeCapture() { const el = $('#capture'); if (el) el.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCapture(); });
+const fab = $('#fab'); if (fab) fab.addEventListener('click', () => openCapture());
+function trChange(t) { // cambio en los desplegables de «Tu semana»
+  const k = t.dataset.k, meta = typeMeta(k); if (!meta) return;
+  const map = typeMap(k), f = t.dataset.tr, snap = JSON.stringify(data);
+  let nk = k;
+  if (f === 'start' || f === 'end') {
+    const x = map[+t.dataset.dow][+t.dataset.i]; if (!x) return;
+    x[f] = t.value;
+    if (toMin(x.end) <= toMin(x.start)) { if (f === 'start') x.end = fmtMin(Math.min(toMin(x.start) + 60, 1439)); else x.start = fmtMin(Math.max(toMin(x.end) - 60, 0)); }
+  } else if (f === 'name') { const n = t.value.trim(); if (!n) { render(); return; } meta.name = n; nk = norm(n); }
+  else if (f === 'color') meta.color = t.value;
+  else if (f === 'work') meta.work = t.checked;
+  typeSave(k, map, meta);
+  if (ui.rtOpen === k) ui.rtOpen = nk;
+  save(); render();
+}
+(function calGrid() {
+  const minAt = (col, y) => { const lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi; return Math.max(lo * 60, Math.min(hi * 60, lo * 60 + (y - col.getBoundingClientRect().top) / GRID_PX)); };
+  app.addEventListener('click', e => { // tocar un hueco vacío para añadir algo
+    const col = e.target.closest('.gweek .gcol'); if (!col || e.target.closest('.slot')) return;
+    const m = minAt(col, e.clientY), s = Math.floor(m / PAINT_STEP) * PAINT_STEP, ds = col.dataset.ds, lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi;
+    const next = dayInfo(ds).blocks.filter(b => b.s >= s).map(b => b.s).sort((a, b) => a - b)[0];
+    if (dayInfo(ds).blocks.some(b => b.s <= s && b.e > s)) return;
+    actions['slot-add'](null, { dataset: { ds, s: String(s), e: String(Math.min(s + 60, next ?? hi * 60, hi * 60)) } });
+  });
+  let tx = null;
+  app.addEventListener('touchstart', e => { tx = e.target.closest('.gweek') ? e.touches[0].clientX : null; }, { passive: true });
+  app.addEventListener('touchend', e => {
+    if (tx == null || !window.matchMedia('(max-width:760px)').matches) return;
+    const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) < 70) return;
+    const cur = ui.calDay != null ? ui.calDay : Math.max(0, $$('.gweek .day').findIndex(d => d.classList.contains('sel')));
+    let n = cur + (dx < 0 ? 1 : -1);
+    if (n > 6) { ui.weekOffset++; n = 0; } else if (n < 0) { ui.weekOffset--; n = 6; }
+    ui.calDay = n; render();
+  }, { passive: true });
+})();
+function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
+$('#settings-btn').addEventListener('click', () => openSettings());
+/* Todo lo que se elimina se puede deshacer unos segundos */
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
+  const fn = actions[k]; if (!fn) return;
+  actions[k] = (id, b) => {
+    const snap = JSON.stringify(data); fn(id, b);
+    if (JSON.stringify(data) !== snap) toast(k === 'routine-skip' ? 'Rutina quitada solo ese día' : 'Eliminado', () => { data = normalize(JSON.parse(snap)); save(); render(); });
+  };
+});
+$('.brand').addEventListener('click', e => { e.preventDefault(); page('today'); });
+$('#top-account').addEventListener('click', () => {
+  const S = window.LifeSync && window.LifeSync.state;
+  if (!S) return;
+  if (!S.user) { window.LifeSync.signIn(); return; }
+  openSettings();
+  const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSeen = today(); save(); } // solo usuarios ya existentes: no marcar como «usada» la app de quien llega por primera vez
+applyTheme();
+render();
+document.documentElement.classList.remove('boot');
+setInterval(applyTheme, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
