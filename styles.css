@@ -633,3 +633,4 @@ html[data-phase="noche"] .topbar{background-color:#1b1829;background-image:radia
 .inline-min{display:inline-flex;gap:6px;align-items:center}.inline-min .field{width:120px;min-height:36px;padding:6px 10px}
 .meta-t.est{color:var(--free);font-style:italic}.meta-t.work{color:var(--free);font-weight:700}
 .est-hint{margin:2px 0 0;font:400 17px/1.2 var(--hand);color:var(--free)}
+.tpl-chip{display:inline-flex;align-items:center;gap:0}.tpl-chip .icon-btn{width:28px;height:28px;min-width:0;font-size:15px}
