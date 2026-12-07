@@ -44,7 +44,7 @@ try:
     check('sin eyebrow PLANET ME', True)
     print('2) Tareas repetidas')
     nav(pg,'tasks'); pg.wait_for_timeout(200)
-    pg.click('.seg button:has-text("Por día")'); pg.fill('form[data-form=task-form] [name=name]','Regar plantas'); pg.select_option('form[data-form=task-form] [name=repeat]','weekly'); pg.fill('form[data-form=task-form] [name=date]','2026-11-27'); pg.click('form[data-form=task-form] .primary'); pg.wait_for_timeout(250)
+    pg.click('.seg button:has-text("Por día")'); pg.fill('form[data-form=task-form] [name=name]','Regar plantas'); pg.evaluate("document.querySelectorAll('details.more-opts').forEach(d=>d.open=true)"); pg.select_option('form[data-form=task-form] [name=repeat]','weekly'); pg.fill('form[data-form=task-form] [name=date]','2026-11-27'); pg.click('form[data-form=task-form] .primary'); pg.wait_for_timeout(250)
     pg.locator('.task-item:has-text("Regar plantas") input[data-task]').first.click(); pg.wait_for_timeout(300)
     T=[x for x in ls(pg)['tasks'] if x['name']=='Regar plantas']
     check('al hacerla aparece la siguiente (+7 días)', len(T)==2 and sorted(x['date'] for x in T)[1]=='2026-12-04', str([(x['date'],x['done']) for x in T]))
@@ -60,7 +60,7 @@ try:
     check('plan pasa a mañana', ls(pg)['plan'][0]['date']=='2026-11-28', str(ls(pg)['plan'][0]))
     pg.click('.toast-undo'); pg.wait_for_timeout(300) if pg.locator('.toast-undo').count() else None
     nav(pg,'tasks'); pg.wait_for_timeout(200)
-    n0=len(ls(pg)['tasks']); pg.locator('[data-act=del-task]').first.click(); pg.wait_for_timeout(200)
+    n0=len(ls(pg)['tasks']); pg.locator('[data-act=task-menu]').first.click(); pg.locator('[data-act=del-task]').first.click(); pg.wait_for_timeout(200)
     check('borrar y Deshacer', len(ls(pg)['tasks'])==n0-1 and pg.locator('.toast-undo').count()==1)
     pg.click('.toast-undo'); pg.wait_for_timeout(300)
     check('deshacer restaura', len(ls(pg)['tasks'])==n0)

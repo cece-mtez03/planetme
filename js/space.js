@@ -59,43 +59,52 @@ function listCard(l) {
     <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>
     <button type="button" class="text-button" data-act="list-ideas" data-id="${esc(l.id)}">${ideas ? '▾ Ocultar' : '↺ Lo de siempre'}</button>${l.items.length ? `<button type="button" class="text-button" data-act="list-tpl-save" data-id="${esc(l.id)}">▤ Guardar como plantilla</button>` : ''}${ideasHtml}</article>`;
 }
-function renderExpenses() { $('#app').innerHTML = head('Mis gastos', 'Lo que gastas, sin complicarte.') + expensesPanel(); }
+function renderExpenses() { $('#app').innerHTML = head('Mis gastos') + expensesPanel(); }
 function renderSpace() {
   const items = [...data.dump].sort((a, b) => b.created.localeCompare(a.created));
   const note = ui.dumpNote; ui.dumpNote = '';
-  $('#app').innerHTML = head('Mi espacio', 'Lo que aún no es una tarea: apúntalo y decide después.') + `
-    <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza ${ask('Escribe sin ordenar lo que te ronde: pendientes, ideas, preocupaciones. Una por línea. Luego decides qué pasa a tus tareas.')}</h2>
+  $('#app').innerHTML = head('Mi espacio') + `
+    <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza</h2>
       <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
         <button class="primary">Guardar</button></form>
       ${note ? `<p class="note">${esc(note)}</p>` : ''}
       ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Nada por aquí. Cuando se te ocurra algo, apúntalo.</p>'}
     </section>
-    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas ${ask('Para lo que no es una tarea: películas por ver, ideas de regalo, sitios que visitar…')}</h2>
+    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas</h2>
       <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
       ${userListTpls().length ? `<div class="chips list-starters"><span class="tiny">O empieza desde una plantilla tuya:</span>${userListTpls().map(t => `<span class="tpl-chip"><button type="button" class="chip" data-act="list-tpl-use" data-id="${esc(t.id)}">${esc(t.name)} · ${t.items.length}</button><button type="button" class="icon-btn" data-act="ltpl-del" data-id="${esc(t.id)}" aria-label="Borrar plantilla ${esc(t.name)}">×</button></span>`).join('')}</div>` : ''}
       ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p>'}
     </section>`;
 }
+const HELP = [
+  ['Mi día', 'Te propone qué hacer en cada hueco libre: una idea por categoría de tus hobbies. ＋ la añade a tu agenda, ↻ te enseña otra y la flecha te deja elegir. Elegir no añade nada.'],
+  ['Mi calendario', 'Tu semana con el horario fijo y tus planes. Toca un hueco libre para añadir un plan, o un bloque para editarlo. Una rutina se puede cambiar o quitar solo ese día.'],
+  ['Mi horario', 'Abre un tipo (Trabajo, Comida…) y elige las horas de cada día. «Cuenta como trabajo» suma a tu jornada. En festivos o vacaciones marca el día como «Libre» y no cuenta tu trabajo. Pasado tu límite de horas de trabajo no verás más tareas de trabajo como sugerencia, salvo las prioritarias.'],
+  ['Mis tareas', 'Cada tarea va a un espacio. «＋ Avancé» apunta el tiempo que has dedicado sin terminarla. Al acabarla, Planet Me aprende cuánto sueles tardar y te lo dice la próxima vez. Un espacio de trabajo no sugiere sus tareas en días largos, salvo las prioritarias.'],
+  ['Mis hobbies', 'Agrúpalos por categorías. «Hecho hoy» suma una estrella y entra en el tracker. Si pones un objetivo semanal, verás cómo vas. Descanso también cuenta.'],
+  ['Mis gastos', 'Apunta lo que gastas o ponle precio a un plan de tu agenda. Los precios de los planes siempre se ven aquí; en Ajustes eliges si salen también en Mi día.'],
+  ['Mi espacio', 'El cajón de ideas es para escribir sin ordenar lo que te ronde, una por línea; luego decides qué hacer con cada una. Las listas son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.'],
+  ['Tus datos', 'Se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Puedes exportar una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.']
+];
+const helpPanel = () => `<section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona</h2><div class="help-list">${HELP.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}</div></section>`;
 function renderSettings() {
-  $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes', 'Tu cuenta, el aspecto de la app y tus datos.') + `
+  $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes') + `
     <section class="panel" id="account-panel">${accountInner()}</section>
-    <section class="panel"><p class="eyebrow">APARIENCIA</p><h2>Tu ambiente ${ask('Los colores cambian solos con la estación y el momento del día. Si prefieres, fija uno. El interruptor de arriba cambia entre claro y oscuro.')}</h2>
-      <form id="theme-form" class="form-row">
-        <select name="season" aria-label="Estación"><option value="auto">Estación: automática</option>${Object.keys(SEASONS).map(k => `<option value="${k}"${data.settings.season === k ? ' selected' : ''}>${SEASONS[k].name}</option>`).join('')}</select>
-        <select name="phase" aria-label="Momento del día"><option value="auto">Momento: automático</option>${[['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche']].map(([k, n]) => `<option value="${k}"${data.settings.phase === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
-      </form></section>
-    <section class="panel"><p class="eyebrow">DESCONECTAR</p><h2>Aviso para descansar ${ask('A la hora que elijas, Mi día te invita a bajar el ritmo.')}</h2>
+    ${helpPanel()}
+    <section class="panel"><p class="eyebrow">APARIENCIA</p><h2>Aspecto</h2>
+      <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, n]) => `<option value="${k}"${(data.settings.mode || 'auto') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>
+    <section class="panel"><p class="eyebrow">DESCONECTAR</p><h2>Aviso para descansar</h2>
       <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
-    <section class="panel"><p class="eyebrow">TAREAS</p><h2>Tareas completadas ${ask('Se ocultan en «Completadas» y puedes verlas. Si quieres, se borran solas pasado un tiempo; tus estrellas y tu Tracker no pierden nada.')}</h2>
+    <section class="panel"><p class="eyebrow">TAREAS</p><h2>Tareas completadas</h2>
       <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
-    <section class="panel"><p class="eyebrow">INTRODUCCIÓN</p><h2>Repasar la configuración inicial ${ask('Vuelves a ver las preguntas de bienvenida. No se borra nada de lo que ya tienes.')}</h2>
+    <section class="panel"><p class="eyebrow">INTRODUCCIÓN</p><h2>Repasar la configuración inicial</h2>
       <div class="form-actions"><button class="primary small" data-act="onb-restart">Repasar ahora</button></div></section>
-    <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad ${ask('Tus datos se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Aquí puedes llevarte una copia o recuperarla.')}</h2>
+    <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
-    <section class="panel"><h2>Gastos ${ask('Los precios de tus planes siempre se ven en Mis gastos. Aquí eliges si también salen en Mi día y en la lista de Mis planes.')}</h2>
+    <section class="panel"><h2>Gastos</h2>
       <form id="exp-settings-form" class="form-row"><label class="check"><input type="checkbox" name="prices"${showPrice() ? ' checked' : ''}> Mostrar el precio de los planes en Mi día y en Mis planes</label><button class="primary small">Guardar</button></form></section>
-    <section class="panel danger-zone"><h2>Borrar mis datos ${ask('Elimina todo lo que Planet Me guarda de ti: en este dispositivo y, si has entrado con Google, también en la nube. No se puede deshacer, así que exporta antes una copia si quieres conservarla.')}</h2>
+    <section class="panel danger-zone"><h2>Borrar mis datos</h2>
       <p class="muted">${window.LifeSync && window.LifeSync.state.user ? 'Se borrará todo de este dispositivo y de tu cuenta en la nube.' : 'Se borrará todo de este dispositivo.'} No se puede deshacer.</p>
       <div class="card-actions"><button class="text-button danger" data-act="wipe-all">Borrar mis datos…</button></div></section>
     <section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona Planet Me</h2>

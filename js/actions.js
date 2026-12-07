@@ -90,7 +90,10 @@ const actions = {
     (reorderApply[box.dataset.ro] || (() => {}))(ids); save(); render();
     const nb = $(`[data-ro="${box.dataset.ro}"] [data-ro-item="${CSS.escape(it.dataset.roItem)}"] [data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
   },
-  'del-task': id => { data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
+  'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; render(); },
+  'new-space': () => { ui.newSpace = !ui.newSpace; render(); if (ui.newSpace) { const i = $('#space-form input[name=name]'); if (i) i.focus(); } },
+  'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
+  'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
   'rename-general': () => {
     const n = prompt('Nuevo nombre para este espacio', generalName());
     if (n && n.trim()) { data.settings.generalName = n.trim(); save(); render(); }
@@ -107,7 +110,7 @@ const actions = {
     data.spaces = data.spaces.filter(x => !same(x.id, s.id));
     save(); render();
   },
-  'edit-activity': id => { ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
+  'edit-activity': id => { ui.hobbyMenu = null; ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
   'cancel-edit': () => { ui.editActivity = null; ui.newStack = null; render(); },
   'sync-signin': () => window.LifeSync && window.LifeSync.signIn(),
   'signin-dismiss': () => { try { localStorage.setItem(HIDE_SIGNIN_KEY, '1'); } catch {} render(); },
@@ -146,9 +149,10 @@ const actions = {
     ui.dumpNote = `«${d.text}» ya está en Mis tareas. Allí puedes ponerle duración y prioridad.`;
     save(); render();
   },
-  'edit-task': id => { ui.editTask = id; render(); },
+  'edit-task': id => { ui.taskMenu = null; ui.editTask = id; render(); },
   'cancel-task-edit': () => { ui.editTask = null; render(); },
   'del-activity': id => {
+    ui.hobbyMenu = null;
     const a = byId(data.activities, id);
     if (!a || !confirm(`¿Eliminar «${a.name}»?`)) return;
     data.activities = data.activities.filter(x => !same(x.id, id));
@@ -190,18 +194,17 @@ const actions = {
   'routine-skip': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'routine-unover': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
-  help: (id, b) => { const tip = b.nextElementSibling; if (!tip) return; tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden)); },
   'toggle-work': id => { const sp = byId(data.spaces, id); if (!sp) return; sp.work = !isWorkSpace(sp); save(); render(); },
   'log-hobby': id => {
     const a = byId(data.activities, id); if (!a) return;
     data.log.push({ id: uid(), date: today(), activityId: a.id, minutes: +a.minutes || 0 });
     save(); render();
   },
-  'task-plan': id => { ui.taskPlan = same(ui.taskPlan, id) ? null : id; render(); },
-  'hobby-plan': id => { ui.hobbyPlan = same(ui.hobbyPlan, id) ? null : id; render(); },
+  'task-plan': id => { ui.taskMenu = null; ui.taskPlan = same(ui.taskPlan, id) ? null : id; render(); },
+  'hobby-plan': id => { ui.hobbyMenu = null; ui.hobbyPlan = same(ui.hobbyPlan, id) ? null : id; render(); },
   'hobby-plan-close': () => { ui.hobbyPlan = null; render(); },
   'task-plan-close': () => { ui.taskPlan = null; render(); },
-  'task-work': id => { ui.taskWork = same(ui.taskWork, id) ? null : id; ui.taskPlan = null; render(); },
+  'task-work': id => { ui.taskMenu = null; ui.taskWork = same(ui.taskWork, id) ? null : id; ui.taskPlan = null; render(); },
   'use-est': (id, b) => { const f = b.closest('form'); if (f && f.elements.minutes) f.elements.minutes.value = b.dataset.min; b.closest('.est-hint').remove(); },
   'work-close': () => { ui.taskWork = null; render(); },
   'work-add': (id, b) => addSession(id, +b.dataset.min),

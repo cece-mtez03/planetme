@@ -97,8 +97,8 @@ const forms = {
   },
   'space-form': f => {
     const name = f.name.value.trim(); if (!name) return;
-    const sp = { id: uid(), name, color: COLORS[data.spaces.length % COLORS.length], work: !!(f.work && f.work.checked) || WORK_RE.test(name) };
-    data.spaces.push(sp); save(); render();
+    const sp = { id: uid(), name, color: COLORS[data.spaces.length % COLORS.length], work: WORK_RE.test(name) };
+    data.spaces.push(sp); ui.newSpace = false; save(); render();
   },
   'log-form': f => {
     const a = byId(data.activities, f.hobby.value), date = f.date.value;

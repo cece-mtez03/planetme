@@ -81,12 +81,11 @@ function taskRow(t, showSpace = true) {
     + (sp && showSpace ? `<span class="pill" style="background:${sp.color}">${esc(sp.name)}</span>` : '')
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
+  const canPlan = !t.done && (ui.view === 'today' || ui.view === 'tasks'), open = same(ui.taskMenu, t.id);
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
-    ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦ Agenda</button>` : ''}
-    ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-work" data-id="${esc(t.id)}" aria-label="He avanzado en ella, sin terminar" title="He avanzado, pero no la he terminado">＋ Avancé</button>` : ''}
-    ${ui.view === 'tasks' ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea">✎</button>` : ''}
-    <button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
+    <div class="task-acts">${canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : ''}<button class="icon-btn more-btn" data-act="task-menu" data-id="${esc(t.id)}" aria-label="Más acciones" aria-expanded="${open}">⋯</button></div></div>
+    ${open ? `<div class="task-menu">${canPlan ? `<button class="text-button tp-slow" data-act="task-plan" data-id="${esc(t.id)}">▦ Agenda</button><button class="text-button" data-act="task-work" data-id="${esc(t.id)}">＋ Avancé</button>` : ''}${ui.view === 'tasks' ? `<button class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>` : ''}<button class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>` : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
 const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;

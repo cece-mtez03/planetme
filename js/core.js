@@ -99,7 +99,6 @@ function routineOn(r, ds) { // ¿cuenta esta rutina ese día? (con sus cambios s
   if (o && o.skip) return null;
   return { start: o && o.start ? o.start : r.start, end: o && o.end ? o.end : r.end, moved: !!o };
 }
-const ask = text => `<button type="button" class="qmark" data-act="help" aria-expanded="false" aria-label="Más información">?</button><span class="help-tip" hidden>${text}</span>`;
 const workLimitMin = () => Math.max(1, +data.settings.workLimit || 6) * 60;
 const goalOf = a => Math.max(0, Math.min(14, Math.round(+a.goal || 0)));
 const weekStartYmd = () => ymd(mondayOf(new Date()));
@@ -226,7 +225,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null, taskMenu: null, hobbyMenu: null, newSpace: false };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -244,4 +243,4 @@ function render() {
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
 }
-const head = (t, help) => `<h1 class="view-title">${t}${help ? ask(help) : ''}</h1>`;
+const head = t => `<h1 class="view-title">${t}</h1>`;

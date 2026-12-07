@@ -153,7 +153,7 @@ function renderSky() {
   }).join('');
   const nextTxt = (v, n, noun) => `${v % n} de ${n} ${noun}`;
   const bal = [['tarea', cur.tp >= 1], ['hobby', cur.h >= 1], ['descanso', cur.r >= 1]];
-  $('#app').innerHTML = head('Mi cielo', 'Cada cosa que haces suma, también descansar.') + `
+  $('#app').innerHTML = head('Mi cielo') + `
     <section class="panel sky-hero">
       <div class="sky-top"><div><p class="eyebrow">NIVEL ${level}</p><h2>${esc(LEVELS[Math.min(level - 1, LEVELS.length - 1)])}</h2></div><div class="sky-total"><strong>${total}</strong><small>${total === 1 ? 'estrella' : 'estrellas'}</small></div></div>
       <div class="sky-stage">${skySvg(chunk, done * STARS_PER_LEVEL, seen, false)}${total ? '' : '<p class="sky-empty">✦ Tu cielo está esperando su primera estrella ✦</p>'}</div>

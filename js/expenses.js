@@ -118,10 +118,10 @@ function catPicker() {
   if (cats.length < 2) return '';
   const hid = data.settings.hideCats || [];
   return `<div class="cat-pick"><button type="button" class="text-button" data-act="cat-pick">${ui.catOpen ? '▾' : '▸'} Elegir categorías${hid.length ? ` (${hid.length} oculta${hid.length > 1 ? 's' : ''})` : ''}</button>
-    ${ui.catOpen ? `<p class="tiny">Salen como mucho ${MAX_CARDS} tarjetas, en el orden de tus categorías (lo cambias en Mis hobbies). Marca las que quieres ver.</p><div class="chips">${cats.map(c => `<label class="chip${hid.includes(c) ? '' : ' active'}"><input type="checkbox" data-cat="${esc(c)}" ${hid.includes(c) ? '' : 'checked'} hidden>${esc(c)}</label>`).join('')}</div>` : ''}</div>`;
+    ${ui.catOpen ? `<p class="tiny">Máximo ${MAX_CARDS} a la vez.</p><div class="chips">${cats.map(c => `<label class="chip${hid.includes(c) ? '' : ' active'}"><input type="checkbox" data-cat="${esc(c)}" ${hid.includes(c) ? '' : 'checked'} hidden>${esc(c)}</label>`).join('')}</div>` : ''}</div>`;
 }
 function gapHtml(g) {
-  return `<div class="sugg" data-fs="${g.fs}"><div class="sugg-head"><b>${fmtMin(g.s)}–${fmtMin(g.e)}</b><span>${dur(g.len)} libres. Una idea por categoría: toca y se añade a tu día.</span></div>
+  return `<div class="sugg" data-fs="${g.fs}"><div class="sugg-head"><b>${fmtMin(g.s)}–${fmtMin(g.e)}</b><span>${dur(g.len)} libres.</span></div>
     <div class="cat-grid">${g.cards.main.map(c => catCard(c, g)).join('')}</div>
     </div>`;
 }

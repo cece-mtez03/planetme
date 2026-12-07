@@ -44,7 +44,7 @@ app.addEventListener('change', async e => {
     if (l && t.value && t.value <= today()) { l.date = t.value; save(); }
     render();
   } else if (t.closest && t.closest('#theme-form')) {
-    data.settings.season = t.form.season.value; data.settings.phase = t.form.phase.value;
+    data.settings.mode = t.form.mode.value; data.settings.season = 'auto'; data.settings.phase = 'auto';
     save(); applyTheme(); render();
   } else if (t.id === 'import-ics' && t.files[0]) {
     try {

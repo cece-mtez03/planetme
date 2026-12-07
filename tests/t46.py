@@ -37,15 +37,15 @@ try:
     for i,m in enumerate((120,110,130)):
         T.append({"id":"h%d"%i,"name":"Corregir exámenes","done":True,"doneAt":"2026-11-%02d"%(10+i),"actual":m,"minutes":0,"priority":"Media","spaceId":T[0].get('spaceId'),"date":"2026-11-%02d"%(10+i)})
     ctx,pg,errs=page(d,w=1280,h=1400)
-    first=pg.locator('.task-item:has([data-act=task-work])').first
+    first=pg.locator('.task-item:has([data-act=task-menu])').first
     name=first.locator('.task-main span').first.inner_text()
-    first.locator('[data-act=task-work]').click(); pg.wait_for_timeout(150)
+    first.locator('[data-act=task-menu]').click(); pg.wait_for_timeout(100); pg.locator('.task-menu [data-act=task-work]').first.click(); pg.wait_for_timeout(150)
     pg.click('.work-form [data-act=work-add][data-min="30"]'); pg.wait_for_timeout(200)
     t0=[t for t in ls(pg)['tasks'] if t['name']==name][0]
     check('sesión guardada y sigue pendiente',t0.get('sessions') and t0['sessions'][0]['min']==30 and not t0['done'],t0)
     check('muestra trabajada',('Trabajada 1 vez' in pg.inner_text('#app')))
     # otra sesión por formulario
-    pg.locator('.task-item:has([data-act=task-work])').first.locator('[data-act=task-work]').click(); pg.wait_for_timeout(100)
+    pg.locator('.task-item:has([data-act=task-menu])').first.locator('[data-act=task-menu]').click(); pg.wait_for_timeout(100); pg.locator('.task-menu [data-act=task-work]').first.click(); pg.wait_for_timeout(100)
     pg.fill('.work-form input[name=min]','45'); pg.click('.work-form .inline-min button'); pg.wait_for_timeout(200)
     check('2 sesiones 75 min',sum(x['min'] for x in [t for t in ls(pg)['tasks'] if t['name']==name][0]['sessions'])==75 and 'Trabajada 2 veces' in pg.inner_text('#app'))
     # completar con sesiones: actual = suma, sin preguntar

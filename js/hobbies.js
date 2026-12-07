@@ -93,7 +93,7 @@ function renderTracker() {
     return `<div class="item"><span>✓ ${esc(a ? a.name : 'Hobby eliminado')}</span><small>${+l.minutes ? l.minutes + ' min · ' : ''}<input type="date" class="date-edit" data-logdate="${esc(l.id)}" value="${esc(l.date)}" max="${today()}" aria-label="Fecha en la que lo hiciste"></small><button class="icon-btn" data-act="del-log" data-id="${esc(l.id)}" aria-label="Borrar sesión">×</button></div>`;
   }).join('');
   const empty = !data.log.length;
-  $('#app').innerHTML = head('Tracker', 'Lo que haces, cuánto y cuándo. Para disfrutarlo, no para exigirte.') + `
+  $('#app').innerHTML = head('Tracker') + `
     <section class="stats stats4">
       <article class="stat"><span class="eyebrow">SESIONES ESTA SEMANA</span><strong>${wl.length}</strong><small>${dur(mins) === '0 min' ? ['Aún nada, y está bien', 'Todavía en blanco', 'Cuando te apetezca'][new Date().getDay() % 3] : dur(mins) + ' en total'}</small></article>
       <article class="stat"><span class="eyebrow">RACHA ACTUAL</span><strong>${st}</strong><small>${st === 1 ? 'día' : 'días'} seguidos</small></article>
@@ -139,7 +139,7 @@ function hobbyBlock(cat, edit) {
     return `<article class="stack-card"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p><span class="tiny">${esc(a.tags || '')}</span>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
-      <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="text-button tp-btn" data-act="hobby-plan" data-id="${esc(a.id)}" aria-label="Ponerlo en mi agenda" title="Ponerlo en mi agenda">▦ Agenda</button><button class="icon-btn" data-act="edit-activity" data-id="${esc(a.id)}" aria-label="Editar hobby">✎</button><button class="icon-btn" data-act="del-activity" data-id="${esc(a.id)}" aria-label="Eliminar hobby">×</button></div>${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
+      <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="icon-btn more-btn" data-act="hobby-menu" data-id="${esc(a.id)}" aria-label="Más acciones" aria-expanded="${same(ui.hobbyMenu, a.id)}">⋯</button></div>${same(ui.hobbyMenu, a.id) ? `<div class="task-menu"><button class="text-button" data-act="hobby-plan" data-id="${esc(a.id)}">▦ Agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">✎ Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">× Eliminar</button></div>` : ''}${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
@@ -150,10 +150,10 @@ function renderBrain() {
   const edit = byId(data.activities, ui.editActivity);
   const stacks = orderedCats();
   const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
-  const sortNote = (data.settings.catCustom ? 'Las has ordenado a tu gusto. <button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : 'Van por orden alfabético. Arrastra ⋮⋮ para ordenarlas a tu gusto.') + ' Descanso va siempre la última. Toca el círculo de color para cambiar el de cada categoría.';
-  $('#app').innerHTML = head('Mis hobbies', 'Tus hobbies por categorías, para elegir qué hacer más fácil.') + `
+  const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
+  $('#app').innerHTML = head('Mis hobbies') + `
     <div class="section-head"><div><p class="eyebrow">TUS ACTIVIDADES</p><h2>Por categorías</h2></div></div>
-    <p class="muted tiny sort-note">${sortNote}</p>
+    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
     <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>
     <section class="panel" id="activity-form-panel">
       <h2>Añade un hobby</h2>

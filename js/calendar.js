@@ -35,7 +35,7 @@ function typeCard(t) {
   const map = typeMap(t.k), open = ui.rtOpen === t.k, tot = WEEK_ORDER.filter(d => map[d].length).length;
   const sel = (cur, f, d, i) => `<select class="rt-sel" data-tr="${f}" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="${f === 'start' ? 'Desde' : 'Hasta'}">${(TR_TIMES.includes(cur) ? TR_TIMES : [...TR_TIMES, cur].sort()).map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
   const body = open ? `<div class="rt-body">
-      <div class="rt-meta"><input class="field" data-tr="name" data-k="${esc(t.k)}" value="${esc(t.name)}" aria-label="Nombre"><input class="color-in" type="color" data-tr="color" data-k="${esc(t.k)}" value="${esc(t.color)}" aria-label="Color"><label class="check"><input type="checkbox" data-tr="work" data-k="${esc(t.k)}"${t.work ? ' checked' : ''}> Es trabajo ${ask('Si lo marcas, estas horas suman a tu jornada de trabajo y los días libres las quitan.')}</label></div>
+      <div class="rt-meta"><input class="field" data-tr="name" data-k="${esc(t.k)}" value="${esc(t.name)}" aria-label="Nombre"><input class="color-in" type="color" data-tr="color" data-k="${esc(t.k)}" value="${esc(t.color)}" aria-label="Color"><label class="check"><input type="checkbox" data-tr="work" data-k="${esc(t.k)}"${t.work ? ' checked' : ''}> Es trabajo</label></div>
       ${WEEK_ORDER.map(d => `<div class="rt-day"><b>${DAY_SHORT[d]}</b><div class="rt-ranges">${map[d].map((x, i) => `<span class="rt-range">${sel(x.start, 'start', d, i)}<span>–</span>${sel(x.end, 'end', d, i)}<button type="button" class="icon-btn" data-act="tr-del" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="Quitar este tramo">×</button></span>`).join('') || '<span class="muted tiny">Libre</span>'}<button type="button" class="text-button tp-btn" data-act="tr-add" data-k="${esc(t.k)}" data-dow="${d}">＋ ${map[d].length ? 'otro tramo' : 'poner horas'}</button>${map[d].length ? `<button type="button" class="text-button tp-btn" data-act="tr-copy" data-k="${esc(t.k)}" data-dow="${d}" title="Copiar este horario de lunes a viernes">⧉ L–V</button>` : ''}</div></div>`).join('')}
       <div class="card-actions"><button type="button" class="text-button danger" data-act="del-brush" data-id="${esc(t.id)}">Quitar «${esc(t.name)}» de toda la semana</button></div></div>` : '';
   return `<div class="rtype${open ? ' open' : ''}" style="--rc:${t.color}"><button type="button" class="rt-head" data-act="rt-toggle" data-k="${esc(t.k)}" aria-expanded="${open}"><i class="rdot"></i><b>${esc(t.name)}</b><small class="muted">${tot ? tot + (tot === 1 ? ' día' : ' días') : ''}</small><span class="grow"></span><span>${open ? '▴' : '▾'}</span></button>${body}</div>`;
@@ -67,7 +67,7 @@ const userTpls = () => Array.isArray(data.settings.weekTemplates) ? data.setting
 const allTpls = () => [...TPL_BUILTIN.map(t => ({ ...t, builtin: true })), ...userTpls()];
 function tplPanel() {
   const row = t => `<div class="tpl-row"><div><b>${esc(t.name)}</b><small class="muted">${esc(t.desc || ((t.routines || []).length + ' bloques de tu semana'))}</small></div><span class="grow"></span><button type="button" class="text-button" data-act="tpl-apply" data-id="${esc(t.id)}">Usar</button>${t.builtin ? '' : `<button type="button" class="icon-btn" data-act="tpl-del" data-id="${esc(t.id)}" aria-label="Borrar la plantilla ${esc(t.name)}">×</button>`}</div>`;
-  return `<h3 class="sub-title">Plantillas de semana ${ask('Guarda tu semana tal como está para recuperarla cuando quieras (vacaciones, semana de exámenes…). Al usar una plantilla se sustituye tu horario actual; puedes deshacerlo.')}</h3>
+  return `<h3 class="sub-title">Plantillas de semana</h3>
     <div class="tpl-list">${allTpls().map(row).join('')}</div>
     <form id="tpl-form" class="form-row"><input class="field" name="name" placeholder="Nombre: Semana de exámenes…" required aria-label="Nombre de la plantilla"${data.routines.length ? '' : ' disabled'}><button class="primary small"${data.routines.length ? '' : ' disabled'}>Guardar mi semana actual</button></form>`;
 }
@@ -79,21 +79,21 @@ function hoursPanel() {
   const importedCount = data.events.filter(e => e.src === 'ics').length;
   const fmtR = r => r.from === r.to ? fmtDate(r.from) : `${fmtDate(r.from)} – ${fmtDate(r.to)}`;
   return `<section class="panel hours-panel" id="hours-panel">
-    <div class="section-head"><div><p class="eyebrow">AJUSTES DEL CALENDARIO</p><h2>Mi horario ${ask('Pon tu trabajo, tus comidas, el gimnasio… con sus horas de cada día. Se repite cada semana y no cuenta como tiempo libre.')}</h2></div><button class="text-button" data-act="hours-close">Cerrar ✕</button></div>
-    <h3 class="sub-title">Tu semana ${ask('Abre un tipo (Trabajo, Comida…) y elige las horas de cada día con los desplegables. Con × quitas un tramo y con ＋ añades otro. Lo que pongas se repite cada semana y no cuenta como tiempo libre.')}</h3>
+    <div class="section-head"><div><p class="eyebrow">AJUSTES DEL CALENDARIO</p><h2>Mi horario</h2></div><button class="text-button" data-act="hours-close">Cerrar ✕</button></div>
+    <h3 class="sub-title">Tu semana</h3>
     <div class="rtypes">${typeList().map(typeCard).join('') || '<small class="muted">Aún no tienes nada en tu semana. Crea el primero aquí abajo.</small>'}</div>
     <form id="brush-form" class="form-row brush-form"><input class="field" name="name" placeholder="Nuevo: Trabajo, Comida, Gimnasio…" required aria-label="Nombre">
       <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[typeList().length % ROUTINE_COLORS.length]}" aria-label="Color">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
       <label class="check"><input type="checkbox" name="work"> Es trabajo</label><button class="primary small">Crear</button></form>
     ${tplPanel()}
-    <h3 class="sub-title">Días libres ${ask('Festivos o vacaciones: esos días no cuenta tu trabajo. También puedes marcar un día con «Libre» en su cabecera.')}</h3>
+    <h3 class="sub-title">Días libres</h3>
     <form data-form="dayoff-form" class="form-row"><input class="field" name="from" type="date" required aria-label="Desde"><input class="field" name="to" type="date" aria-label="Hasta (opcional)"><button class="primary small">Marcar libres</button></form>
     <div class="chips">${dayOffRanges().map(r => `<span class="chip on">${esc(fmtR(r))}<button type="button" class="icon-btn" data-act="dayoff-del" data-from="${r.from}" data-to="${r.to}" aria-label="Quitar">×</button></span>`).join('') || '<small class="muted">Ningún día libre próximo.</small>'}</div>
     <h3 class="sub-title">Tu jornada</h3>
     <form id="settings-form" class="form-grid">
       <label class="fld"><span>Empiezo a las</span><input class="field" name="dayStart" type="time" value="${esc(data.settings.dayStart)}" required></label>
       <label class="fld"><span>Termino a las</span><input class="field" name="dayEnd" type="time" value="${esc(data.settings.dayEnd)}" required></label>
-      <label class="fld span2"><span>Límite de trabajo al día (horas) ${ask('Los días que pasas de este límite no verás más tareas de trabajo como sugerencia, salvo las prioritarias.')}</span><input class="field" name="workLimit" type="number" min="1" max="16" step="0.5" value="${esc(data.settings.workLimit || 6)}"></label>
+      <label class="fld span2"><span>Límite de trabajo al día (horas)</span><input class="field" name="workLimit" type="number" min="1" max="16" step="0.5" value="${esc(data.settings.workLimit || 6)}"></label>
       <div class="form-actions span2"><button class="primary small">Guardar jornada</button></div>
     </form>
     <details class="sugg-more" id="routine-form-wrap"${er ? ' open' : ''}><summary>Poner horas exactas</summary>
@@ -104,10 +104,10 @@ function hoursPanel() {
       <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(rv.end)}" required></label>
       <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${rv.days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
       <div class="fld span2"><span>Color</span><div class="swatches"><input class="color-in" type="color" name="color" value="${esc(routineColor(rv))}" aria-label="Color de la rutina">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
-      <label class="check span2"><input type="checkbox" name="work"${isWorkRoutine(rv) ? ' checked' : ''}> Cuenta como trabajo ${ask('Si lo marcas, estas horas suman a tu jornada de trabajo.')}</label>
+      <label class="check span2"><input type="checkbox" name="work"${isWorkRoutine(rv) ? ' checked' : ''}> Cuenta como trabajo</label>
       <div class="form-actions span2"><button class="primary">${er ? 'Guardar cambios' : 'Añadir rutina'}</button>${er ? '<button type="button" class="text-button" data-act="cancel-routine-edit">Cancelar</button>' : ''}</div>
     </form>
-    ${rd ? `<div class="over-box"><h3 class="sub-title">Solo el ${esc(parseYmd(rd).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }))} ${ask('Cambia esta rutina solo ese día. El resto de la semana sigue igual.')}</h3>
+    ${rd ? `<div class="over-box"><h3 class="sub-title">Solo el ${esc(parseYmd(rd).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }))}</h3>
       <form data-form="routine-over-form" data-id="${esc(er.id)}" data-ds="${rd}" class="form-row">
         <input class="field" name="start" type="time" value="${esc(on.start)}" required aria-label="Desde"><input class="field" name="end" type="time" value="${esc(on.end)}" required aria-label="Hasta"><button class="primary small">Mover solo este día</button></form>
       <div class="card-actions"><button class="text-button" data-act="routine-skip" data-id="${esc(er.id)}" data-ds="${rd}">No la hago este día</button>${on.moved ? `<button class="text-button" data-act="routine-unover" data-id="${esc(er.id)}" data-ds="${rd}">Volver al horario normal</button>` : ''}</div></div>` : ''}
@@ -191,7 +191,7 @@ function renderCalendar() {
     </section>`;
   const plansHtml = `
     <section class="panel">
-      <h2>Añadir un plan ${ask('Un plan es cualquier cosa que quieras colocar en tu día. Aparece en tu semana y en Mi día.')}</h2>
+      <h2>Añadir un plan</h2>
       <form id="event-form" class="form-row">
         <input class="field" name="name" placeholder="Nombre del plan" required>
         <input class="field" name="date" type="date" value="${ts}" required>
@@ -205,7 +205,7 @@ function renderCalendar() {
     </section>`;
   const tab = ui.calTab === 'planes' ? 'planes' : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Calendario">${[['semana', 'Calendario'], ['planes', 'Mis planes']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
-  $('#app').innerHTML = head('Mi calendario', tab === 'planes' ? 'Tus planes de los próximos días: añádelos, edítalos o bórralos.' : 'Toca un hueco para añadir algo, o un bloque para editarlo.') + seg + (tab === 'planes' ? calPanel() + plansHtml : (ui.hours ? hoursPanel() : '') + calPanel() + weekHtml);
+  $('#app').innerHTML = head('Mi calendario') + seg + (tab === 'planes' ? calPanel() + plansHtml : (ui.hours ? hoursPanel() : '') + calPanel() + weekHtml);
 }
 
 /* ---------- Importar .ics ---------- */
