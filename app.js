@@ -187,9 +187,9 @@ const BRAND = {
   claro: {
     '--forest': '#343044', '--forest2': '#4a4562', '--head': '#343044', '--head2': '#5b5578',
     '--cream': '#f7f3ef', '--paper': '#fffcf9', '--field': '#ffffff',
-    '--ink': '#343044', '--muted': '#6a6480', '--faint': '#857f9a',
+    '--ink': '#343044', '--muted': '#5d5775', '--faint': '#625c79',
     '--line': '#e8e0e0', '--line2': '#cfc8dc', '--sage': '#ece8f3', '--soft': '#f2eef5', '--soft2': '#e9e4f0',
-    '--accent': '#9289b5', '--free': '#6f6694', '--ontop': '#f7f3ef', '--topline': '#9289b5', '--topsoft': '#cbc5df',
+    '--accent': '#9289b5', '--accent-ink': '#5f5688', '--free': '#5f5688', '--ontop': '#f7f3ef', '--topline': '#9289b5', '--topsoft': '#cbc5df',
     '--glow': 'rgba(232, 201, 187, .45)', '--glow2': 'rgba(146, 137, 181, .22)', '--shadow': 'rgba(52, 48, 68, .30)',
     '--routine-bg': '#e8e4f1', '--routine-fg': '#3d3858', '--event-bg': '#f6e6dd', '--event-fg': '#5e3f31',
     '--allday-bg': '#e1dcef', '--allday-fg': '#41366a', '--alta-bg': '#f4dcd6', '--alta-fg': '#7a3a30',
@@ -200,9 +200,9 @@ const BRAND = {
   noche: {
     '--forest': '#4a4565', '--forest2': '#5a5478', '--head': '#e9e4f2', '--head2': '#cfc8e0',
     '--cream': '#2b2839', '--paper': '#343044', '--field': '#3e3a52',
-    '--ink': '#f7f3ef', '--muted': '#c0bad2', '--faint': '#9d97b5',
+    '--ink': '#f7f3ef', '--muted': '#c8c2da', '--faint': '#aea8c6',
     '--line': '#47425c', '--line2': '#585270', '--sage': '#3f3b54', '--soft': '#393550', '--soft2': '#443f5b',
-    '--accent': '#b5acd8', '--free': '#b9b1db', '--ontop': '#f7f3ef', '--topline': '#7f78a0', '--topsoft': '#c5bfdc',
+    '--accent': '#b5acd8', '--accent-ink': '#c5bde6', '--free': '#c5bde6', '--ontop': '#f7f3ef', '--topline': '#7f78a0', '--topsoft': '#c5bfdc',
     '--glow': 'rgba(146, 137, 181, .22)', '--glow2': 'rgba(232, 201, 187, .10)', '--shadow': 'rgba(0, 0, 0, .5)',
     '--routine-bg': '#403b58', '--routine-fg': '#dcd7ec', '--event-bg': '#4d3f46', '--event-fg': '#f0d9cc',
     '--allday-bg': '#443f66', '--allday-fg': '#e1dcf5', '--alta-bg': '#523b42', '--alta-fg': '#f3cfc8',
@@ -660,7 +660,7 @@ function gapHtml(g) {
 }
 /* ---------- Inicio guiado (solo la primera vez) ---------- */
 const needsOnboarding = () => !data.settings.onboarded && (!(data.meta && data.meta.updatedAt) || !!ui.onb);
-function finishOnboarding() { data.settings.onboarded = true; ui.onb = null; save(); page('today'); }
+function finishOnboarding() { data.settings.onboarded = true; data.settings.firstSeen = data.settings.firstSeen || today(); ui.onb = null; save(); page('today'); }
 const ONB_LAST = 5;
 const ONB_PROFILES = [['trabajo', 'Trabajo', 'Tengo un horario de trabajo'], ['estudio', 'Estudio', 'Voy a clase o estudio'], ['ambos', 'Trabajo y estudio', 'Hago las dos cosas'], ['otra', 'Otra cosa', 'Sin horario fijo']];
 const HOBBY_CATALOG = [
@@ -725,6 +725,17 @@ function renderWelcome() {
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
 const windDown = () => { const w = data.settings.windDown || {}; return { on: w.on !== false, time: w.time || '20:00' }; };
+function backupCard() { // aviso suave: sin cuenta, los datos solo viven en este dispositivo
+  const S = window.LifeSync && window.LifeSync.state, st = data.settings;
+  if (!st.onboarded || (S && S.user) || (st.backupSnooze && st.backupSnooze > today())) return '';
+  if (data.tasks.length + data.lists.length + data.dump.length < 3) return '';
+  const days = ds => Math.floor((parseYmd(today()) - parseYmd(ds)) / 864e5);
+  const since = st.lastExport || st.firstSeen || today(), n = days(since);
+  if (n < (st.lastExport ? 21 : 7)) return '';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+  return `<section class="panel backup-card"><p class="muted"><b>Tus datos solo están en este dispositivo.</b> ${st.lastExport ? `Tu última copia es de hace ${n} días.` : 'Todavía no has hecho ninguna copia.'}${ios ? ' Añade Planet Me a tu pantalla de inicio: así Safari no la borra si pasan semanas sin abrirla.' : ''}</p>
+    <div class="form-actions"><button class="primary small" data-act="export">Guardar una copia</button><button class="text-button" data-act="backup-settings">Entrar con Google</button><button class="text-button" data-act="backup-later">Más tarde</button></div></section>`;
+}
 function windDownCard(nowMin, ts) {
   const w = windDown();
   if (!w.on || nowMin < toMin(w.time) || data.settings.windDownSeen === ts) return '';
@@ -761,7 +772,7 @@ function renderHome() {
   $('#app').innerHTML = `
     <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
       <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><span class="star-chip" role="img" aria-label="${total} estrellas">✦ <b>${total}</b></span></div></section>
-    ${windDownCard(nowMin, ts)}
+    ${windDownCard(nowMin, ts)}${backupCard()}
     ${nowStrip(info, nowMin)}
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">AGENDA</p><h2>Tu día</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver semana →</button></div>
@@ -1856,7 +1867,10 @@ const actions = {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'planet-me-backup.json'; a.click();
     URL.revokeObjectURL(a.href);
-  }
+    data.settings.lastExport = today(); save(); if (ui.view === 'today') render();
+  },
+  'backup-later': () => { const d = new Date(); d.setDate(d.getDate() + 7); data.settings.backupSnooze = ymd(d); save(); render(); },
+  'backup-settings': () => { page('settings'); const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 };
 
 /* ---------- Formularios ---------- */
@@ -2245,6 +2259,7 @@ $('#top-account').addEventListener('click', () => {
   openSettings();
   const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSeen = today(); save(); } // solo usuarios ya existentes: no marcar como «usada» la app de quien llega por primera vez
 applyTheme();
 render();
 document.documentElement.classList.remove('boot');

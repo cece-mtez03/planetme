@@ -1,4 +1,4 @@
-const CACHE='planetme-cache-v14';
+const CACHE='planetme-cache-v15';
 const FILES=['./','./index.html','./styles.css','./fonts/dynapuff.woff','./fonts/nunito.woff','./fonts/patrickhand.woff','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./privacidad.html'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(FILES.map(f=>c.add(f)))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
