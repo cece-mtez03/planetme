@@ -226,7 +226,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;
@@ -326,7 +326,7 @@ function hobbyPlanForm(a) {
     <small class="muted">«${esc(a.name)}»: aparecerá en tu agenda y en tu calendario a esa hora.</small></form>`;
 }
 function taskPlanForm(t) {
-  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = minOf(t) || 45;
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = minOf(t) || (taskHistory(t.name, t.id) || {}).med || 45;
   const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowMin) >= Math.min(len, MIN_GAP));
   const st = gap ? Math.ceil(Math.max(gap.s, nowMin) / 5) * 5 : 17 * 60, en = Math.min(gap ? gap.e : 1439, st + len);
   return `<div class="item tp-form"><form data-form="task-plan-form" data-id="${esc(t.id)}" class="plan-form">
@@ -336,19 +336,51 @@ function taskPlanForm(t) {
     <div class="form-actions"><button class="primary small">Ponerla en mi agenda</button><button type="button" class="text-button" data-act="task-plan-close">Cancelar</button></div>
     <small class="muted">«${esc(t.name)}»: aparecerá en tu agenda y en tu calendario a esa hora.</small></form></div>`;
 }
+/* ---------- Tiempo real de las tareas: sesiones («avancé hoy») y cuánto sueles tardar ---------- */
+const sessMin = t => (t.sessions || []).reduce((a, x) => a + (+x.min || 0), 0);
+const normWords = name => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^\d+$/.test(w)).map(w => w.replace(/(es|s)$/, ''));
+function similarName(a, b) {
+  const A = new Set(normWords(a)), B = new Set(normWords(b));
+  if (!A.size || !B.size) return false;
+  let c = 0; A.forEach(w => { if (B.has(w)) c++; });
+  return c / Math.min(A.size, B.size) >= .67 && c / Math.max(A.size, B.size) >= .5;
+}
+function taskHistory(name, selfId) { // lo que sueles tardar en tareas parecidas ya terminadas
+  const v = data.tasks.filter(t => t.done && +t.actual > 0 && !same(t.id, selfId) && similarName(t.name, name)).map(t => +t.actual).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const mid = v.length % 2 ? v[(v.length - 1) / 2] : Math.round((v[v.length / 2 - 1] + v[v.length / 2]) / 2);
+  return { n: v.length, med: Math.round(mid / 5) * 5 || mid, min: v[0], max: v[v.length - 1] };
+}
+const histText = h => `Sueles tardar ${h.n > 1 ? 'unas ' : ''}${dur(h.med)}${h.n > 1 ? ` (${h.n} veces${h.min !== h.max ? `, entre ${dur(h.min)} y ${dur(h.max)}` : ''})` : ' (la última vez)'}`;
+const WORK_CHIPS = [15, 30, 60, 120];
+function taskWorkForm(t) {
+  return `<div class="item tp-form work-form"><p class="muted tiny">¿Cuánto has avanzado en «${esc(t.name)}»? Seguirá pendiente.</p>
+    <div class="chips">${WORK_CHIPS.map(m => `<button type="button" class="chip" data-act="work-add" data-id="${esc(t.id)}" data-min="${m}">${dur(m)}</button>`).join('')}
+    <form data-form="work-form" data-id="${esc(t.id)}" class="inline-min"><input class="field" name="min" type="number" min="1" max="1440" inputmode="numeric" placeholder="otro, en min" aria-label="Minutos"><button class="text-button">Añadir</button></form>
+    <button type="button" class="text-button" data-act="work-close">Cerrar</button></div></div>`;
+}
+function askTimeForm(t) {
+  return `<div class="item tp-form work-form"><p class="muted tiny">¿Cuánto has tardado en «${esc(t.name)}»? Así te diré cuánto sueles tardar.</p>
+    <div class="chips">${WORK_CHIPS.concat([180]).map(m => `<button type="button" class="chip" data-act="actual-set" data-id="${esc(t.id)}" data-min="${m}">${dur(m)}</button>`).join('')}
+    <form data-form="actual-form" data-id="${esc(t.id)}" class="inline-min"><input class="field" name="min" type="number" min="1" max="1440" inputmode="numeric" placeholder="otro, en min" aria-label="Minutos"><button class="text-button">Guardar</button></form>
+    <button type="button" class="text-button" data-act="actual-skip">Omitir</button></div></div>`;
+}
 function taskRow(t, showSpace = true) {
   if (ui.view === 'tasks' && same(ui.editTask, t.id)) return taskEditForm(t);
   const sp = byId(data.spaces, t.spaceId);
   const meta = `<span class="chip-p p-${prioOf(t).toLowerCase()}">${prioOf(t)}</span>`
-    + (minOf(t) ? `<span class="meta-t">⏱ ${dur(minOf(t))}</span>` : '')
+    + (minOf(t) ? `<span class="meta-t">⏱ ${dur(minOf(t))}</span>` : (!t.done && taskHistory(t.name, t.id) ? `<span class="meta-t est" title="${esc(histText(taskHistory(t.name, t.id)))}">≈ ${dur(taskHistory(t.name, t.id).med)}</span>` : ''))
+    + ((t.sessions || []).length && !t.done ? `<span class="meta-t work">✎ ${t.sessions.length === 1 ? 'Trabajada 1 vez' : 'Trabajada ' + t.sessions.length + ' veces'} · ${dur(sessMin(t))}</span>` : '')
+    + (t.done && +t.actual > 0 ? `<span class="meta-t work">Tardaste ${dur(t.actual)}</span>` : '')
     + (sp && showSpace ? `<span class="pill" style="background:${sp.color}">${esc(sp.name)}</span>` : '')
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
     ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦ Agenda</button>` : ''}
+    ${!t.done && (ui.view === 'today' || ui.view === 'tasks') ? `<button class="text-button tp-btn" data-act="task-work" data-id="${esc(t.id)}" aria-label="He avanzado en ella, sin terminar" title="He avanzado, pero no la he terminado">＋ Avancé</button>` : ''}
     ${ui.view === 'tasks' ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea">✎</button>` : ''}
-    <button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}`;
+    <button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea">×</button></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
 const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -363,7 +395,7 @@ function spawnRepeat(t) { // al completar una tarea que se repite, aparece la si
   if (!t.repeat || t.nextId) return;
   let nd = nextRepeatDate(t.date || today(), t.repeat), guard = 0;
   while (nd <= today() && guard++ < 400) nd = nextRepeatDate(nd, t.repeat);
-  const n = { ...t, id: uid(), date: nd, done: false, doneAt: '' }; delete n.nextId;
+  const n = { ...t, id: uid(), date: nd, done: false, doneAt: '' }; delete n.nextId; delete n.sessions; delete n.actual;
   t.nextId = n.id; data.tasks.push(n);
 }
 function unspawnRepeat(t) {
@@ -1577,6 +1609,15 @@ function renderSettings() {
 }
 
 /* ---------- Acciones (clics) ---------- */
+function addSession(id, min) {
+  const t = byId(data.tasks, id); if (!t || !(min > 0)) return;
+  (t.sessions = t.sessions || []).push({ date: today(), min: Math.round(min) }); ui.taskWork = null; save(); render(); toast(`Apuntado: ${dur(Math.round(min))} en «${t.name}». Sigue pendiente.`);
+}
+function setActual(id, min) {
+  const t = byId(data.tasks, id); if (!t || !(min > 0)) return;
+  t.actual = Math.round(min); ui.askTime = null; save(); render();
+  const h = taskHistory(t.name, t.id); toast(h ? `Apuntado. ${histText(h)}.` : 'Apuntado. La próxima vez te diré cuánto sueles tardar.');
+}
 const actions = {
   go: id => page(id),
   'settings-back': () => page(ui.prev && ui.prev !== 'settings' ? ui.prev : 'today'),
@@ -1758,6 +1799,12 @@ const actions = {
   'hobby-plan': id => { ui.hobbyPlan = same(ui.hobbyPlan, id) ? null : id; render(); },
   'hobby-plan-close': () => { ui.hobbyPlan = null; render(); },
   'task-plan-close': () => { ui.taskPlan = null; render(); },
+  'task-work': id => { ui.taskWork = same(ui.taskWork, id) ? null : id; ui.taskPlan = null; render(); },
+  'use-est': (id, b) => { const f = b.closest('form'); if (f && f.elements.minutes) f.elements.minutes.value = b.dataset.min; b.closest('.est-hint').remove(); },
+  'work-close': () => { ui.taskWork = null; render(); },
+  'work-add': (id, b) => addSession(id, +b.dataset.min),
+  'actual-set': (id, b) => setActual(id, +b.dataset.min),
+  'actual-skip': () => { ui.askTime = null; render(); },
   'cat-pick': () => { ui.catOpen = !ui.catOpen; render(); },
   'sugg-go': id => {
     const el = $(`.sugg[data-fs="${id}"]`) || $('.now-panel'); if (!el) return;
@@ -1811,6 +1858,8 @@ const actions = {
 
 /* ---------- Formularios ---------- */
 const forms = {
+  'work-form': f => addSession(f.dataset.id, +new FormData(f).get('min')),
+  'actual-form': f => setActual(f.dataset.id, +new FormData(f).get('min')),
   'onb-form': f => {
     const o = ui.onb; if (!o) return;
     const addRoutine = (name, days, start, end, work) => {
@@ -2035,7 +2084,7 @@ app.addEventListener('change', async e => {
   if (t.dataset.tr) { trChange(t); return; }
   if (t.dataset.task !== undefined) {
     const task = byId(data.tasks, t.dataset.task);
-    if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; if (t.checked) spawnRepeat(task); else unspawnRepeat(task); save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
+    if (task) { const r = t.getBoundingClientRect(), n0 = skyList().length; task.done = t.checked; task.doneAt = t.checked ? today() : ''; if (t.checked) { const sm = sessMin(task); if (sm > 0) { task.actual = sm; ui.askTime = null; } else if (!(+task.actual > 0)) ui.askTime = task.id; spawnRepeat(task); } else { unspawnRepeat(task); if ((task.sessions || []).length) task.actual = 0; else delete task.actual; if (same(ui.askTime, task.id)) ui.askTime = null; } save(); render(); if (t.checked) cheer('task', r, skyList().length > n0); }
   } else if (t.dataset.plan !== undefined) {
     const pl = byId(data.plan, t.dataset.plan);
     if (pl) {
@@ -2079,8 +2128,18 @@ app.addEventListener('change', async e => {
   }
 });
 
-app.addEventListener('input', e => { // al escribir un hobby, sugiere minutos, energía, categoría y veces por semana
+app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar…»
   const t = e.target, f = t.form;
+  if (f && t.name === 'name' && f.elements.minutes && f.id !== 'activity-form' && !f.querySelector('[name=kind]')) {
+    const own = f.dataset.id || ui.editTask, h = t.value.trim().length > 2 ? taskHistory(t.value, own) : null;
+    let el = f.querySelector('.est-hint');
+    if (!h) { if (el) el.remove(); }
+    else {
+      if (!el) { el = document.createElement('p'); el.className = 'est-hint span-all'; f.appendChild(el); }
+      const opt = [...f.elements.minutes.options].map(o => +o.value).filter(Boolean).reduce((a, b) => Math.abs(b - h.med) < Math.abs(a - h.med) ? b : a, 15);
+      el.innerHTML = `${esc(histText(h))}. <button type="button" class="text-button" data-act="use-est" data-min="${opt}">Usar ${dur(opt)}</button>`;
+    }
+  }
   if (!f || f.id !== 'activity-form') return;
   if (t.name === 'name' && !ui.editActivity) applyHobbyHint(f);
   else if (['minutes', 'energy', 'stack', 'tags', 'goal'].includes(t.name)) f.dataset['t' + t.name] = '1';

@@ -628,3 +628,8 @@ body{background:transparent;background-image:none}
 .topbar{background-image:radial-gradient(1.3px 1.3px at 30px 22px,rgba(247,243,239,.8),transparent),radial-gradient(1px 1px at 190px 48px,rgba(232,201,187,.9),transparent),radial-gradient(1.2px 1.2px at 340px 16px,rgba(247,243,239,.6),transparent),radial-gradient(1px 1px at 120px 12px,rgba(247,243,239,.5),transparent),linear-gradient(115deg,#2a2640 0%,#343044 45%,#4a4272 100%);background-size:420px 72px,420px 72px,420px 72px,420px 72px,100% 100%}
 html[data-phase="noche"] .topbar{background-color:#1b1829;background-image:radial-gradient(1.3px 1.3px at 30px 22px,rgba(247,243,239,.9),transparent),radial-gradient(1px 1px at 190px 48px,rgba(232,201,187,.9),transparent),radial-gradient(1.2px 1.2px at 340px 16px,rgba(247,243,239,.7),transparent),radial-gradient(1px 1px at 120px 12px,rgba(247,243,239,.5),transparent),linear-gradient(115deg,#171525 0%,#1f1b33 50%,#2f2850 100%)}
 .welcome.compact{background-image:radial-gradient(90% 120% at 100% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 65%),radial-gradient(60% 90% at 0% 100%,color-mix(in srgb,var(--butter) 28%,transparent),transparent 70%)}
+/* v46 tiempo real de tareas */
+.work-form{display:block;padding:10px 12px}.work-form .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.inline-min{display:inline-flex;gap:6px;align-items:center}.inline-min .field{width:120px;min-height:36px;padding:6px 10px}
+.meta-t.est{color:var(--free);font-style:italic}.meta-t.work{color:var(--free);font-weight:700}
+.est-hint{margin:2px 0 0;font:400 17px/1.2 var(--hand);color:var(--free)}
