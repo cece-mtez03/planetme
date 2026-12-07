@@ -36,7 +36,7 @@ export default {
 Estos valores no son secretos. Lo que protege tus datos son las reglas del paso 3.
 
 ## 5. Subir y probar
-1. Sube a GitHub todos los archivos nuevos y cambiados: `app.js`, `sync.js`, `firebase-config.js`, `sw.js`, `styles.css`, `index.html`, `firestore.rules`.
+1. Sube a GitHub todos los archivos nuevos y cambiados: `js/`, `sync.js`, `firebase-config.js`, `sw.js`, `css/styles.css`, `index.html`, `firestore.rules`.
 2. Recarga la web (una o dos veces, por la caché).
 3. **Mi espacio → Tu cuenta y sincronización → Entrar con Google.**
 4. Repite en tu otro dispositivo con la misma cuenta.
