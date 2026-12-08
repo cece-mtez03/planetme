@@ -1,6 +1,26 @@
 'use strict';
 /* ---------- Tareas con espacios ---------- */
 const generalName = () => (data.settings.generalName || '').trim() || 'General';
+function renameSpace(sp, n) { // el nombre también vive en los planes y gastos que la usan
+  const old = sp.name; data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(old)) p.cat = n; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(old)) x.cat = n; }); sp.name = n;
+}
+function deleteSpace(sp) {
+  data.tasks.forEach(t => { if (same(t.spaceId, sp.id)) t.spaceId = ''; });
+  data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(sp.name)) delete p.cat; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(sp.name)) x.cat = 'Otros'; });
+  data.spaces = data.spaces.filter(x => !same(x.id, sp.id));
+}
+function mergeSpaces(fromId, toId) {
+  const a = byId(data.spaces, fromId), b = byId(data.spaces, toId); if (!a || !b || a === b) return;
+  data.tasks.forEach(t => { if (same(t.spaceId, a.id)) t.spaceId = b.id; });
+  data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(a.name)) p.cat = b.name; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(a.name)) x.cat = b.name; });
+  if (isWorkSpace(a)) b.work = true;
+  data.spaces = data.spaces.filter(x => x !== a);
+}
+function mergeHobbyCat(from, to) {
+  const st = data.settings, sw = l => [...new Set((l || []).map(x => x === from ? to : x))];
+  data.activities.forEach(a => { if (a.stack === from) a.stack = to; });
+  st.catOrder = sw(st.catOrder); st.hideCats = sw(st.hideCats); if (st.catColors) delete st.catColors[from];
+}
 function spaceEdit(sp) {
   const id = sp ? sp.id : 'general';
   if (!sp) return `<form class="space-edit" data-form="space-edit-form" data-id="general"><input class="field" name="name" value="${esc(generalName())}" required maxlength="40" aria-label="Nombre"><div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="space-edit" data-id="general">Cancelar</button></div></form>`;

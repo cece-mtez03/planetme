@@ -25,6 +25,8 @@ const initial = {
 };
 
 /* ---------- Datos ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
   ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'expenses'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
@@ -39,7 +41,13 @@ function normalize(raw) {
   });
   d.sky = Object.assign({ best: {}, seen: 0 }, d.sky && typeof d.sky === 'object' ? d.sky : {});
   if (!d.sky.best || typeof d.sky.best !== 'object') d.sky.best = {};
-  d.settings = Object.assign({ dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6, mode: 'auto', hideCats: [], catCustom: false, catOrder: [], catColors: {}, spaceCustom: false, spaceOrder: [], expenseCats: ['Comida', 'Ocio', 'Transporte', 'Salud', 'Compras', 'Casa', 'Otros'], expenseColors: {}, showPrices: false }, d.settings);
+  d.settings = Object.assign({ dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6, mode: 'auto', hideCats: [], catCustom: false, catOrder: [], catColors: {}, spaceCustom: false, spaceOrder: [], expenseCats: [], expenseColors: {}, showPrices: false }, d.settings);
+  // v54: una sola lista de categorías generales (data.spaces). Las que solo existían en planes/gastos pasan a ser categorías.
+  if (!d.settings.catsUnified) {
+    const has = n => d.spaces.some(s => norm(s.name) === norm(n)), add = n => { n = String(n || '').trim(); if (n && norm(n) !== 'otros' && !has(n)) d.spaces.push({ id: uid(), name: n, color: (d.settings.expenseColors || {})[n], work: false }); };
+    d.plan.forEach(p => add(p.cat)); d.expenses.forEach(x => add(x.cat));
+    d.settings.catsUnified = true;
+  }
   return d;
 }
 let data;
@@ -64,7 +72,6 @@ window.LifeApp = {
   },
   reset() { data = normalize(null); ui.onb = null; try { localStorage.removeItem(KEY); } catch {} applyTheme(); render(); }
 };
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const same = (a, b) => String(a) === String(b);
 const byId = (arr, id) => arr.find(x => same(x.id, id));
 
@@ -81,7 +88,6 @@ const fmtDate = s => s ? parseYmd(s).toLocaleDateString('es-ES', { day: 'numeric
 function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 /* ---------- Trabajo, tracker y variedad ---------- */
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
 const SPACE_COLORS = ['#c98bb9', '#e8b64a', '#8fb996', '#e6a06a', '#a99be0', '#6fc3b3', '#e58f8f', '#b3a58f'], WORK_COLOR = '#7fb6e6';

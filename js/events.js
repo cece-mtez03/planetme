@@ -29,9 +29,6 @@ app.addEventListener('change', async e => {
   } else if (t.dataset.listitem !== undefined) {
     const [lid, iid] = t.dataset.listitem.split('|'), l = byId(data.lists, lid), i = l && l.items.find(x => same(x.id, iid));
     if (i) { i.done = t.checked; save(); render(); }
-  } else if (t.dataset.expcolor !== undefined) {
-    data.settings.expenseColors = { ...(data.settings.expenseColors || {}), [t.dataset.expcolor]: t.value };
-    save(); render(); return;
   } else if (t.dataset.catcolor !== undefined) {
     data.settings.catColors = { ...(data.settings.catColors || {}), [t.dataset.catcolor]: t.value };
     save(); render();
@@ -179,3 +176,33 @@ setInterval(applyTheme, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+
+/* ---------- Selector de color: primero opciones, luego «Otro color…» (RGB) ---------- */
+const COLOR_CHOICES = ['#e58f8f', '#f0a8c0', '#c98bb9', '#a99be0', '#7fb6e6', '#6fc3b3', '#8fb996', '#e8b64a', '#e6a06a', '#b3a58f', '#9289b5', '#343044'];
+let colorPop = null;
+function closeColorPop() { if (colorPop) { colorPop.remove(); colorPop = null; } }
+function setColorInput(inp, v) {
+  inp.value = v; const sw = inp.nextElementSibling; if (sw && sw.tagName === 'SPAN') sw.style.background = v;
+  inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+document.addEventListener('click', e => {
+  const inp = e.target.closest && e.target.closest('input[type=color]');
+  if (inp && !inp.dataset.native) {
+    e.preventDefault(); closeColorPop();
+    const cur = inp.value.toLowerCase(), r = inp.getBoundingClientRect();
+    colorPop = document.createElement('div'); colorPop.className = 'color-pop'; colorPop.setAttribute('role', 'dialog'); colorPop.setAttribute('aria-label', 'Elige un color');
+    colorPop.innerHTML = COLOR_CHOICES.map(c => `<button type="button" class="cp-sw${c === cur ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('') + '<button type="button" class="cp-other">Otro color…</button>';
+    document.body.appendChild(colorPop);
+    const w = colorPop.offsetWidth, h = colorPop.offsetHeight;
+    colorPop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    colorPop.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    colorPop.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.c) { setColorInput(inp, b.dataset.c); closeColorPop(); }
+      else { closeColorPop(); inp.dataset.native = '1'; try { inp.showPicker ? inp.showPicker() : inp.click(); } catch { inp.click(); } setTimeout(() => delete inp.dataset.native, 400); }
+    });
+    return;
+  }
+  if (colorPop && !e.target.closest('.color-pop')) closeColorPop();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeColorPop(); });

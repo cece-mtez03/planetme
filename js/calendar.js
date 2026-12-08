@@ -194,6 +194,7 @@ function renderCalendar() {
       <h2>Añadir un plan</h2>
       <form id="event-form" class="form-row">
         <input class="field" name="name" placeholder="Nombre del plan" required>
+        ${catSelect('', 'Sin categoría', true)}
         <input class="field" name="date" type="date" value="${ts}" required>
         <input class="field" name="time" type="time" value="17:00" required aria-label="Desde">
         <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">
@@ -205,7 +206,7 @@ function renderCalendar() {
     </section>`;
   const tab = ui.calTab === 'planes' ? 'planes' : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Calendario">${[['semana', 'Calendario'], ['planes', 'Mis planes']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
-  $('#app').innerHTML = head('Mi calendario') + seg + (tab === 'planes' ? calPanel() + plansHtml : (ui.hours ? hoursPanel() : '') + calPanel() + weekHtml);
+  $('#app').innerHTML = head('Mi calendario') + seg + (tab === 'planes' ? plansHtml + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
 }
 
 /* ---------- Importar .ics ---------- */

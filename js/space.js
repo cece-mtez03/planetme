@@ -88,17 +88,32 @@ const HELP = [
   ['Tus datos', 'Se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Puedes exportar una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.']
 ];
 const helpPanel = () => `<section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona</h2><div class="help-list">${HELP.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}</div></section>`;
-const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
+const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['cats', 'Categorías', 'Tareas, planes, gastos y hobbies'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
 function dayCatsPanel() {
   const cats = orderedCats(), hid = data.settings.hideCats || [];
   if (cats.length < 2) return '';
   return `<section class="panel"><h2>Categorías de «Mi día»</h2><p class="muted tiny">Elige de qué categorías de hobbies te propongo ideas en tus huecos libres. Máximo ${MAX_CARDS} a la vez.</p>
     <div class="chips">${cats.map(c => `<label class="chip${hid.includes(c) ? '' : ' active'}"><input type="checkbox" data-cat="${esc(c)}" ${hid.includes(c) ? '' : 'checked'} hidden>${esc(c)}</label>`).join('')}</div></section>`;
 }
-function planCatsPanel() {
-  return `<section class="panel"><h2>Categorías y colores de tus planes</h2><p class="muted tiny">Al poner una categoría a un plan, sale de su color en el calendario. Las categorías de tus tareas también aparecen aquí.</p>
-    <div class="exp-cats">${planCats().map(c => `<span class="chip exp-catchip"><label class="cat-color" title="Color de ${esc(c)}"><input type="color" data-expcolor="${esc(c)}" value="${expColor(c)}" aria-label="Color de ${esc(c)}"><span style="background:${expColor(c)}"></span></label>${esc(c)}${expCats().includes(c) && expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
-    <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría (Ej. Belleza)" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></section>`;
+const colorField = (name, val, extra = '') => `<label class="cat-color" title="Cambiar el color"><input type="color" name="${name}" value="${val}" aria-label="Color"${extra}><span style="background:${val}"></span></label>`;
+function catsPanel() {
+  const gen = data.spaces, hob = orderedCats();
+  const useG = sp => { const t = data.tasks.filter(x => same(x.spaceId, sp.id)).length, p = data.plan.filter(x => x.cat && norm(x.cat) === norm(sp.name)).length; return [t && `${t} tarea${t === 1 ? '' : 's'}`, p && `${p} plan${p === 1 ? '' : 'es'}`].filter(Boolean).join(' · ') || 'Sin uso todavía'; };
+  const mergeSel = (list, cur) => `<div class="edit-line"><select id="cat-merge-to" aria-label="Unir con"><option value="">Unir con…</option>${list.filter(x => x[0] !== cur).map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select><button type="button" class="text-button" data-act="@A@" data-id="${esc(cur)}">Unir</button></div>`;
+  const genRow = sp => `<div class="cat-row" style="--cc:${spaceColor(sp)}"><i class="cat-dot"></i><div class="cat-name"><b>${esc(sp.name)}</b><small>${esc(useG(sp))}${isWorkSpace(sp) ? ' · cuenta como trabajo' : ''}</small></div><button class="icon-btn" data-act="cat-edit" data-id="${esc(sp.id)}" aria-label="Editar ${esc(sp.name)}">✎</button></div>
+    ${same(ui.catEdit, sp.id) ? `<form class="space-edit" data-form="cat-edit-form" data-id="${esc(sp.id)}"><input class="field" name="name" value="${esc(sp.name)}" required maxlength="40" aria-label="Nombre">
+      <div class="edit-line">${colorField('color', spaceColor(sp))}<label class="check"><input type="checkbox" name="work"${isWorkSpace(sp) ? ' checked' : ''}> Cuenta como trabajo</label></div>
+      ${gen.length > 1 ? mergeSel(gen.map(x => [x.id, x.name]), sp.id).replace('@A@', 'cat-merge') : ''}
+      <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cat-edit" data-id="${esc(sp.id)}">Cancelar</button><span class="grow"></span><button type="button" class="text-button danger" data-act="del-space" data-id="${esc(sp.id)}">Eliminar</button></div></form>` : ''}`;
+  const hobRow = c => `<div class="cat-row" style="--cc:${catColor(c)}"><i class="cat-dot"></i><div class="cat-name"><b>${esc(c)}</b><small>${(n => n + (n === 1 ? ' hobby' : ' hobbies'))(data.activities.filter(a => a.stack === c).length)}</small></div><button class="icon-btn" data-act="cat-edit" data-id="h:${esc(c)}" aria-label="Editar ${esc(c)}">✎</button></div>
+    ${same(ui.catEdit, 'h:' + c) ? `<form class="space-edit" data-form="hcat-edit-form" data-id="${esc(c)}">${c === REST_CAT ? `<p class="muted tiny">«${REST_CAT}» es especial: solo puedes cambiarle el color.</p><input type="hidden" name="name" value="${esc(c)}">` : `<input class="field" name="name" value="${esc(c)}" required maxlength="40" aria-label="Nombre">`}
+      <div class="edit-line">${colorField('color', catColor(c))}</div>
+      ${c !== REST_CAT && hob.length > 2 ? mergeSel(hob.filter(x => x !== REST_CAT).map(x => [x, x]), c).replace('@A@', 'hcat-merge').replace(/data-id="[^"]*"/, `data-id="${esc(c)}"`) : ''}
+      <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cat-edit" data-id="h:${esc(c)}">Cancelar</button><span class="grow"></span>${c !== REST_CAT ? `<button type="button" class="text-button danger" data-act="hcat-del" data-id="${esc(c)}">Eliminar</button>` : ''}</div></form>` : ''}`;
+  return `<section class="panel"><h2>Categorías generales</h2><p class="muted tiny">Son las mismas en toda la app: tus tareas, los planes del calendario y los gastos.</p>
+    <div class="cat-list">${gen.map(genRow).join('') || '<p class="empty small">Todavía no tienes ninguna.</p>'}</div>
+    <form class="form-row cat-new" data-form="cat-new-form"><input class="field" name="name" placeholder="Nueva categoría (Ej. Belleza)" required maxlength="40" aria-label="Nueva categoría">${colorField('color', SPACE_COLORS[gen.length % SPACE_COLORS.length])}<label class="check"><input type="checkbox" name="work"> Trabajo</label><button class="primary small">Añadir</button></form></section>
+    <section class="panel"><h2>Categorías de hobbies</h2><p class="muted tiny">Agrupan tus hobbies. Si le pones a una el nombre de otra, se unen.</p><div class="cat-list">${hob.map(hobRow).join('')}</div></section>`;
 }
 function settingsSection(k) {
   if (k === 'account') return `<section class="panel" id="account-panel">${accountInner()}</section>
@@ -115,7 +130,8 @@ function settingsSection(k) {
       <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
     <section class="panel"><h2>Tareas completadas</h2>
       <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
-    ${dayCatsPanel()}${planCatsPanel()}`;
+    ${dayCatsPanel()}`;
+  if (k === 'cats') return catsPanel();
   if (k === 'guide') return helpPanel().replace('<p class="eyebrow">AYUDA</p>', '') + `
     <section class="panel"><h2>Cómo funciona Planet Me</h2>
       <details class="sugg-more"><summary>Ver la guía rápida</summary>
@@ -143,6 +159,6 @@ function renderSettings() {
   $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes') + `
     <p class="eyebrow set-sub">PERSONALIZA TU ESPACIO</p>
     <div class="set-blocks">${SET_BLOCKS.map(([k, t, d]) => `<button type="button" class="set-block" data-act="settings-sec" data-id="${k}"><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
-    <p class="eyebrow set-sub">ZONA DE CUENTA</p>
-    <div class="set-blocks danger-zone">${signed ? '<button type="button" class="set-block" data-act="sync-signout"><span><b>Cerrar sesión</b></span><i aria-hidden="true">›</i></button>' : ''}<button type="button" class="set-block danger" data-act="wipe-all"><span><b>Borrar mis datos</b><small>${signed ? 'De este dispositivo y de tu cuenta en la nube' : 'De este dispositivo'}. No se puede deshacer.</small></span><i aria-hidden="true">›</i></button></div>`;
+    <div class="zona-cuenta"><p class="eyebrow set-sub">ZONA DE CUENTA</p>
+    <div class="set-blocks danger-zone">${signed ? '<button type="button" class="set-block" data-act="sync-signout"><span><b>Cerrar sesión</b></span><i aria-hidden="true">›</i></button>' : ''}<button type="button" class="set-block danger" data-act="wipe-all"><span><b>Borrar mis datos</b><small>${signed ? 'De este dispositivo y de tu cuenta en la nube' : 'De este dispositivo'}. No se puede deshacer.</small></span><i aria-hidden="true">›</i></button></div></div>`;
 }

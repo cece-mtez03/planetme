@@ -891,3 +891,22 @@ html[data-phase="noche"] .topbar{background-color:#1b1829;background-image:radia
 .set-block small{color:var(--muted);font-size:13px}
 .set-block i{font-style:normal;font-size:22px;color:var(--faint)}
 .set-block.danger b{color:#c0605a}
+/* v54 */
+.color-pop{position:fixed;z-index:200;display:grid;grid-template-columns:repeat(6,32px);gap:8px;padding:12px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:0 12px 32px rgba(30,20,50,.3)}
+.cp-sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.cp-sw.on{border-color:var(--head);box-shadow:0 0 0 2px var(--paper) inset}
+.cp-other{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--ink);font:inherit;padding:8px;cursor:pointer}
+.cat-list{display:grid;gap:4px;margin:10px 0 14px}
+.cat-row{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.cat-dot{width:16px;height:16px;border-radius:50%;background:var(--cc);flex:none}
+.cat-name{display:flex;flex-direction:column;flex:1;min-width:0}
+.cat-name small{color:var(--muted);font-size:12px}
+.cat-new{align-items:center;flex-wrap:wrap}
+.zona-cuenta{background:#343044;border-radius:20px;padding:6px 18px 18px;margin-top:22px;color:#f7f3ef}
+.zona-cuenta .set-sub{color:#cfc6e6;margin-left:0}
+.zona-cuenta .set-block{background:#463f5c;border-color:#5a5275;color:#f7f3ef;box-shadow:none}
+.zona-cuenta .set-block b{color:#f7f3ef}
+.zona-cuenta .set-block small{color:#d6cde8}
+.zona-cuenta .set-block.danger b{color:#ffb4a8}
+.zona-cuenta .set-block i{color:#cfc6e6}
+.zona-cuenta .danger-zone{border:0;padding:0;background:none}

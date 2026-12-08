@@ -1,15 +1,15 @@
 'use strict';
 /* ---------- Gastos ---------- */
 const EXP_COLORS = ['#e8b64a', '#c98bb9', '#7fb6e6', '#e58f8f', '#9bc59b', '#f0a56b', '#a99be0', '#6fc3b3'];
-const expColor = c => (data.settings.expenseColors || {})[c] || ((sp => sp ? spaceColor(sp) : '')(data.spaces.find(x => norm(x.name) === norm(c)))) || EXP_COLORS[Math.max(0, expCats().indexOf(c)) % EXP_COLORS.length];
+const expColor = c => { const sp = data.spaces.find(x => norm(x.name) === norm(c)); return sp ? spaceColor(sp) : '#a9a3c4'; };
 const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } return ''; };
 const showPrice = () => data.settings.showPrices === true;
-const expCats = () => Array.isArray(data.settings.expenseCats) && data.settings.expenseCats.length ? data.settings.expenseCats : ['Otros'];
+const expCats = () => { const l = data.spaces.map(sp => sp.name); if (!l.some(c => norm(c) === 'otros')) l.push('Otros'); return l; }; // gastos: las categorías generales + «Otros»
 const eur = n => (+n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const parseAmount = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
-const planCats = () => { const l = [...expCats()]; data.spaces.forEach(sp => { if (!l.some(c => norm(c) === norm(sp.name))) l.push(sp.name); }); return l; };
+const planCats = () => data.spaces.map(sp => sp.name);
 const catSelect = (cur, blank, plan) => { const l = plan ? planCats() : expCats(), all = cur && !l.includes(cur) ? [...l, cur] : l; return `<select name="cat" aria-label="Categoría">${blank ? `<option value="">${blank}</option>` : ''}${all.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`; };
-const costFields = pl => `<label class="fld"><span>Categoría (color en tu calendario)</span>${catSelect(pl.cat, 'Sin categoría', true)}</label>
+const costFields = pl => `<label class="fld"><span>Categoría</span>${catSelect(pl.cat, 'Sin categoría', true)}</label>
   <label class="fld"><span>Cuánto cuesta (€)</span><input class="field" name="cost" type="text" inputmode="decimal" placeholder="0,00" value="${pl.cost ? String(pl.cost).replace('.', ',') : ''}"></label>`;
 function applyCost(pl, f) {
   if (!f.cost) return;
@@ -45,9 +45,7 @@ function expensesPanel() {
     ${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
     <form id="exp-form" class="exp-form"><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>
     <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Todavía no has apuntado nada este mes. Apunta un gasto aquí, con ＋, o añade un precio a un plan de tu agenda.</p>'}</div>
-    <details class="sugg-more"><summary>Mis categorías</summary>
-      <div class="exp-cats">${expCats().map(c => `<span class="chip exp-catchip"><label class="cat-color" title="Color de ${esc(c)}"><input type="color" data-expcolor="${esc(c)}" value="${expColor(c)}" aria-label="Color de ${esc(c)}"><span style="background:${expColor(c)}"></span></label>${esc(c)}${expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
-      <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></details></section>`;
+    <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p></section>`;
 }
 const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾' };
 function tlRow(x, nowMin) {

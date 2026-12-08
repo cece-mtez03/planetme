@@ -70,9 +70,20 @@ const forms = {
     else { const x = byId(data.expenses, f.dataset.id); if (x) Object.assign(x, { amount, cat: f.cat.value, note: f.note.value.trim(), date: f.date.value || x.date }); }
     ui.editExp = null; save(); render();
   },
-  'exp-cat-form': f => {
-    const n = f.name.value.trim(); if (!n || expCats().some(c => norm(c) === norm(n))) { render(); return; }
-    data.settings.expenseCats = [...expCats(), n]; save(); render();
+  'cat-new-form': f => {
+    const n = f.name.value.trim(); if (!n || data.spaces.some(x => norm(x.name) === norm(n)) || norm(n) === 'otros') { toast('Ya existe una categoría con ese nombre'); return; }
+    data.spaces.push({ id: uid(), name: n, color: f.color.value, work: f.work.checked }); save(); render();
+  },
+  'cat-edit-form': f => { // categoría general: nombre, color, trabajo
+    const sp = byId(data.spaces, f.dataset.id), n = f.name.value.trim(); if (!sp || !n) return;
+    if (data.spaces.some(x => x !== sp && norm(x.name) === norm(n))) { toast('Ya existe una categoría con ese nombre. Usa «Unir con…»'); return; }
+    renameSpace(sp, n); sp.color = f.color.value; sp.work = f.work.checked; ui.catEdit = null; save(); render();
+  },
+  'hcat-edit-form': f => { // categoría de hobbies: nombre y color (si el nombre ya existe, se unen)
+    const old = f.dataset.id, n = f.name.value.trim(); if (!n) return;
+    const st = data.settings; st.catColors = { ...(st.catColors || {}), [old]: f.color.value };
+    if (n !== old && old !== REST_CAT) { mergeHobbyCat(old, n); st.catColors[n] = f.color.value; }
+    ui.catEdit = null; save(); render();
   },
   'exp-settings-form': f => { data.settings.showPrices = !!f.prices.checked; save(); render(); toast('Guardado ✓'); },
   'tpl-form': f => {
@@ -97,6 +108,7 @@ const forms = {
   },
   'space-form': f => {
     const name = f.name.value.trim(); if (!name) return;
+    if (data.spaces.some(x => norm(x.name) === norm(name)) || norm(name) === 'otros') { toast('Ya existe una categoría con ese nombre'); return; }
     const work = f.work.checked, def = SPACE_COLORS[data.spaces.length % SPACE_COLORS.length];
     const sp = { id: uid(), name, color: work && f.color.value === def ? WORK_COLOR : f.color.value, work };
     data.spaces.push(sp); ui.newSpace = false; save(); render();
@@ -105,7 +117,8 @@ const forms = {
     const n = f.name.value.trim(); if (!n) return;
     if (f.dataset.id === 'general') { data.settings.generalName = n; } else {
       const sp = byId(data.spaces, f.dataset.id); if (!sp) return;
-      sp.name = n; sp.color = f.color.value; sp.work = f.work.checked;
+      if (data.spaces.some(x => x !== sp && norm(x.name) === norm(n))) { toast('Ya existe una categoría con ese nombre'); return; }
+      renameSpace(sp, n); sp.color = f.color.value; sp.work = f.work.checked;
     }
     ui.editSpace = null; save(); render();
   },
@@ -130,7 +143,7 @@ const forms = {
   },
   'event-form': f => {
     if (toMin(f.end.value) <= toMin(f.time.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
-    data.plan.push({ id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false });
+    data.plan.push({ id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false, ...(f.cat && f.cat.value ? { cat: f.cat.value } : {}) });
     save(); render();
   },
   'routine-form': f => {

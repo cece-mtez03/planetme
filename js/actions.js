@@ -38,7 +38,6 @@ const actions = {
   'exp-cancel': () => { ui.editExp = null; render(); },
   'del-exp': id => { data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
   'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
-  'exp-cat-del': id => { if (expCats().length < 2) return; data.settings.expenseCats = expCats().filter(c => c !== id); save(); render(); },
   'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
   'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },
   'recap-now': () => { ui.recapOff = 0; render(); },
@@ -95,14 +94,16 @@ const actions = {
   'new-space': () => { ui.newSpace = !ui.newSpace; render(); if (ui.newSpace) { const i = $('#space-form input[name=name]'); if (i) i.focus(); } },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
+  'cat-edit': id => { ui.catEdit = same(ui.catEdit, id) ? null : id; render(); },
+  'cat-merge': id => { const to = $('#cat-merge-to'); if (!to || !to.value) return; const a = byId(data.spaces, id), b = byId(data.spaces, to.value); if (!a || !b) return; if (!confirm(`¿Unir «${a.name}» con «${b.name}»? Sus tareas, planes y gastos pasarán a «${b.name}».`)) return; mergeSpaces(a.id, b.id); ui.catEdit = null; save(); render(); },
+  'hcat-merge': name => { const to = $('#cat-merge-to'); if (!to || !to.value) return; if (!confirm(`¿Unir «${name}» con «${to.value}»? Sus hobbies pasarán a «${to.value}».`)) return; mergeHobbyCat(name, to.value); ui.catEdit = null; save(); render(); },
+  'hcat-del': name => { const n = data.activities.filter(a => a.stack === name).length; if (!confirm(`¿Eliminar la categoría «${name}»${n ? ` y sus ${n} hobbies` : ''}? Para conservar los hobbies, únela antes con otra.`)) return; const ids = data.activities.filter(a => a.stack === name).map(a => a.id); data.activities = data.activities.filter(a => a.stack !== name); data.plan = data.plan.filter(p => !(p.kind === 'hobby' && ids.some(i => same(i, p.refId)))); const st = data.settings; st.catOrder = (st.catOrder || []).filter(x => x !== name); st.hideCats = (st.hideCats || []).filter(x => x !== name); if (st.catColors) delete st.catColors[name]; ui.catEdit = null; save(); render(); },
   'space-edit': id => { ui.editSpace = same(ui.editSpace, id) ? null : id; render(); },
   'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'del-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
     if (!confirm(`¿Eliminar la categoría «${s.name}»? Sus tareas se mantienen, pero sin categoría.`)) return;
-    ui.editSpace = null;
-    data.tasks.forEach(t => { if (same(t.spaceId, s.id)) t.spaceId = ''; });
-    data.spaces = data.spaces.filter(x => !same(x.id, s.id));
+    ui.editSpace = null; ui.catEdit = null; deleteSpace(s);
     save(); render();
   },
   'edit-activity': id => { ui.hobbyMenu = null; ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
