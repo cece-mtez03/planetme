@@ -37,7 +37,7 @@ try:
     d=mk(); T=d['tasks']; print([ (t['id'],t['name'],t.get('date')) for t in T][:3])
     for i,m in enumerate((120,110,130)):
         T.append({"id":"h%d"%i,"name":"Corregir exámenes","done":True,"doneAt":"2026-11-%02d"%(10+i),"actual":m,"minutes":0,"priority":"Media","spaceId":T[0].get('spaceId'),"date":"2026-11-%02d"%(10+i)})
-    ctx,pg,errs=page(d,w=1280,h=1400)
+    ctx,pg,errs=page(d,w=1280,h=1400); nav(pg,'tasks'); pg.wait_for_timeout(200)
     first=pg.locator('.task-item:has([data-act=task-menu])').first
     name=first.locator('.task-main span').first.inner_text()
     first.locator('[data-act=task-menu]').click(); pg.wait_for_timeout(100); pg.locator('.task-menu [data-act=task-work]').first.click(); pg.wait_for_timeout(150)
@@ -59,7 +59,7 @@ try:
     pg.locator('.task-item',has_text=nm2).first.locator('input[type=checkbox]').check(); pg.wait_for_timeout(300)
     check('pregunta cuánto tardaste',pg.locator('.work-form [data-act=actual-set]').count()>0)
     pg.screenshot(path=S_+'t46_b.png')
-    pg.click('.work-form [data-act=actual-set][data-min="60"]'); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.click('.work-form [data-act=actual-set][data-min="60"]'); pg.wait_for_timeout(200)
     check('actual 60',[t for t in ls(pg)['tasks'] if t['name']==nm2][0]['actual']==60)
     # estimación al escribir
     nav(pg,'tasks'); pg.wait_for_timeout(300)

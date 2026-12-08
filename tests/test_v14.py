@@ -31,7 +31,7 @@ try:
     d['tasks'][0].update(done=True,doneAt='2026-11-24'); d['log']=[{"id":"l1","date":"2026-11-24","activityId":1,"minutes":20},{"id":"l2","date":"2026-11-24","activityId":1,"minutes":20}]
     d['plan']=[{"id":"p1","date":"2026-11-24","start":"18:00","end":"18:20","kind":"rest","refId":"","text":"Descansar","done":True}]
     ctx,pg,errs=page(d)
-    check('martes: sin tarjeta de resumen en Mi día', pg.locator('.recap-card').count()==0)
+    check('martes: «Tu semana» con enlace al tracker', pg.locator('.week-card').count()==1 and pg.locator('.week-card [data-id=tracker]').count()==1 and pg.locator('.week-card .wk-day').count()==7)
     (pg.click('.nav[data-view=brain]:visible'), pg.click('.hseg button:has-text("Mi cielo")')); pg.wait_for_timeout(300)
     t=' '.join(pg.inner_text('#app').split())
     check('Mi cielo: resumen de la semana con datos', 'Resumen de esta semana' in t and '1 tarea hecha' in t and '2 sesiones de hobby' in t and '1 descanso' in t and '«Hobby 1» (2 veces)' in t, t[t.find('RESUMEN'):][:260])
@@ -46,8 +46,8 @@ try:
         ctx.add_init_script("if(!sessionStorage.getItem('s')){localStorage.setItem('lifeos-v1',%s);sessionStorage.setItem('s','1')}"%json.dumps(json.dumps(d)))
         pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.goto(BASE+'/index.html'); pg.wait_for_timeout(500)
         t=' '.join(pg.inner_text('#app').split())
-        want='Tu semana, de un vistazo' if label=='domingo' else 'Tu semana pasada'
-        check(label+': tarjeta «'+want+'» en Mi día con datos', want in t and '2 sesiones de hobby' in t, t[t.find('RESUMEN'):][:120])
+        want='Tu semana'
+        check(label+': tarjeta «'+want+'» en Mi día con datos', want in t and (label!='domingo' or '2 sesiones de hobby' in t), t[t.find('RESUMEN'):][:120])
         if label=='domingo': pg.locator('.recap-card').screenshot(path=SP+'shots/v14-resumen.png')
         check(label+': sin errores JS', not errs, str(errs)); ctx.close()
     ctx,pg,errs=page(mk())

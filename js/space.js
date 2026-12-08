@@ -31,6 +31,7 @@ window.addEventListener('lifesync', () => {
   const el = $('#account-panel'); if (el) el.innerHTML = accountInner();
   renderTopAccount();
   if (ui.view === 'today') renderHome();
+  if (ui.view === 'settings' && !ui.settingsSec) renderSettings();
 });
 /* Memoria de cada lista: lo que has apuntado antes en ESA lista (sin plantillas ni mezclar listas) */
 const liKey = t => String(t).trim().toLowerCase();
@@ -87,27 +88,36 @@ const HELP = [
   ['Tus datos', 'Se guardan en este dispositivo y, si entras con Google, también en tu cuenta. Puedes exportar una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.']
 ];
 const helpPanel = () => `<section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona</h2><div class="help-list">${HELP.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}</div></section>`;
-function renderSettings() {
-  $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes') + `
-    <section class="panel" id="account-panel">${accountInner()}</section>
-    ${helpPanel()}
-    <section class="panel"><p class="eyebrow">APARIENCIA</p><h2>Aspecto</h2>
-      <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, n]) => `<option value="${k}"${(data.settings.mode || 'auto') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>
-    <section class="panel"><p class="eyebrow">DESCONECTAR</p><h2>Aviso para descansar</h2>
-      <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
-    <section class="panel"><p class="eyebrow">TAREAS</p><h2>Tareas completadas</h2>
-      <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
-    <section class="panel"><p class="eyebrow">INTRODUCCIÓN</p><h2>Repasar la configuración inicial</h2>
-      <div class="form-actions"><button class="primary small" data-act="onb-restart">Repasar ahora</button></div></section>
-    <section class="panel"><p class="eyebrow">DATOS</p><h2>Copia de seguridad</h2>
+const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
+function dayCatsPanel() {
+  const cats = orderedCats(), hid = data.settings.hideCats || [];
+  if (cats.length < 2) return '';
+  return `<section class="panel"><h2>Categorías de «Mi día»</h2><p class="muted tiny">Elige de qué categorías de hobbies te propongo ideas en tus huecos libres. Máximo ${MAX_CARDS} a la vez.</p>
+    <div class="chips">${cats.map(c => `<label class="chip${hid.includes(c) ? '' : ' active'}"><input type="checkbox" data-cat="${esc(c)}" ${hid.includes(c) ? '' : 'checked'} hidden>${esc(c)}</label>`).join('')}</div></section>`;
+}
+function planCatsPanel() {
+  return `<section class="panel"><h2>Categorías y colores de tus planes</h2><p class="muted tiny">Al poner una categoría a un plan, sale de su color en el calendario. Las categorías de tus tareas también aparecen aquí.</p>
+    <div class="exp-cats">${planCats().map(c => `<span class="chip exp-catchip"><label class="cat-color" title="Color de ${esc(c)}"><input type="color" data-expcolor="${esc(c)}" value="${expColor(c)}" aria-label="Color de ${esc(c)}"><span style="background:${expColor(c)}"></span></label>${esc(c)}${expCats().includes(c) && expCats().length > 1 ? `<button class="icon-btn" data-act="exp-cat-del" data-id="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">×</button>` : ''}</span>`).join('')}</div>
+    <form id="exp-cat-form" class="form-row"><input class="field" name="name" placeholder="Nueva categoría (Ej. Belleza)" required aria-label="Nueva categoría"><button class="primary small">Añadir</button></form></section>`;
+}
+function settingsSection(k) {
+  if (k === 'account') return `<section class="panel" id="account-panel">${accountInner()}</section>
+    <section class="panel"><h2>Copia de seguridad</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
-    <section class="panel"><h2>Gastos</h2>
-      <form id="exp-settings-form" class="form-row"><label class="check"><input type="checkbox" name="prices"${showPrice() ? ' checked' : ''}> Mostrar el precio de los planes en Mi día y en Mis planes</label><button class="primary small">Guardar</button></form></section>
-    <section class="panel danger-zone"><h2>Borrar mis datos</h2>
-      <p class="muted">${window.LifeSync && window.LifeSync.state.user ? 'Se borrará todo de este dispositivo y de tu cuenta en la nube.' : 'Se borrará todo de este dispositivo.'} No se puede deshacer.</p>
-      <div class="card-actions"><button class="text-button danger" data-act="wipe-all">Borrar mis datos…</button></div></section>
-    <section class="panel"><p class="eyebrow">AYUDA</p><h2>Cómo funciona Planet Me</h2>
+    <section class="panel"><h2>Tus datos son tuyos</h2>
+      <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
+  if (k === 'look') return `<section class="panel"><h2>Aspecto</h2>
+      <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k2, n]) => `<option value="${k2}"${(data.settings.mode || 'auto') === k2 ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>
+    <section class="panel"><h2>Precios</h2>
+      <form id="exp-settings-form" class="form-row"><label class="check"><input type="checkbox" name="prices"${showPrice() ? ' checked' : ''}> Mostrar el precio de los planes en Mi día y en Mis planes</label><button class="primary small">Guardar</button></form></section>`;
+  if (k === 'prefs') return `<section class="panel"><h2>Aviso para descansar</h2>
+      <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
+    <section class="panel"><h2>Tareas completadas</h2>
+      <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
+    ${dayCatsPanel()}${planCatsPanel()}`;
+  if (k === 'guide') return helpPanel().replace('<p class="eyebrow">AYUDA</p>', '') + `
+    <section class="panel"><h2>Cómo funciona Planet Me</h2>
       <details class="sugg-more"><summary>Ver la guía rápida</summary>
         <ul class="help-list">
           <li><b>Apuntar algo rápido:</b> el botón ＋ (en el móvil, abajo a la derecha). Una cosa por línea, como idea o como tarea.</li>
@@ -122,7 +132,17 @@ function renderSettings() {
           <li><b>Gastos:</b> ponle categoría y precio a un plan al editarlo, o apunta uno suelto con ＋ Apuntar → Gasto («café 2,50»). Los verás por mes en Mis gastos.</li>
           <li><b>Desconectar:</b> a la hora que elijas, Mi día te invita a descansar.</li>
           <li><b>Deshacer:</b> si borras algo sin querer, pulsa «Deshacer» en el aviso.</li>
-        </ul></details></section>
-    <section class="panel"><p class="eyebrow">PRIVACIDAD</p><h2>Tus datos son tuyos</h2>
-      <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
+        </ul></details></section>`;
+  if (k === 'intro') return `<section class="panel"><h2>Repasar la configuración inicial</h2><p class="muted">Vuelve a elegir tu perfil, tu horario y tus categorías. No borra nada.</p>
+      <div class="form-actions"><button class="primary small" data-act="onb-restart">Repasar ahora</button></div></section>`;
+  return '';
+}
+function renderSettings() {
+  const sec = SET_BLOCKS.find(b => b[0] === ui.settingsSec), S = window.LifeSync && window.LifeSync.state, signed = !!(S && S.user);
+  if (sec) { $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-sec" data-id="">‹ Ajustes</button>` + head(sec[1]) + settingsSection(sec[0]); return; }
+  $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes') + `
+    <p class="eyebrow set-sub">PERSONALIZA TU ESPACIO</p>
+    <div class="set-blocks">${SET_BLOCKS.map(([k, t, d]) => `<button type="button" class="set-block" data-act="settings-sec" data-id="${k}"><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
+    <p class="eyebrow set-sub">ZONA DE CUENTA</p>
+    <div class="set-blocks danger-zone">${signed ? '<button type="button" class="set-block" data-act="sync-signout"><span><b>Cerrar sesión</b></span><i aria-hidden="true">›</i></button>' : ''}<button type="button" class="set-block danger" data-act="wipe-all"><span><b>Borrar mis datos</b><small>${signed ? 'De este dispositivo y de tu cuenta en la nube' : 'De este dispositivo'}. No se puede deshacer.</small></span><i aria-hidden="true">›</i></button></div>`;
 }

@@ -38,7 +38,7 @@ const forms = {
       });
     } else if (o.step === 4) {
       const names = [...f.querySelectorAll('input[name=space]:checked')].map(c => c.value).concat(f.extra.value.split(',').map(x => x.trim()).filter(x => x.length >= 2));
-      names.forEach(name => { if (data.spaces.some(x => norm(x.name) === norm(name))) return; data.spaces.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), color: COLORS[data.spaces.length % COLORS.length], work: WORK_RE.test(name) }); });
+      names.forEach(name => { if (data.spaces.some(x => norm(x.name) === norm(name))) return; data.spaces.push({ id: uid(), name: name[0].toUpperCase() + name.slice(1), work: WORK_RE.test(name) }); });
     }
     o.step = o.step === 0 && o.profile === 'otra' ? 2 : Math.min(ONB_LAST, o.step + 1);
     save(); render(); window.scrollTo({ top: 0 });
@@ -97,8 +97,17 @@ const forms = {
   },
   'space-form': f => {
     const name = f.name.value.trim(); if (!name) return;
-    const sp = { id: uid(), name, color: COLORS[data.spaces.length % COLORS.length], work: WORK_RE.test(name) };
+    const work = f.work.checked, def = SPACE_COLORS[data.spaces.length % SPACE_COLORS.length];
+    const sp = { id: uid(), name, color: work && f.color.value === def ? WORK_COLOR : f.color.value, work };
     data.spaces.push(sp); ui.newSpace = false; save(); render();
+  },
+  'space-edit-form': f => {
+    const n = f.name.value.trim(); if (!n) return;
+    if (f.dataset.id === 'general') { data.settings.generalName = n; } else {
+      const sp = byId(data.spaces, f.dataset.id); if (!sp) return;
+      sp.name = n; sp.color = f.color.value; sp.work = f.work.checked;
+    }
+    ui.editSpace = null; save(); render();
   },
   'log-form': f => {
     const a = byId(data.activities, f.hobby.value), date = f.date.value;

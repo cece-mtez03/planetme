@@ -43,7 +43,7 @@ try:
         print('4) Pulsar la cuenta lleva a Mi espacio')
         pg.click('[data-view=tasks]'); pg.wait_for_timeout(200)
         pg.click('#top-account'); pg.wait_for_timeout(700)
-        check('abre Mi espacio con el panel de cuenta', 'Tu cuenta y sincronización' in pg.inner_text('#app') and 'ana@example.com' in pg.inner_text('#account-panel'))
+        check('abre Mi espacio con el panel de cuenta', 'sincronización' in pg.inner_text('#app') and 'ana@example.com' in pg.inner_text('#account-panel'))
         print('5) Cerrar sesión, «Ahora no» y recarga')
         pg.on('dialog',lambda d:d.dismiss())
         pg.click('[data-act=sync-signout]'); pg.wait_for_timeout(700)

@@ -64,7 +64,7 @@ try:
     pg.click('.nav[data-view=today]:visible'); pg.wait_for_timeout(300)
     check('sin No hoy en mi dia',pg.locator('.tl [data-act=routine-skip]').count()==0)
     check('precio oculto por defecto',pg.locator('.tl .tl-real:has-text("35,50")').count()==0)
-    pg.click('#settings-btn'); pg.wait_for_timeout(200); pg.locator('#exp-settings-form [name=prices]').check(); pg.click('#exp-settings-form .primary'); pg.wait_for_timeout(200); pg.click('[data-act=settings-back]'); pg.wait_for_timeout(300)
+    pg.click('#settings-btn'); pg.click('[data-id=look]'); pg.wait_for_timeout(200); pg.locator('#exp-settings-form [name=prices]').check(); pg.click('#exp-settings-form .primary'); pg.wait_for_timeout(200); pg.click('.back-btn'); pg.click('[data-act=settings-back]'); pg.wait_for_timeout(300)
     check('precio visible si se activa',pg.locator('.tl .tl-real:has-text("35,50")').count()==1)
     check('plan coloreado por categoria',pg.locator('.tl.k-plan[style*="--pc"]').count()==1)
     pg.locator('.tl [data-act=edit-plan]').first.click(); pg.wait_for_timeout(200)

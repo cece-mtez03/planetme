@@ -109,7 +109,6 @@ function renderHome() {
   const gaps = suggestionsForToday(info, nowMin), first = gaps[0], rest = gaps.slice(1);
   const slots = info.slots.filter(x => x.kind !== 'free' || x.e > nowMin);
   const total = skyList().length;
-  const nowTitle = first && first.s <= nowMin + 5 ? 'Ahora te cabe…' : 'Tu próximo hueco';
   $('#app').innerHTML = `
     <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
       <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><span class="star-chip" role="img" aria-label="${total} estrellas">✦ <b>${total}</b></span></div></section>
@@ -121,13 +120,14 @@ function renderHome() {
       ${slots.length ? `<ol class="timeline">${slots.map(x => tlRow(x, nowMin)).join('')}</ol>` : '<div class="empty">Agenda libre. <button class="text-button" data-act="capture-open">¿Hay algo que quieras apuntar?</button></div>'}
     </section>
     <section class="panel">
-      <div class="section-head"><div><p class="eyebrow">HOY</p><h2>Tareas de hoy</h2></div><button class="text-button" data-act="go" data-id="tasks">${pendingAll} pendientes en total →</button></div>
-      ${todays.length ? todays.map(t => taskRow(t)).join('') : '<div class="empty">No tienes nada para hoy. <button class="text-button" data-act="capture-open">¿Te apetece añadir algún plan?</button></div>'}
+      <div class="section-head"><div><h2>Tareas de hoy</h2></div><button class="text-button" data-act="go" data-id="tasks">${pendingAll} pendientes en total →</button></div>
+      ${todays.some(t => !t.done) ? `<div class="cat-grid">${todayTaskCards(todays)}</div>` : '<div class="empty">No tienes nada para hoy. <button class="text-button" data-act="capture-open">¿Te apetece añadir algún plan?</button></div>'}
+      ${todays.some(t => t.done) ? `<details class="sugg-more done-fold"><summary>Hechas hoy (${todays.filter(t => t.done).length})</summary>${todays.filter(t => t.done).map(t => taskRow(t)).join('')}</details>` : ''}
     </section>
     <section class="panel now-panel">
-      <p class="eyebrow">${first ? 'TU PRÓXIMO PLAN' : 'HOY'}</p><h2>${first ? nowTitle : 'Sin huecos por hoy'}</h2>
+      <h2>${first ? 'Tu próximo plan' : 'Sin huecos por hoy'}</h2>
       ${heavy ? `<p class="note">Día largo: ${dur(work)} de trabajo. Solo verás tareas de trabajo de prioridad alta.</p>` : ''}
-      ${first ? catPicker() + gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
+      ${first ? gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
     </section>
     ${recapCard()}
     ${showSignin() ? `<section class="panel suggestion signin-card">
@@ -135,6 +135,5 @@ function renderHome() {
         <p class="muted">Con tu cuenta de Google, tus tareas y planes se guardan y se sincronizan entre tu móvil y tu ordenador.</p></div>
       <div class="signin-actions"><button class="primary" data-act="sync-signin">Entrar con Google</button><button class="text-button" data-act="signin-dismiss">Ahora no</button></div>
     </section>` : ''}
-    ${skyCard()}
-    ${trackerCard()}`;
+    ${skyCard()}`;
 }

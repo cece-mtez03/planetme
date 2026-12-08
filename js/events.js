@@ -153,7 +153,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
     ui.calDay = n; render();
   }, { passive: true });
 })();
-function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; page('settings'); }
+function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; ui.settingsSec = null; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
 ['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
@@ -168,7 +168,7 @@ $('#top-account').addEventListener('click', () => {
   const S = window.LifeSync && window.LifeSync.state;
   if (!S) return;
   if (!S.user) { window.LifeSync.signIn(); return; }
-  openSettings();
+  openSettings(); ui.settingsSec = 'account'; render();
   const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSeen = today(); save(); } // solo usuarios ya existentes: no marcar como «usada» la app de quien llega por primera vez

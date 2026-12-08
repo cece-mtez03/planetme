@@ -78,7 +78,7 @@ function taskRow(t, showSpace = true) {
     + (minOf(t) ? `<span class="meta-t">⏱ ${dur(minOf(t))}</span>` : (!t.done && taskHistory(t.name, t.id) ? `<span class="meta-t est" title="${esc(histText(taskHistory(t.name, t.id)))}">≈ ${dur(taskHistory(t.name, t.id).med)}</span>` : ''))
     + ((t.sessions || []).length && !t.done ? `<span class="meta-t work">✎ ${t.sessions.length === 1 ? 'Trabajada 1 vez' : 'Trabajada ' + t.sessions.length + ' veces'} · ${dur(sessMin(t))}</span>` : '')
     + (t.done && +t.actual > 0 ? `<span class="meta-t work">Tardaste ${dur(t.actual)}</span>` : '')
-    + (sp && showSpace ? `<span class="pill" style="background:${sp.color}">${esc(sp.name)}</span>` : '')
+    + (sp && showSpace ? `<span class="pill" style="background:${spaceColor(sp)}">${esc(sp.name)}</span>` : '')
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   const canPlan = !t.done && (ui.view === 'today' || ui.view === 'tasks'), open = same(ui.taskMenu, t.id);

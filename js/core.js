@@ -84,6 +84,8 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
+const SPACE_COLORS = ['#c98bb9', '#e8b64a', '#8fb996', '#e6a06a', '#a99be0', '#6fc3b3', '#e58f8f', '#b3a58f'], WORK_COLOR = '#7fb6e6';
+const spaceColor = sp => { if (!sp) return '#a9a3c4'; if (/^#[0-9a-f]{6}$/i.test(sp.color || '') && !COLORS.includes(sp.color)) return sp.color; if (isWorkSpace(sp)) return WORK_COLOR; const l = data.spaces.filter(x => !isWorkSpace(x)), i = l.indexOf(sp); return SPACE_COLORS[(i < 0 ? 0 : i) % SPACE_COLORS.length]; };
 const isWorkRoutine = r => (r.work !== undefined ? !!r.work : WORK_RE.test(r.name || ''));
 function workMinutes(ds) {
   const dow = parseYmd(ds).getDay();

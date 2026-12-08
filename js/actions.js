@@ -11,6 +11,7 @@ function setActual(id, min) {
 }
 const actions = {
   go: id => page(id),
+  'settings-sec': id => { ui.settingsSec = id || null; render(); window.scrollTo({ top: 0 }); },
   'settings-back': () => page(ui.prev && ui.prev !== 'settings' ? ui.prev : 'today'),
   'onb-back': () => { onbPrev(); render(); window.scrollTo({ top: 0 }); },
   'onb-restart': () => { ui.onb = { step: 0, rerun: true }; page('today'); window.scrollTo({ top: 0 }); },
@@ -94,18 +95,12 @@ const actions = {
   'new-space': () => { ui.newSpace = !ui.newSpace; render(); if (ui.newSpace) { const i = $('#space-form input[name=name]'); if (i) i.focus(); } },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
-  'rename-general': () => {
-    const n = prompt('Nuevo nombre para este espacio', generalName());
-    if (n && n.trim()) { data.settings.generalName = n.trim(); save(); render(); }
-  },
-  'rename-space': id => {
-    const s = byId(data.spaces, id); if (!s) return;
-    const n = prompt('Nuevo nombre del espacio', s.name);
-    if (n && n.trim()) { s.name = n.trim(); save(); render(); }
-  },
+  'space-edit': id => { ui.editSpace = same(ui.editSpace, id) ? null : id; render(); },
+  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'del-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
-    if (!confirm(`¿Eliminar el espacio «${s.name}»? Sus tareas se mantienen, pero sin espacio.`)) return;
+    if (!confirm(`¿Eliminar la categoría «${s.name}»? Sus tareas se mantienen, pero sin categoría.`)) return;
+    ui.editSpace = null;
     data.tasks.forEach(t => { if (same(t.spaceId, s.id)) t.spaceId = ''; });
     data.spaces = data.spaces.filter(x => !same(x.id, s.id));
     save(); render();

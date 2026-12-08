@@ -33,18 +33,19 @@ try:
     print('1) Orden y tarjetas')
     ctx,pg,errs=page(mk())
     order=pg.eval_on_selector_all('#app > section, #app > button','els=>els.map(e=>(e.querySelector(".eyebrow")||e).textContent.trim().slice(0,14))')
-    check('orden: agenda, tareas, próximo plan, cielo', order[2:5]==['AGENDA','HOY','TU PRÓXIMO PLA'] and 'MI CIELO' in order[-2] and 'TRACKER' in order[-1], str(order))
+    check('orden: agenda, tareas, próximo plan, cielo', order[2]=='AGENDA' and order[3].startswith('Tareas de hoy') and order[4]=='Tu próximo pla' and 'MI CIELO' in order[-1], str(order))
     first=pg.locator('.now-panel .sugg').first
     labs=[x.split('\n')[0] for x in first.locator('.cat-grid').first.locator('.cat-card').all_inner_texts()]
     check('sin tarjeta de tarea', 'TAREA' not in labs and 'Tarea' not in ' '.join(labs), str(labs))
     check('6 a la vista con descanso', len(labs)==6 and 'DESCANSO' in labs, str(labs))
     check('ya no hay «una de cada»', pg.locator('[data-act=plan-add-all]').count()==0)
     # ocultar categoría
-    pg.click('[data-act=cat-pick]'); pg.wait_for_timeout(100)
-    pg.locator('.cat-pick .chip', has_text='Bienestar').click(); pg.wait_for_timeout(200)
+    pg.click('#settings-btn'); pg.click('[data-id=prefs]'); pg.wait_for_timeout(100)
+    pg.locator('#app .chips .chip', has_text='Bienestar').click(); pg.wait_for_timeout(200)
+    pg.click('.back-btn'); pg.click('[data-act=settings-back]'); pg.wait_for_timeout(200)
     check('ocultar categoría la quita', 'BIENESTAR' not in pg.inner_text('.now-panel .sugg') and 'SOFÁ' in pg.inner_text('.now-panel .sugg') and ls(pg)['settings']['hideCats']==['Bienestar'])
-    check('el selector sigue abierto', pg.locator('.cat-pick .chip').count()==7)
-    pg.locator('.cat-pick .chip', has_text='Bienestar').click(); pg.wait_for_timeout(200)
+    pg.click('#settings-btn'); pg.click('[data-id=prefs]'); pg.wait_for_timeout(100)
+    pg.locator('#app .chips .chip', has_text='Bienestar').click(); pg.wait_for_timeout(200)
     check('volver a mostrarla', ls(pg)['settings']['hideCats']==[])
     check('sin errores', not errs, str(errs)); ctx.close()
 

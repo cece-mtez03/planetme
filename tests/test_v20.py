@@ -36,9 +36,9 @@ try:
     print('1) Tareas de hoy y tarjetas')
     d=mk(); d['tasks']+= [{"id":"t3","name":"Sin fecha alta","date":"","spaceId":"","minutes":0,"priority":"Alta","done":False},{"id":"t4","name":"Futura","date":"2026-12-20","spaceId":"","minutes":0,"priority":"Alta","done":False}]
     ctx,pg,errs=page(d)
-    names=pg.locator('.panel:has(h2:text-is("Tareas de hoy")) .task-main > span').all_inner_texts()
+    names=pg.locator('.panel:has(h2:text-is("Tareas de hoy")) .cat-card.k-task b').all_inner_texts()
     check('salen las de hoy y las sin fecha, no las futuras', set(names)=={'Informe cliente','Capítulo TFM','Sin fecha alta'}, str(names))
-    check('las de hoy arriba, luego las sin fecha', names[-1]=='Sin fecha alta', str(names))
+    check('primero las de prioridad alta', names[-1]=='Informe cliente', str(names))
     first=pg.locator('.now-panel .sugg').first
     labs=[x.split('\n')[0] for x in first.locator('.cat-card').all_inner_texts()]
     check('6 tarjetas en total', len(labs)==6, str(labs))
@@ -147,7 +147,7 @@ try:
     print('5c) Tareas a la agenda')
     d=mk(routines=[{"id":"r1","name":"Clase","days":[5],"start":"11:00","end":"16:00","work":False}])
     ctx,pg,errs=page(d)
-    pg.click('.panel:has(h2:text-is("Tareas de hoy")) .task-item:has-text("Capítulo TFM") [data-act=task-plan]'); pg.wait_for_timeout(200)
+    pg.click('.panel:has(h2:text-is("Tareas de hoy")) .cat-card:has-text("Capítulo TFM") [data-act=task-plan]'); pg.wait_for_timeout(200)
     check('se abre el formulario con una hora libre', pg.locator('[data-form=task-plan-form]').count()==1 and pg.input_value('[data-form=task-plan-form] [name=start]')=='16:00', pg.input_value('[data-form=task-plan-form] [name=start]'))
     pg.fill('[data-form=task-plan-form] [name=start]','16:00'); pg.fill('[data-form=task-plan-form] [name=end]','18:00'); pg.click('[data-form=task-plan-form] .primary'); pg.wait_for_timeout(250)
     P=ls(pg)['plan']
@@ -156,7 +156,7 @@ try:
     pg.check('.timeline li.k-plan input[data-plan]'); pg.wait_for_timeout(200)
     check('al hacerla se completa en Mis tareas', next(t for t in ls(pg)['tasks'] if t['id']=='t2')['done'] is True)
     msgs=[]; pg.on('dialog',lambda x:msgs.append(x.message))
-    pg.click('.panel:has(h2:text-is("Tareas de hoy")) .task-item:has-text("Informe cliente") [data-act=task-plan]'); pg.wait_for_timeout(200)
+    pg.click('.panel:has(h2:text-is("Tareas de hoy")) .cat-card:has-text("Informe cliente") [data-act=task-plan]'); pg.wait_for_timeout(200)
     pg.fill('[data-form=task-plan-form] [name=start]','12:00'); pg.fill('[data-form=task-plan-form] [name=end]','13:00'); pg.click('[data-form=task-plan-form] .primary'); pg.wait_for_timeout(250)
     check('no deja pisar la clase', msgs and 'Clase' in msgs[-1], str(msgs))
     check('sin errores', not errs, str(errs)); ctx.close()

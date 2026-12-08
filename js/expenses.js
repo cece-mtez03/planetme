@@ -1,13 +1,15 @@
 'use strict';
 /* ---------- Gastos ---------- */
 const EXP_COLORS = ['#e8b64a', '#c98bb9', '#7fb6e6', '#e58f8f', '#9bc59b', '#f0a56b', '#a99be0', '#6fc3b3'];
-const expColor = c => (data.settings.expenseColors || {})[c] || EXP_COLORS[Math.max(0, expCats().indexOf(c)) % EXP_COLORS.length];
+const expColor = c => (data.settings.expenseColors || {})[c] || ((sp => sp ? spaceColor(sp) : '')(data.spaces.find(x => norm(x.name) === norm(c)))) || EXP_COLORS[Math.max(0, expCats().indexOf(c)) % EXP_COLORS.length];
+const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } return ''; };
 const showPrice = () => data.settings.showPrices === true;
 const expCats = () => Array.isArray(data.settings.expenseCats) && data.settings.expenseCats.length ? data.settings.expenseCats : ['Otros'];
 const eur = n => (+n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const parseAmount = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
-const catSelect = (cur, blank) => { const l = expCats(), all = cur && !l.includes(cur) ? [...l, cur] : l; return `<select name="cat" aria-label="Categoría del gasto">${blank ? `<option value="">${blank}</option>` : ''}${all.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`; };
-const costFields = pl => `<label class="fld"><span>Categoría del gasto</span>${catSelect(pl.cat, 'Sin gasto')}</label>
+const planCats = () => { const l = [...expCats()]; data.spaces.forEach(sp => { if (!l.some(c => norm(c) === norm(sp.name))) l.push(sp.name); }); return l; };
+const catSelect = (cur, blank, plan) => { const l = plan ? planCats() : expCats(), all = cur && !l.includes(cur) ? [...l, cur] : l; return `<select name="cat" aria-label="Categoría">${blank ? `<option value="">${blank}</option>` : ''}${all.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`; };
+const costFields = pl => `<label class="fld"><span>Categoría (color en tu calendario)</span>${catSelect(pl.cat, 'Sin categoría', true)}</label>
   <label class="fld"><span>Cuánto cuesta (€)</span><input class="field" name="cost" type="text" inputmode="decimal" placeholder="0,00" value="${pl.cost ? String(pl.cost).replace('.', ',') : ''}"></label>`;
 function applyCost(pl, f) {
   if (!f.cost) return;
@@ -56,7 +58,7 @@ function tlRow(x, nowMin) {
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
     const pl = byId(data.plan, x.id), real = pl && pl.cost > 0 && showPrice() ? ` <small class="tl-real">${eur(pl.cost)}</small>` : '';
-    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}"${pl && pl.cat ? ` style="--pc:${expColor(pl.cat)}"` : ''}>${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] ? PLAN_ICON[x.pkind] + ' ' : ''}${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→<span class="tl-tm"> mañana</span></button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
+    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}"${planColor(pl) ? ` style="--pc:${planColor(pl)}"` : ''}>${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] ? PLAN_ICON[x.pkind] + ' ' : ''}${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→<span class="tl-tm"> mañana</span></button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
@@ -112,6 +114,13 @@ function catCard(c, g) {
   const swap = c.more ? `<button type="button" class="cc-swap" data-act="cat-menu" data-id="${esc(c.key)}" aria-expanded="${open}" aria-label="Ver todas las opciones de ${esc(c.cat)}" title="Ver todas las opciones">${open ? '▴' : '↻'}</button>` : '';
   const menu = open ? `<div class="cc-menu" role="menu"><button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>${c.all.map((o, i) => `<button type="button" class="cc-opt${o.ref === c.ref ? ' on' : ''}" role="menuitem" data-act="cat-sel" data-id="${esc(c.key)}" data-i="${i}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
   return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}" data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
+}
+function todayTaskCards(list) { // una tarea por categoría; primero la de más prioridad; ↻ para cambiar
+  const groups = new Map();
+  list.filter(t => !t.done).forEach(t => { const k = byId(data.spaces, t.spaceId) ? String(t.spaceId) : 'general'; (groups.get(k) || groups.set(k, []).get(k)).push(t); });
+  const cards = [...groups.entries()].map(([k, l]) => { l.sort((a, b) => PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)] || (a.date || '9999').localeCompare(b.date || '9999')); const key = 'tt|' + k, t = l[(ui.shuffle[key] || 0) % l.length], sp = byId(data.spaces, k); return { t, sp, key, n: l.length }; });
+  cards.sort((a, b) => PRIO_RANK[prioOf(a.t)] - PRIO_RANK[prioOf(b.t)]);
+  return cards.map(({ t, sp, key, n }) => `<div class="cat-card k-task" style="--cc:${spaceColor(sp)}"><button type="button" class="sugg-opt cc-main" data-act="task-plan" data-id="${esc(t.id)}"><small>${esc((sp ? sp.name : generalName()).toUpperCase())}</small><b>${esc(t.name)}</b><span>${prioOf(t)}${minOf(t) ? ' · ' + dur(minOf(t)) : ''}${t.date ? ' · ' + fmtDate(t.date) : ''}</span><em>▦</em></button><label class="cc-done" title="Marcar como hecha"><input type="checkbox" data-task="${esc(t.id)}" aria-label="Hecha"></label>${n > 1 ? `<button type="button" class="cc-swap" data-act="cat-swap" data-id="${esc(key)}" aria-label="Otra tarea de ${esc(sp ? sp.name : generalName())}" title="Otra tarea">↻</button>` : ''}</div>${same(ui.taskPlan, t.id) ? `<div class="cc-form">${taskPlanForm(t)}</div>` : ''}`).join('');
 }
 function catPicker() {
   const cats = orderedCats();

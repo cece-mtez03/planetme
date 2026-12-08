@@ -143,7 +143,7 @@ function hobbyBlock(cat, edit) {
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
-  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns()}<h3>${esc(cat)}</h3><label class="cat-color" title="Color de la categoría"><input type="color" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label>${cat === REST_CAT ? '' : `<button class="icon-btn" data-act="rename-stack" data-id="${esc(cat)}" aria-label="Renombrar la categoría ${esc(cat)}" title="Renombrar">✎</button>`}<button class="icon-btn" data-act="add-to-cat" data-id="${esc(cat)}" aria-label="Añadir un hobby a ${esc(cat)}" title="Añadir un hobby">＋</button></div>
+  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns()}<h3>${esc(cat)}</h3>${cat === REST_CAT ? '' : `<button class="icon-btn" data-act="rename-stack" data-id="${esc(cat)}" aria-label="Renombrar la categoría ${esc(cat)}" title="Renombrar">✎</button>`}<label class="cat-color" title="Color de la categoría"><input type="color" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label><button class="icon-btn" data-act="add-to-cat" data-id="${esc(cat)}" aria-label="Añadir un hobby a ${esc(cat)}" title="Añadir un hobby">＋</button></div>
     <div class="stack-col">${cards || empty}</div></div>`;
 }
 function renderBrain() {
@@ -152,7 +152,6 @@ function renderBrain() {
   const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
   $('#app').innerHTML = head('Mis hobbies') + `
-    <div class="section-head"><div><p class="eyebrow">TUS ACTIVIDADES</p><h2>Por categorías</h2></div></div>
     ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
     <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>
     <section class="panel" id="activity-form-panel">
