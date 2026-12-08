@@ -42,7 +42,6 @@ function applyHobbyHint(f) {
   if (!f.dataset.tminutes) f.minutes.value = s.minutes;
   if (!f.dataset.tenergy) f.energy.value = s.energy;
   if (stack && !f.dataset.tstack && !ui.newStack) f.stack.value = stack;
-  if (s.tags && !f.dataset.ttags) f.tags.value = s.tags;
   if (!f.dataset.tgoal) f.goal.value = s.goal;
   const d = new Date(), nowM = d.getHours() * 60 + d.getMinutes();
   const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowM) >= s.minutes);
@@ -134,10 +133,9 @@ function hobbyBlock(cat, edit) {
         <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, a.energy)}</select></label>
         <label class="fld"><span>Veces/semana</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Opcional" value="${goalOf(a) || ''}"></label>
       </div>
-      <input class="field" name="tags" placeholder="Etiquetas" value="${esc(a.tags || '')}" aria-label="Etiquetas">
       <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-edit">Cancelar</button></div></form></article>`;
     return `<article class="stack-card"><h3>${esc(a.name)}</h3>
-      <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p><span class="tiny">${esc(a.tags || '')}</span>
+      <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
       <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="icon-btn more-btn" data-act="hobby-menu" data-id="${esc(a.id)}" aria-label="Más acciones" aria-expanded="${same(ui.hobbyMenu, a.id)}">⋯</button></div>${same(ui.hobbyMenu, a.id) ? `<div class="task-menu"><button class="text-button" data-act="hobby-plan" data-id="${esc(a.id)}">▦ Agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">✎ Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">× Eliminar</button></div>` : ''}${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
@@ -152,22 +150,19 @@ function renderBrain() {
   const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
   $('#app').innerHTML = head('Mis hobbies') + `
-    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
-    <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>
     <section class="panel" id="activity-form-panel">
-      <h2>Añade un hobby</h2>
-      <form id="activity-form" class="form-grid" autocomplete="off">
-        <label class="fld span2"><span>Hobby</span><input class="field" name="name" placeholder="Ej. Hacer un puzzle" value="${esc(v.name)}" required></label>
-        <p class="hint span2" id="hobby-hint" aria-live="polite"></p>
-        <label class="fld"><span>Categoría</span><input class="field" name="stack" list="stack-list" placeholder="Sofá, Creatividad, Descanso…" value="${esc(v.stack)}" required></label>
-        <datalist id="stack-list">${stacks.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
-        <label class="fld"><span>Minutos por sesión</span><input class="field" name="minutes" type="number" min="5" max="300" step="5" value="${esc(v.minutes)}"></label>
-        <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, v.energy)}</select></label>
-        <label class="fld"><span>Veces por semana (opcional)</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Ej. 3" value="${goalOf(v) || ''}"></label>
-        <label class="fld span2"><span>Etiquetas</span><input class="field" name="tags" placeholder="Ej. sin preparar, sofá" value="${esc(v.tags)}"></label>
-        <div class="form-actions span2"><button class="primary">Guardar</button></div>
+      <form id="activity-form" class="form-row mini hobby-add" autocomplete="off">
+        <div class="add-line"><input class="field" name="name" placeholder="Nuevo hobby… (Ej. Hacer un puzzle)" value="${esc(v.name)}" required aria-label="Nuevo hobby"><button class="primary" aria-label="Añadir hobby">+</button></div>
+        <div class="mini-row"><input class="field cat-in" name="stack" list="stack-list" placeholder="Categoría" value="${esc(v.stack)}" required aria-label="Categoría">
+          <datalist id="stack-list">${stacks.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+          <input class="field num" name="minutes" type="number" min="5" max="300" step="5" value="${esc(v.minutes)}" aria-label="Minutos por sesión" title="Minutos por sesión">
+          <select name="energy" aria-label="Energía">${ENERGY.map(x => `<option value="${esc(x)}"${x === v.energy ? ' selected' : ''}>Energía ${esc(x.toLowerCase())}</option>`).join('')}</select>
+          <input class="field num" name="goal" type="number" min="0" max="14" placeholder="Veces/sem." value="${goalOf(v) || ''}" aria-label="Veces por semana (opcional)" title="Veces por semana (opcional)"></div>
+        <p class="hint" id="hobby-hint" aria-live="polite"></p>
       </form>
-    </section>`;
+    </section>
+    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
+    <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>`;
 }
 function autoSlot(len) { // primer rato de hoy, desde ahora, donde cabe sin pisar nada
   const n = new Date(); let c = Math.ceil(Math.max(n.getHours() * 60 + n.getMinutes(), toMin(data.settings.dayStart)) / 5) * 5; const end = toMin(data.settings.dayEnd);

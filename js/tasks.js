@@ -44,11 +44,11 @@ function spaceCard(sp) {
     ${list.some(t => t.done) ? `<details class="sugg-more done-fold"><summary>Completadas (${list.filter(t => t.done).length})</summary>${list.filter(t => t.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || '')).map(t => taskRow(t, false)).join('')}</details>` : ''}
   </article>`;
 }
-const taskAddForm = sel => `<form class="form-row mini" data-form="task-form">
+const taskAddForm = sel => { const sp = sel ? byId(data.spaces, sel) : null; return `<form class="form-row mini task-add" data-form="task-form" autocomplete="off">
         <div class="add-line"><input class="field" name="name" placeholder="Nueva tarea…" required aria-label="Nueva tarea"><button class="primary" aria-label="Añadir tarea">+</button></div>
-        <details class="more-opts"${sel === undefined ? '' : ' open'}><summary>Categoría, fecha, duración y repetición</summary><div class="mini-row"><select name="space" aria-label="Categoría"><option value=""${!sel ? ' selected' : ''}>${esc(generalName())}</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}"${same(sel, sp.id) ? ' selected' : ''}>${esc(sp.name)}</option>`).join('')}</select>
-          <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}</div></details>
-      </form>`;
+        <div class="mini-row"><input class="field cat-in" name="space" list="space-list" placeholder="Categoría" value="${esc(sp ? sp.name : '')}" aria-label="Categoría (escribe una nueva para crearla)" maxlength="40"><datalist id="space-list">${data.spaces.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
+          <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}</div>
+      </form>`; };
 const addDaysYmd = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
 function renderTaskDays() {
   const ts = today(), tom = addDaysYmd(1), wk = addDaysYmd(7);
@@ -61,12 +61,11 @@ function renderTaskDays() {
     ${done.length ? `<section class="panel"><details class="sugg-more"><summary>Completadas (${done.length})</summary>${done.map(t => taskRow(t)).join('')}</details></section>` : ''}`;
 }
 function renderTasks() {
-  const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Por espacio</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Por día</button></div>`;
-  if (ui.taskView === 'days') { $('#app').innerHTML = head('Mis tareas') + seg + renderTaskDays(); return; }
+  const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Ver por categoría</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Ver por día</button></div>`;
+  if (ui.taskView === 'days') { $('#app').innerHTML = seg + head('Mis tareas') + renderTaskDays(); return; }
   const loose = data.tasks.some(t => !t.spaceId || !byId(data.spaces, t.spaceId));
-  $('#app').innerHTML = head('Mis tareas') + seg + `
-    <div class="new-space">${ui.newSpace ? `<form id="space-form" class="form-row"><input class="field" name="name" placeholder="Ej. Trabajo, Máster, Belleza…" required maxlength="40" aria-label="Nombre de la categoría"><label class="cat-color" title="Color"><input type="color" name="color" value="${SPACE_COLORS[data.spaces.length % SPACE_COLORS.length]}" aria-label="Color"><span style="background:${SPACE_COLORS[data.spaces.length % SPACE_COLORS.length]}"></span></label><label class="check"><input type="checkbox" name="work"> Cuenta como trabajo</label><button class="primary">Crear</button><button type="button" class="text-button" data-act="new-space">Cancelar</button></form>` : '<button class="primary small" data-act="new-space">＋ Nueva categoría</button>'}</div>
+  $('#app').innerHTML = seg + head('Mis tareas') + `
+    <section class="panel" id="task-form-panel">${taskAddForm(ui.newTaskSpace)}</section>
         ${data.settings.spaceCustom ? '<p class="muted tiny sort-note"><button class="text-button" data-act="space-az">Volver al orden A–Z</button></p>' : ''}
-    <div class="stack-grid" data-ro="spaces">${orderedSpaces().map(spaceCard).join('')}${loose || !data.spaces.length ? spaceCard(null) : ''}</div>
-    <section class="panel" id="task-form-panel"><h2>Añade una tarea</h2>${taskAddForm(ui.newTaskSpace === undefined ? undefined : ui.newTaskSpace)}</section>`;
+    <div class="stack-grid" data-ro="spaces">${orderedSpaces().map(spaceCard).join('')}${loose || !data.spaces.length ? spaceCard(null) : ''}</div>`;
 }

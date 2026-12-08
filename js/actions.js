@@ -91,7 +91,6 @@ const actions = {
     const nb = $(`[data-ro="${box.dataset.ro}"] [data-ro-item="${CSS.escape(it.dataset.roItem)}"] [data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
   },
   'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; render(); },
-  'new-space': () => { ui.newSpace = !ui.newSpace; render(); if (ui.newSpace) { const i = $('#space-form input[name=name]'); if (i) i.focus(); } },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
   'cat-edit': id => { ui.catEdit = same(ui.catEdit, id) ? null : id; render(); },
@@ -99,7 +98,7 @@ const actions = {
   'hcat-merge': name => { const to = $('#cat-merge-to'); if (!to || !to.value) return; if (!confirm(`¿Unir «${name}» con «${to.value}»? Sus hobbies pasarán a «${to.value}».`)) return; mergeHobbyCat(name, to.value); ui.catEdit = null; save(); render(); },
   'hcat-del': name => { const n = data.activities.filter(a => a.stack === name).length; if (!confirm(`¿Eliminar la categoría «${name}»${n ? ` y sus ${n} hobbies` : ''}? Para conservar los hobbies, únela antes con otra.`)) return; const ids = data.activities.filter(a => a.stack === name).map(a => a.id); data.activities = data.activities.filter(a => a.stack !== name); data.plan = data.plan.filter(p => !(p.kind === 'hobby' && ids.some(i => same(i, p.refId)))); const st = data.settings; st.catOrder = (st.catOrder || []).filter(x => x !== name); st.hideCats = (st.hideCats || []).filter(x => x !== name); if (st.catColors) delete st.catColors[name]; ui.catEdit = null; save(); render(); },
   'space-edit': id => { ui.editSpace = same(ui.editSpace, id) ? null : id; render(); },
-  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { window.scrollTo({ top: 0, behavior: 'smooth' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'del-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
     if (!confirm(`¿Eliminar la categoría «${s.name}»? Sus tareas se mantienen, pero sin categoría.`)) return;

@@ -44,7 +44,9 @@ const forms = {
     save(); render(); window.scrollTo({ top: 0 });
   },
   'task-form': f => {
-    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
+    const sn = f.space.value.trim(); let sp = sn && data.spaces.find(x => norm(x.name) === norm(sn));
+    if (sn && !sp && norm(sn) !== norm(generalName())) { sp = { id: uid(), name: sn, work: WORK_RE.test(sn) }; data.spaces.push(sp); }
+    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: sp ? sp.id : '', minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
     save(); render();
   },
   'purge-form': f => { data.settings.purgeDays = +f.days.value || 0; ui.purged = ''; save(); render(); toast(data.settings.purgeDays ? 'Las completadas antiguas se borrarán solas ✓' : 'No se borrará nada ✓'); },
@@ -106,13 +108,6 @@ const forms = {
     Object.assign(t, { name: f.name.value.trim(), date: f.nodate.checked ? '' : f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
     ui.editTask = null; save(); render();
   },
-  'space-form': f => {
-    const name = f.name.value.trim(); if (!name) return;
-    if (data.spaces.some(x => norm(x.name) === norm(name)) || norm(name) === 'otros') { toast('Ya existe una categoría con ese nombre'); return; }
-    const work = f.work.checked, def = SPACE_COLORS[data.spaces.length % SPACE_COLORS.length];
-    const sp = { id: uid(), name, color: work && f.color.value === def ? WORK_COLOR : f.color.value, work };
-    data.spaces.push(sp); ui.newSpace = false; save(); render();
-  },
   'space-edit-form': f => {
     const n = f.name.value.trim(); if (!n) return;
     if (f.dataset.id === 'general') { data.settings.generalName = n; } else {
@@ -131,14 +126,14 @@ const forms = {
   },
   'activity-form': f => {
     const stk = f.stack.value.trim(), known = data.activities.map(a => a.stack).find(c => norm(c) === norm(stk));
-    const item = { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) };
+    const item = { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: '', goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) };
     data.activities.push({ id: uid(), ...item });
     ui.newStack = null; save(); render();
   },
   'activity-edit-form': f => {
     const a = byId(data.activities, f.dataset.id); if (!a) return;
     const stk = f.stack.value.trim(), known = data.activities.map(x => x.stack).find(c => norm(c) === norm(stk));
-    Object.assign(a, { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, tags: f.tags.value.trim(), goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) });
+    Object.assign(a, { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) });
     ui.editActivity = null; save(); render();
   },
   'event-form': f => {

@@ -910,3 +910,12 @@ html[data-phase="noche"] .topbar{background-color:#1b1829;background-image:radia
 .zona-cuenta .set-block.danger b{color:#ffb4a8}
 .zona-cuenta .set-block i{color:#cfc6e6}
 .zona-cuenta .danger-zone{border:0;padding:0;background:none}
+/* v55 */
+.task-add,.hobby-add{display:grid;gap:8px}
+.task-add .mini-row,.hobby-add .mini-row{display:flex;flex-wrap:wrap;gap:6px}
+.task-add .mini-row>*,.hobby-add .mini-row>*{flex:1 1 120px;min-width:0}
+.hobby-add .mini-row .num{flex:0 1 120px}
+.hobby-add .hint:empty{display:none}
+.hobby-add .hint{margin:0}
+.help-list details ul{margin:6px 0 4px;padding-left:18px;display:grid;gap:6px}
+.help-list details li{font-size:14px;line-height:1.45;color:var(--ink)}
