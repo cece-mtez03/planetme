@@ -20,7 +20,7 @@ const initial = {
   sky: { best: {}, seen: 0 },
   taskArchive: {},
   expenses: [],
-  settings: { dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6 },
+  settings: { dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', theme: 'galaxia', workLimit: 6 },
   activities: []
 };
 
@@ -174,7 +174,7 @@ function phaseOf(d, season) {
 }
 function themeNow() {
   const d = new Date(), t = data.settings;
-  const season = SEASONS[t.season] ? t.season : seasonOf(d);
+  const season = SEASONS[t.season] ? t.season : (SEASONS[t.theme] ? t.theme : t.theme === 'auto' ? seasonOf(d) : seasonOf(d));
   let phase = PHASES.includes(t.phase) ? t.phase : phaseOf(d, season);
   if (t.mode === 'dark') phase = 'noche';
   else if (t.mode === 'light' && phase === 'noche') phase = 'manana';
@@ -222,9 +222,42 @@ const BRAND = {
     '--btn': '#9289b5', '--btn-ink': '#1f1c2c'
   }
 };
+/* Temas: «Galaxia» es la paleta de marca; los demás giran sus tonos (lavanda → principal, melocotón → secundario). */
+Object.assign(BRAND.claro, { '--g1': '#2b2447', '--g2': '#3d2f5c', '--g3': '#5a3d62', '--tb1': '#2a2640', '--tb2': '#343044', '--tb3': '#4a4272', '--tn0': '#1b1829', '--tn1': '#171525', '--tn2': '#1f1b33', '--tn3': '#2f2850', '--star-a': 'rgba(146,137,181,.55)', '--star-b': 'rgba(214,166,146,.65)', '--neb-a': 'rgba(146,137,181,.20)', '--neb-b': 'rgba(232,201,187,.45)', '--neb-c': 'rgba(146,137,181,.12)' });
+Object.assign(BRAND.noche, { '--g1': '#2b2447', '--g2': '#3d2f5c', '--g3': '#5a3d62', '--tb1': '#2a2640', '--tb2': '#343044', '--tb3': '#4a4272', '--tn0': '#1b1829', '--tn1': '#171525', '--tn2': '#1f1b33', '--tn3': '#2f2850', '--star-a': 'rgba(247,243,239,.75)', '--star-b': 'rgba(232,201,187,.7)', '--neb-a': 'rgba(120,104,190,.30)', '--neb-b': 'rgba(232,150,150,.12)', '--neb-c': 'rgba(146,137,181,.18)' });
+const THEMES = {
+  galaxia: { name: 'Galaxia', note: 'La paleta de Planet Me' },
+  primavera: { name: 'Primavera', note: 'Verdes y rosas suaves', h: 148, h2: 350, s: 1.25 },
+  verano: { name: 'Verano', note: 'Turquesa y sol', h: 190, h2: 42, s: 1.35 },
+  otono: { name: 'Otoño', note: 'Terracota y ocre', h: 22, h2: 38, s: 1.25 },
+  invierno: { name: 'Invierno', note: 'Azul hielo', h: 212, h2: 195, s: 1.1 }
+};
+const THEME_KEEP = ['--danger', '--alta-bg', '--alta-fg'];
+function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+function hsl2rgb(h, s, l) { h = ((h % 360) + 360) % 360; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)].map(x => Math.round(x * 255)); }
+function shiftColor(r, g, b, th) {
+  const [h, s, l] = rgb2hsl(r, g, b); if (s < .04) return [r, g, b];
+  let nh;
+  if (h >= 225 && h <= 300) nh = th.h + (h - 253) * .6; else if (s > .18 && (h <= 45 || h > 300)) nh = th.h2 + ((h > 300 ? h - 360 : h) - 20) * .5; else return [r, g, b];
+  return hsl2rgb(nh, Math.min(1, s * th.s), l);
+}
+const themeCache = {};
+function themeTokens(id, night) {
+  const base = night ? BRAND.noche : BRAND.claro, th = THEMES[id];
+  if (!th || !th.h) return base;
+  const key = id + (night ? 'n' : 'd'); if (themeCache[key]) return themeCache[key];
+  const out = {};
+  for (const k in base) {
+    out[k] = THEME_KEEP.includes(k) ? base[k] : base[k]
+      .replace(/#([0-9a-f]{6})/gi, (m, x) => { const [r, g, b] = shiftColor(parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16), th); return '#' + [r, g, b].map(n => n.toString(16).padStart(2, '0')).join(''); })
+      .replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([.\d]+)\)/g, (m, r, g, b, a) => { const [R, G, B] = shiftColor(+r, +g, +b, th); return `rgba(${R}, ${G}, ${B}, ${a})`; });
+  }
+  return (themeCache[key] = out);
+}
+const themeId = () => { const t = data.settings.theme || 'galaxia'; return t === 'auto' ? seasonOf(new Date()) : (THEMES[t] ? t : 'galaxia'); };
 function applyTheme() {
   const { season, phase } = themeNow();
-  const v = phase === 'noche' ? BRAND.noche : BRAND.claro;
+  const v = themeTokens(themeId(), phase === 'noche');
   const root = document.documentElement;
   if (!root) return;
   for (const k in v) root.style.setProperty(k, v[k]);

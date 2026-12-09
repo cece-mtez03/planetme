@@ -251,6 +251,7 @@ const actions = {
     if (!confirm('¿Quitar todos los eventos importados desde .ics?')) return;
     data.events = data.events.filter(e => e.src !== 'ics'); save(); render();
   },
+  'set-theme': id => { data.settings.theme = (THEMES[id] || id === 'auto') ? id : 'galaxia'; data.settings.season = 'auto'; save(); applyTheme(); render(); },
   export: () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'planet-me-backup.json'; a.click();

@@ -122,7 +122,9 @@ function settingsSection(k) {
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
     <section class="panel"><h2>Tus datos son tuyos</h2>
       <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
-  if (k === 'look') return `<section class="panel"><h2>Aspecto</h2>
+  if (k === 'look') return `<section class="panel"><h2>Tema</h2>
+      <div class="theme-grid">${[...Object.keys(THEMES), 'auto'].map(id => { const cur = (data.settings.theme || 'galaxia') === id, tk = themeTokens(id === 'auto' ? seasonOf(new Date()) : id, false), th = THEMES[id] || { name: 'Según la estación', note: 'Cambia sola con el año' }; return `<button type="button" class="theme-card${cur ? ' on' : ''}" data-act="set-theme" data-id="${id}" aria-pressed="${cur}"><span class="theme-sw"><i style="background:${tk['--g1']}"></i><i style="background:${tk['--g3']}"></i><i style="background:${tk['--accent']}"></i><i style="background:${tk['--butter']}"></i></span><b>${th.name}</b><small>${th.note}</small></button>`; }).join('')}</div></section>
+    <section class="panel"><h2>Aspecto</h2>
       <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k2, n]) => `<option value="${k2}"${(data.settings.mode || 'auto') === k2 ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>`;
   if (k === 'prefs') return `<section class="panel"><h2>Aviso para descansar</h2>
       <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
