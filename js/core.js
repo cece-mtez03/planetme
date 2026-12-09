@@ -92,8 +92,8 @@ const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
 const SPACE_COLORS = ['#e0527e', '#f2b01e', '#2fa87a', '#f2762e', '#7b5cd6', '#1fa6b8', '#e5484d', '#c24fb0'], WORK_COLOR = '#3b82d6';
 const OLD_SPACE_COLORS = ['#c98bb9', '#e8b64a', '#8fb996', '#e6a06a', '#a99be0', '#6fc3b3', '#e58f8f', '#b3a58f', '#7fb6e6'];
-const spaceColor = sp => { if (!sp) return '#a9a3c4'; if (/^#[0-9a-f]{6}$/i.test(sp.color || '') && !COLORS.includes(sp.color) && !OLD_SPACE_COLORS.includes(sp.color.toLowerCase())) return sp.color; if (isWorkSpace(sp)) return WORK_COLOR; const l = data.spaces.filter(x => !isWorkSpace(x)), i = l.indexOf(sp); return SPACE_COLORS[(i < 0 ? 0 : i) % SPACE_COLORS.length]; };
-const taskCatHidden = id => !!id && (data.settings.hideTaskCats || []).some(x => same(x, id));
+const spaceColor = sp => { if (!sp) return /^#[0-9a-f]{6}$/i.test(data.settings.generalColor || '') ? data.settings.generalColor : '#a9a3c4'; if (/^#[0-9a-f]{6}$/i.test(sp.color || '') && !COLORS.includes(sp.color) && !OLD_SPACE_COLORS.includes(sp.color.toLowerCase())) return sp.color; if (isWorkSpace(sp)) return WORK_COLOR; const l = data.spaces.filter(x => !isWorkSpace(x)), i = l.indexOf(sp); return SPACE_COLORS[(i < 0 ? 0 : i) % SPACE_COLORS.length]; };
+const taskCatHidden = id => { if (!id || !byId(data.spaces, id)) id = 'general'; return (data.settings.hideTaskCats || []).some(x => same(x, id)); };
 const isWorkRoutine = r => (r.work !== undefined ? !!r.work : WORK_RE.test(r.name || ''));
 const catOfSpace = n => data.spaces.find(x => norm(x.name) === norm(n));
 function workMinutes(ds) {

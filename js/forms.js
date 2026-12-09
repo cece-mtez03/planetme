@@ -78,6 +78,7 @@ const forms = {
     data.spaces.push({ id: uid(), name: n, color: f.color.value, work: f.work.checked }); save(); render();
   },
   'cat-edit-form': f => { // categoría general: nombre, color, trabajo
+    if (f.dataset.id === 'general') { const n0 = f.name.value.trim(); if (!n0) return; if (data.spaces.some(x => norm(x.name) === norm(n0))) { toast('Ya existe una categoría con ese nombre'); return; } data.settings.generalName = n0; data.settings.generalColor = f.color.value; ui.catEdit = null; save(); render(); return; }
     const sp = byId(data.spaces, f.dataset.id), n = f.name.value.trim(); if (!sp || !n) return;
     if (data.spaces.some(x => x !== sp && norm(x.name) === norm(n))) { toast('Ya existe una categoría con ese nombre. Usa «Unir con…»'); return; }
     renameSpace(sp, n); sp.color = f.color.value; sp.work = f.work.checked; ui.catEdit = null; save(); render();
@@ -111,7 +112,7 @@ const forms = {
   },
   'space-edit-form': f => {
     const n = f.name.value.trim(); if (!n) return;
-    if (f.dataset.id === 'general') { data.settings.generalName = n; } else {
+    if (f.dataset.id === 'general') { data.settings.generalName = n; if (f.color) data.settings.generalColor = f.color.value; } else {
       const sp = byId(data.spaces, f.dataset.id); if (!sp) return;
       if (data.spaces.some(x => x !== sp && norm(x.name) === norm(n))) { toast('Ya existe una categoría con ese nombre'); return; }
       renameSpace(sp, n); sp.color = f.color.value; sp.work = f.work.checked;

@@ -34,7 +34,7 @@ function mergeHobbyCat(from, to) {
 }
 function spaceEdit(sp) {
   const id = sp ? sp.id : 'general';
-  if (!sp) return `<form class="space-edit" data-form="space-edit-form" data-id="general"><input class="field" name="name" value="${esc(generalName())}" required maxlength="40" aria-label="Nombre"><div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="space-edit" data-id="general">Cancelar</button></div></form>`;
+  if (!sp) return `<form class="space-edit" data-form="space-edit-form" data-id="general"><input class="field" name="name" value="${esc(generalName())}" required maxlength="40" aria-label="Nombre"><div class="edit-line">${colorField('color', spaceColor(null))}</div><div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="space-edit" data-id="general">Cancelar</button></div></form>`;
   return `<form class="space-edit" data-form="space-edit-form" data-id="${esc(id)}">
     <input class="field" name="name" value="${esc(sp.name)}" required maxlength="40" aria-label="Nombre de la categoría">
     <div class="edit-line"><label class="cat-color" title="Color de la categoría"><input type="color" name="color" value="${spaceColor(sp)}" aria-label="Color de la categoría"><span style="background:${spaceColor(sp)}"></span></label>
@@ -63,7 +63,7 @@ const taskAddForm = sel => { const sp = sel ? byId(data.spaces, sel) : null; ret
       </form>`; };
 const addDaysYmd = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
 function taskTools() {
-  const hid = data.spaces.filter(sp => taskCatHidden(sp.id)).length;
+  const hid = data.spaces.filter(sp => taskCatHidden(sp.id)).length + (taskCatHidden('') ? 1 : 0);
   return filterBar('task', 'Buscar tarea…', ui.tq, ui.tf, TASK_FILTERS) + (hid ? `<p class="muted tiny hid-note">${hid} categoría${hid === 1 ? '' : 's'} oculta${hid === 1 ? '' : 's'} en Mis tareas. <button class="text-button" data-act="open-cats">Gestionar</button></p>` : '');
 }
 function renderTaskDays() {
@@ -81,7 +81,7 @@ function renderTasks() {
   const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Ver por categoría</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Ver por día</button></div>`;
   if (ui.taskView === 'days') { $('#app').innerHTML = seg + head('Mis tareas') + renderTaskDays(); return; }
   const loose = data.tasks.some(t => !t.spaceId || !byId(data.spaces, t.spaceId));
-  const cards = orderedSpaces().filter(sp => !taskCatHidden(sp.id)).map(spaceCard).join('') + (loose || !data.spaces.length ? spaceCard(null) : '');
+  const cards = orderedSpaces().filter(sp => !taskCatHidden(sp.id)).map(spaceCard).join('') + ((loose || !data.spaces.length) && !taskCatHidden('') ? spaceCard(null) : '');
   $('#app').innerHTML = seg + head('Mis tareas') + taskTools() + `
     ${data.settings.spaceCustom ? '<p class="muted tiny sort-note"><button class="text-button" data-act="space-az">Volver al orden A–Z</button></p>' : ''}
     ${cards ? `<div class="stack-grid" data-ro="spaces">${cards}</div>` : '<section class="panel"><p class="empty">No hay tareas que coincidan.</p></section>'}
