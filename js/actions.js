@@ -93,12 +93,14 @@ const actions = {
   'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; render(); },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
+  'open-cats': () => { ui.prev = ui.view; page('settings'); ui.settingsSec = 'cats'; render(); },
+  'cat-vis': id => { const l = data.settings.hideTaskCats || []; data.settings.hideTaskCats = l.some(x => same(x, id)) ? l.filter(x => !same(x, id)) : [...l, id]; save(); render(); },
   'cat-edit': id => { ui.catEdit = same(ui.catEdit, id) ? null : id; render(); },
   'cat-merge': id => { const to = $('#cat-merge-to'); if (!to || !to.value) return; const a = byId(data.spaces, id), b = byId(data.spaces, to.value); if (!a || !b) return; if (!confirm(`¿Unir «${a.name}» con «${b.name}»? Sus tareas, planes y gastos pasarán a «${b.name}».`)) return; mergeSpaces(a.id, b.id); ui.catEdit = null; save(); render(); },
   'hcat-merge': name => { const to = $('#cat-merge-to'); if (!to || !to.value) return; if (!confirm(`¿Unir «${name}» con «${to.value}»? Sus hobbies pasarán a «${to.value}».`)) return; mergeHobbyCat(name, to.value); ui.catEdit = null; save(); render(); },
   'hcat-del': name => { const n = data.activities.filter(a => a.stack === name).length; if (!confirm(`¿Eliminar la categoría «${name}»${n ? ` y sus ${n} hobbies` : ''}? Para conservar los hobbies, únela antes con otra.`)) return; const ids = data.activities.filter(a => a.stack === name).map(a => a.id); data.activities = data.activities.filter(a => a.stack !== name); data.plan = data.plan.filter(p => !(p.kind === 'hobby' && ids.some(i => same(i, p.refId)))); const st = data.settings; st.catOrder = (st.catOrder || []).filter(x => x !== name); st.hideCats = (st.hideCats || []).filter(x => x !== name); if (st.catColors) delete st.catColors[name]; ui.catEdit = null; save(); render(); },
   'space-edit': id => { ui.editSpace = same(ui.editSpace, id) ? null : id; render(); },
-  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { window.scrollTo({ top: 0, behavior: 'smooth' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'del-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
     if (!confirm(`¿Eliminar la categoría «${s.name}»? Sus tareas se mantienen, pero sin categoría.`)) return;
@@ -165,10 +167,10 @@ const actions = {
       save(); render();
     }
   },
-  'add-to-cat': name => { ui.newStack = name; ui.editActivity = null; render(); const p = $('#activity-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'add-to-cat': name => { ui.newStack = name; ui.editActivity = null; render(); const p = $('#activity-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'cat-az': () => { data.settings.catCustom = false; data.settings.catOrder = []; save(); render(); },
   'space-az': () => { data.settings.spaceCustom = false; data.settings.spaceOrder = []; save(); render(); },
-  'slot-add': (id, b) => { ui.slot = { ds: b.dataset.ds, s: +b.dataset.s, e: +b.dataset.e }; ui.calEdit = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'slot-add': (id, b) => { ui.slot = { ds: b.dataset.ds, s: +b.dataset.s, e: +b.dataset.e }; ui.calEdit = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'cal-routine': (id, b) => { ui.calRoutine = { id, ds: b.dataset.ds }; ui.calEdit = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'cal-edit': id => { ui.calEdit = id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'cal-tab': id => { ui.calTab = id === 'planes' ? 'planes' : 'semana'; ui.slot = null; ui.calEdit = null; ui.calRoutine = null; render(); },

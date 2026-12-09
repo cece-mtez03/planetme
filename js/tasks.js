@@ -1,10 +1,20 @@
 'use strict';
 /* ---------- Tareas con espacios ---------- */
 const generalName = () => (data.settings.generalName || '').trim() || 'General';
+const TASK_FILTERS = [['', 'Todas'], ['alta', 'Prioridad alta'], ['hoy', 'Para hoy'], ['fecha', 'Con fecha'], ['sinfecha', 'Sin fecha'], ['rep', 'Que se repiten']];
+const taskFiltering = () => !!(ui.tq || ui.tf);
+function taskVisible(t) {
+  if (taskCatHidden(t.spaceId)) return false;
+  if (ui.tq && !norm(t.name).includes(norm(ui.tq))) return false;
+  const f = ui.tf; if (!f) return true;
+  return f === 'alta' ? prioOf(t) === 'Alta' : f === 'hoy' ? t.date === today() : f === 'fecha' ? !!t.date : f === 'sinfecha' ? !t.date : f === 'rep' ? !!t.repeat : true;
+}
+const filterBar = (id, ph, q, f, list) => `<div class="filter-bar"><input type="search" class="field" id="${id}-q" placeholder="${ph}" value="${esc(q || '')}" aria-label="${ph}" autocomplete="off"><select id="${id}-f" aria-label="Filtrar">${list.map(([v, n]) => `<option value="${esc(v)}"${(f || '') === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
 function renameSpace(sp, n) { // el nombre también vive en los planes y gastos que la usan
-  const old = sp.name; data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(old)) p.cat = n; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(old)) x.cat = n; }); sp.name = n;
+  const old = sp.name; data.routines.forEach(r => { if (r.cat && norm(r.cat) === norm(old)) r.cat = n; }); data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(old)) p.cat = n; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(old)) x.cat = n; }); sp.name = n;
 }
 function deleteSpace(sp) {
+  data.routines.forEach(r => { if (r.cat && norm(r.cat) === norm(sp.name)) delete r.cat; });
   data.tasks.forEach(t => { if (same(t.spaceId, sp.id)) t.spaceId = ''; });
   data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(sp.name)) delete p.cat; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(sp.name)) x.cat = 'Otros'; });
   data.spaces = data.spaces.filter(x => !same(x.id, sp.id));
@@ -12,6 +22,7 @@ function deleteSpace(sp) {
 function mergeSpaces(fromId, toId) {
   const a = byId(data.spaces, fromId), b = byId(data.spaces, toId); if (!a || !b || a === b) return;
   data.tasks.forEach(t => { if (same(t.spaceId, a.id)) t.spaceId = b.id; });
+  data.routines.forEach(r => { if (r.cat && norm(r.cat) === norm(a.name)) r.cat = b.name; });
   data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(a.name)) p.cat = b.name; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(a.name)) x.cat = b.name; });
   if (isWorkSpace(a)) b.work = true;
   data.spaces = data.spaces.filter(x => x !== a);
@@ -33,8 +44,9 @@ function spaceEdit(sp) {
 function spaceCard(sp) {
   const id = sp ? sp.id : '';
   const list = data.tasks
-    .filter(t => sp ? same(t.spaceId, sp.id) : !t.spaceId || !byId(data.spaces, t.spaceId))
+    .filter(t => (sp ? same(t.spaceId, sp.id) : !t.spaceId || !byId(data.spaces, t.spaceId)) && taskVisible(t))
     .sort((a, b) => (a.done - b.done) || (PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]) || (a.date || '9999').localeCompare(b.date || '9999'));
+  if (taskFiltering() && !list.length) return '';
   const pend = list.filter(t => !t.done).length;
   const name = sp ? sp.name : generalName(), color = spaceColor(sp), eid = sp ? sp.id : 'general';
   return `<article class="stack-card space-card" style="--cc:${color}"${sp ? ` data-ro-item="${esc(sp.id)}"` : ''}>
@@ -50,22 +62,28 @@ const taskAddForm = sel => { const sp = sel ? byId(data.spaces, sel) : null; ret
           <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}</div>
       </form>`; };
 const addDaysYmd = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
+function taskTools() {
+  const hid = data.spaces.filter(sp => taskCatHidden(sp.id)).length;
+  return filterBar('task', 'Buscar tarea…', ui.tq, ui.tf, TASK_FILTERS) + (hid ? `<p class="muted tiny hid-note">${hid} categoría${hid === 1 ? '' : 's'} oculta${hid === 1 ? '' : 's'} en Mis tareas. <button class="text-button" data-act="open-cats">Gestionar</button></p>` : '');
+}
 function renderTaskDays() {
   const ts = today(), tom = addDaysYmd(1), wk = addDaysYmd(7);
-  const pend = data.tasks.filter(t => !t.done).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]);
+  const pend = data.tasks.filter(t => !t.done && taskVisible(t)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]);
   const groups = [['Atrasadas', t => t.date && t.date < ts, 'late'], ['Hoy', t => t.date === ts], ['Mañana', t => t.date === tom], ['Esta semana', t => t.date > tom && t.date <= wk], ['Más adelante', t => t.date > wk], ['Sin fecha', t => !t.date]];
-  const done = data.tasks.filter(t => t.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const done = data.tasks.filter(t => t.done && taskVisible(t)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
   const html = groups.map(([name, fn, cls]) => { const l = pend.filter(fn); return l.length ? `<section class="panel day-group ${cls || ''}"><div class="section-head"><div><h2>${name}</h2></div><small class="muted">${l.length}</small></div>${l.map(t => taskRow(t)).join('')}</section>` : ''; }).join('');
-  return `<section class="panel">${taskAddForm()}</section>
+  return `${taskTools()}
     ${html || '<section class="panel"><p class="empty">Sin tareas pendientes. ¡Disfruta del día! ✦ <button class="text-button" data-act="capture-open">¿Apuntas algo?</button></p></section>'}
-    ${done.length ? `<section class="panel"><details class="sugg-more"><summary>Completadas (${done.length})</summary>${done.map(t => taskRow(t)).join('')}</details></section>` : ''}`;
+    ${done.length ? `<section class="panel"><details class="sugg-more"><summary>Completadas (${done.length})</summary>${done.map(t => taskRow(t)).join('')}</details></section>` : ''}
+    <section class="panel" id="task-form-panel">${taskAddForm()}</section>`;
 }
 function renderTasks() {
   const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Ver por categoría</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Ver por día</button></div>`;
   if (ui.taskView === 'days') { $('#app').innerHTML = seg + head('Mis tareas') + renderTaskDays(); return; }
   const loose = data.tasks.some(t => !t.spaceId || !byId(data.spaces, t.spaceId));
-  $('#app').innerHTML = seg + head('Mis tareas') + `
-    <section class="panel" id="task-form-panel">${taskAddForm(ui.newTaskSpace)}</section>
-        ${data.settings.spaceCustom ? '<p class="muted tiny sort-note"><button class="text-button" data-act="space-az">Volver al orden A–Z</button></p>' : ''}
-    <div class="stack-grid" data-ro="spaces">${orderedSpaces().map(spaceCard).join('')}${loose || !data.spaces.length ? spaceCard(null) : ''}</div>`;
+  const cards = orderedSpaces().filter(sp => !taskCatHidden(sp.id)).map(spaceCard).join('') + (loose || !data.spaces.length ? spaceCard(null) : '');
+  $('#app').innerHTML = seg + head('Mis tareas') + taskTools() + `
+    ${data.settings.spaceCustom ? '<p class="muted tiny sort-note"><button class="text-button" data-act="space-az">Volver al orden A–Z</button></p>' : ''}
+    ${cards ? `<div class="stack-grid" data-ro="spaces">${cards}</div>` : '<section class="panel"><p class="empty">No hay tareas que coincidan.</p></section>'}
+    <section class="panel" id="task-form-panel">${taskAddForm(ui.newTaskSpace)}</section>`;
 }

@@ -11,7 +11,7 @@ const TR_TIMES = (() => { const a = []; for (let m = 0; m <= 1410; m += 30) a.pu
 const typeRoutines = k => data.routines.filter(r => norm(r.name) === k);
 function typeList() { // un «tipo» por cada nombre de rutina (Trabajo, Comida…)
   const m = new Map();
-  data.routines.forEach(r => { const k = norm(r.name); if (!m.has(k)) m.set(k, { k, id: r.id, name: r.name, color: routineColor(r), work: isWorkRoutine(r) }); });
+  data.routines.forEach(r => { const k = norm(r.name); if (!m.has(k)) m.set(k, { k, id: r.id, name: r.name, color: routineColor(r), work: isWorkRoutine(r), cat: r.cat || '' }); });
   return [...m.values()];
 }
 function typeMap(k) { // {día: [{start,end}]} ordenado
@@ -27,15 +27,16 @@ function typeSave(k, map, meta) { // reconstruye las rutinas del tipo a partir d
   WEEK_ORDER.forEach(d => map[d].forEach(x => { const key = x.start + '|' + x.end; if (!g.has(key)) g.set(key, { start: x.start, end: x.end, days: [] }); g.get(key).days.push(d); }));
   const pos = data.routines.findIndex(r => norm(r.name) === k);
   data.routines = data.routines.filter(r => norm(r.name) !== k);
-  const nr = [...g.values()].map(x => ({ id: uid(), name: meta.name, color: meta.color, work: !!meta.work, days: x.days, start: x.start, end: x.end, over: over[x.start + '|' + x.end] || {} }));
+  const nr = [...g.values()].map(x => ({ id: uid(), name: meta.name, color: meta.color, work: !!meta.work, ...(meta.cat ? { cat: meta.cat } : {}), days: x.days, start: x.start, end: x.end, over: over[x.start + '|' + x.end] || {} }));
   data.routines.splice(pos < 0 ? data.routines.length : pos, 0, ...nr);
 }
-const typeMeta = k => { const r = typeRoutines(k)[0]; return r ? { name: r.name, color: routineColor(r), work: isWorkRoutine(r) } : null; };
+const typeMeta = k => { const r = typeRoutines(k)[0]; return r ? { name: r.name, color: routineColor(r), work: isWorkRoutine(r), cat: r.cat || '' } : null; };
+const catOpts = cur => `<option value="">Sin categoría (elegir color)</option>${[...planCats()].sort((a, b) => a.localeCompare(b, 'es')).map(c => `<option${cur && norm(c) === norm(cur) ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
 function typeCard(t) {
   const map = typeMap(t.k), open = ui.rtOpen === t.k, tot = WEEK_ORDER.filter(d => map[d].length).length;
   const sel = (cur, f, d, i) => `<select class="rt-sel" data-tr="${f}" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="${f === 'start' ? 'Desde' : 'Hasta'}">${(TR_TIMES.includes(cur) ? TR_TIMES : [...TR_TIMES, cur].sort()).map(x => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
   const body = open ? `<div class="rt-body">
-      <div class="rt-meta"><input class="field" data-tr="name" data-k="${esc(t.k)}" value="${esc(t.name)}" aria-label="Nombre"><input class="color-in" type="color" data-tr="color" data-k="${esc(t.k)}" value="${esc(t.color)}" aria-label="Color"><label class="check"><input type="checkbox" data-tr="work" data-k="${esc(t.k)}"${t.work ? ' checked' : ''}> Es trabajo</label></div>
+      <div class="rt-meta"><input class="field" data-tr="name" data-k="${esc(t.k)}" value="${esc(t.name)}" aria-label="Nombre"><select data-tr="cat" data-k="${esc(t.k)}" aria-label="Categoría (toma su color)">${catOpts(t.cat)}</select>${t.cat ? '' : `<input class="color-in" type="color" data-tr="color" data-k="${esc(t.k)}" value="${esc(t.color)}" aria-label="Color">`}<label class="check"><input type="checkbox" data-tr="work" data-k="${esc(t.k)}"${t.work ? ' checked' : ''}> Es trabajo</label></div>
       ${WEEK_ORDER.map(d => `<div class="rt-day"><b>${DAY_SHORT[d]}</b><div class="rt-ranges">${map[d].map((x, i) => `<span class="rt-range">${sel(x.start, 'start', d, i)}<span>–</span>${sel(x.end, 'end', d, i)}<button type="button" class="icon-btn" data-act="tr-del" data-k="${esc(t.k)}" data-dow="${d}" data-i="${i}" aria-label="Quitar este tramo">×</button></span>`).join('') || '<span class="muted tiny">Libre</span>'}<button type="button" class="text-button tp-btn" data-act="tr-add" data-k="${esc(t.k)}" data-dow="${d}">＋ ${map[d].length ? 'otro tramo' : 'poner horas'}</button>${map[d].length ? `<button type="button" class="text-button tp-btn" data-act="tr-copy" data-k="${esc(t.k)}" data-dow="${d}" title="Copiar este horario de lunes a viernes">⧉ L–V</button>` : ''}</div></div>`).join('')}
       <div class="card-actions"><button type="button" class="text-button danger" data-act="del-brush" data-id="${esc(t.id)}">Quitar «${esc(t.name)}» de toda la semana</button></div></div>` : '';
   return `<div class="rtype${open ? ' open' : ''}" style="--rc:${t.color}"><button type="button" class="rt-head" data-act="rt-toggle" data-k="${esc(t.k)}" aria-expanded="${open}"><i class="rdot"></i><b>${esc(t.name)}</b><small class="muted">${tot ? tot + (tot === 1 ? ' día' : ' días') : ''}</small><span class="grow"></span><span>${open ? '▴' : '▾'}</span></button>${body}</div>`;
@@ -67,9 +68,9 @@ const userTpls = () => Array.isArray(data.settings.weekTemplates) ? data.setting
 const allTpls = () => [...TPL_BUILTIN.map(t => ({ ...t, builtin: true })), ...userTpls()];
 function tplPanel() {
   const row = t => `<div class="tpl-row"><div><b>${esc(t.name)}</b><small class="muted">${esc(t.desc || ((t.routines || []).length + ' bloques de tu semana'))}</small></div><span class="grow"></span><button type="button" class="text-button" data-act="tpl-apply" data-id="${esc(t.id)}">Usar</button>${t.builtin ? '' : `<button type="button" class="icon-btn" data-act="tpl-del" data-id="${esc(t.id)}" aria-label="Borrar la plantilla ${esc(t.name)}">×</button>`}</div>`;
-  return `<h3 class="sub-title">Plantillas de semana</h3>
+  return `<details class="sugg-more tpl-wrap"><summary>¿Prefieres partir de una plantilla de semana?</summary>
     <div class="tpl-list">${allTpls().map(row).join('')}</div>
-    <form id="tpl-form" class="form-row"><input class="field" name="name" placeholder="Nombre: Semana de exámenes…" required aria-label="Nombre de la plantilla"${data.routines.length ? '' : ' disabled'}><button class="primary small"${data.routines.length ? '' : ' disabled'}>Guardar mi semana actual</button></form>`;
+    <form id="tpl-form" class="form-row"><input class="field" name="name" placeholder="Nombre: Semana de exámenes…" required aria-label="Nombre de la plantilla"${data.routines.length ? '' : ' disabled'}><button class="primary small"${data.routines.length ? '' : ' disabled'}>Guardar mi semana actual</button></form></details>`;
 }
 
 function hoursPanel() {
@@ -83,7 +84,8 @@ function hoursPanel() {
     <h3 class="sub-title">Tu semana</h3>
     <div class="rtypes">${typeList().map(typeCard).join('') || '<small class="muted">Aún no tienes nada en tu semana. Crea el primero aquí abajo.</small>'}</div>
     <form id="brush-form" class="form-row brush-form"><input class="field" name="name" placeholder="Nuevo: Trabajo, Comida, Gimnasio…" required aria-label="Nombre">
-      <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[typeList().length % ROUTINE_COLORS.length]}" aria-label="Color">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+      <label class="fld"><span>Categoría</span><select name="cat" aria-label="Categoría (toma su color)">${catOpts('')}</select></label>
+      <div class="swatches"><input class="color-in" type="color" name="color" value="${ROUTINE_COLORS[typeList().length % ROUTINE_COLORS.length]}" aria-label="Color (si no eliges categoría)">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
       <label class="check"><input type="checkbox" name="work"> Es trabajo</label><button class="primary small">Crear</button></form>
     ${tplPanel()}
     <h3 class="sub-title">Días libres</h3>
@@ -103,7 +105,8 @@ function hoursPanel() {
       <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${esc(rv.start)}" required></label>
       <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(rv.end)}" required></label>
       <div class="fld span2"><span>Días</span><div class="days">${WEEK_ORDER.map(d => `<label><input type="checkbox" name="day" value="${d}"${rv.days.includes(d) ? ' checked' : ''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
-      <div class="fld span2"><span>Color</span><div class="swatches"><input class="color-in" type="color" name="color" value="${esc(routineColor(rv))}" aria-label="Color de la rutina">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+      <label class="fld span2"><span>Categoría (toma su color)</span><select name="cat" aria-label="Categoría">${catOpts(rv.cat)}</select></label>
+      <div class="fld span2"><span>Color (si no eliges categoría)</span><div class="swatches"><input class="color-in" type="color" name="color" value="${esc(routineColor(rv))}" aria-label="Color de la rutina">${ROUTINE_COLORS.map(c => `<button type="button" class="sw" data-act="pick-color" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
       <label class="check span2"><input type="checkbox" name="work"${isWorkRoutine(rv) ? ' checked' : ''}> Cuenta como trabajo</label>
       <div class="form-actions span2"><button class="primary">${er ? 'Guardar cambios' : 'Añadir rutina'}</button>${er ? '<button type="button" class="text-button" data-act="cancel-routine-edit">Cancelar</button>' : ''}</div>
     </form>

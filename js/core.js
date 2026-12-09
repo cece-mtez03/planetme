@@ -90,15 +90,19 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 /* ---------- Trabajo, tracker y variedad ---------- */
 const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
-const SPACE_COLORS = ['#c98bb9', '#e8b64a', '#8fb996', '#e6a06a', '#a99be0', '#6fc3b3', '#e58f8f', '#b3a58f'], WORK_COLOR = '#7fb6e6';
-const spaceColor = sp => { if (!sp) return '#a9a3c4'; if (/^#[0-9a-f]{6}$/i.test(sp.color || '') && !COLORS.includes(sp.color)) return sp.color; if (isWorkSpace(sp)) return WORK_COLOR; const l = data.spaces.filter(x => !isWorkSpace(x)), i = l.indexOf(sp); return SPACE_COLORS[(i < 0 ? 0 : i) % SPACE_COLORS.length]; };
+const SPACE_COLORS = ['#e0527e', '#f2b01e', '#2fa87a', '#f2762e', '#7b5cd6', '#1fa6b8', '#e5484d', '#c24fb0'], WORK_COLOR = '#3b82d6';
+const OLD_SPACE_COLORS = ['#c98bb9', '#e8b64a', '#8fb996', '#e6a06a', '#a99be0', '#6fc3b3', '#e58f8f', '#b3a58f', '#7fb6e6'];
+const spaceColor = sp => { if (!sp) return '#a9a3c4'; if (/^#[0-9a-f]{6}$/i.test(sp.color || '') && !COLORS.includes(sp.color) && !OLD_SPACE_COLORS.includes(sp.color.toLowerCase())) return sp.color; if (isWorkSpace(sp)) return WORK_COLOR; const l = data.spaces.filter(x => !isWorkSpace(x)), i = l.indexOf(sp); return SPACE_COLORS[(i < 0 ? 0 : i) % SPACE_COLORS.length]; };
+const taskCatHidden = id => !!id && (data.settings.hideTaskCats || []).some(x => same(x, id));
 const isWorkRoutine = r => (r.work !== undefined ? !!r.work : WORK_RE.test(r.name || ''));
+const catOfSpace = n => data.spaces.find(x => norm(x.name) === norm(n));
 function workMinutes(ds) {
   const dow = parseYmd(ds).getDay();
   return data.routines.filter(r => r.days.includes(dow) && isWorkRoutine(r)).reduce((t, r) => { const w = routineOn(r, ds); return w ? t + Math.max(0, toMin(w.end) - toMin(w.start)) : t; }, 0);
 }
 const ROUTINE_COLORS = ['#7fb6e6', '#8fb996', '#e8b64a', '#d98a8a', '#c58ad8', '#e6a06a', '#6fb7b0', '#b3a58f'];
-const routineColor = r => /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : (isWorkRoutine(r) ? '#7fb6e6' : '#b3a58f');
+const routineColor = r => { const sp = r.cat && data.spaces.find(x => norm(x.name) === norm(r.cat)); if (sp) return spaceColor(sp); return routineColorRaw(r); };
+const routineColorRaw = r => /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : (isWorkRoutine(r) ? '#7fb6e6' : '#b3a58f');
 const isDayOff = ds => (data.settings.daysOff || []).includes(ds);
 function routineOn(r, ds) { // ¿cuenta esta rutina ese día? (con sus cambios solo para ese día)
   if (!r.days.includes(parseYmd(ds).getDay())) return null;
@@ -247,6 +251,7 @@ function hobbySeg() {
 }
 function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
+  if (autoDonePlans()) save();
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());

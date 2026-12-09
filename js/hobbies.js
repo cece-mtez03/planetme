@@ -121,8 +121,16 @@ function renderTracker() {
     </section>`;
 }
 
+const HOBBY_FILTERS = [['', 'Todos'], ['Baja', 'Energía baja'], ['Media', 'Energía media'], ['Alta', 'Energía alta'], ['obj', 'Con objetivo semanal'], ['pend', 'Pendientes esta semana'], ['nunca', 'Aún sin hacer']];
+const hobbyFiltering = () => !!(ui.hq || ui.hf);
+function hobbyVisible(a) {
+  if (ui.hq && !norm(a.name).includes(norm(ui.hq))) return false;
+  const f = ui.hf; if (!f) return true;
+  return ENERGY.includes(f) ? a.energy === f : f === 'obj' ? goalOf(a) > 0 : f === 'pend' ? goalOf(a) > 0 && weekCount(a.id) < goalOf(a) : f === 'nunca' ? !lastDone(a.id) : true;
+}
 function hobbyBlock(cat, edit) {
-  const acts = data.activities.filter(a => a.stack === cat);
+  const acts = data.activities.filter(a => a.stack === cat && (hobbyVisible(a) || (edit && same(edit.id, a.id))));
+  if (hobbyFiltering() && !acts.length) return '';
   const cards = acts.map(a => {
     const wk = weekCount(a.id), g = goalOf(a), tn = logsOf(a.id).filter(l => l.date === today()).length;
     if (edit && same(edit.id, a.id)) return `<article class="stack-card editing"><form class="task-edit" data-form="activity-edit-form" data-id="${esc(a.id)}" autocomplete="off">
@@ -141,7 +149,7 @@ function hobbyBlock(cat, edit) {
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);
-  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns()}<h3>${esc(cat)}</h3>${cat === REST_CAT ? '' : `<button class="icon-btn" data-act="rename-stack" data-id="${esc(cat)}" aria-label="Renombrar la categoría ${esc(cat)}" title="Renombrar">✎</button>`}<label class="cat-color" title="Color de la categoría"><input type="color" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label><button class="icon-btn" data-act="add-to-cat" data-id="${esc(cat)}" aria-label="Añadir un hobby a ${esc(cat)}" title="Añadir un hobby">＋</button></div>
+  return `<div class="hobby-group${cat === REST_CAT ? ' rest-group' : ''}" data-ro-item="${esc(cat)}" style="--cc:${col}"><div class="stack-head">${cat === REST_CAT ? '<span class="grip off" aria-hidden="true"></span>' : '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns()}<h3>${esc(cat)}</h3>${cat === REST_CAT ? '' : `<button class="icon-btn" data-act="rename-stack" data-id="${esc(cat)}" aria-label="Renombrar la categoría ${esc(cat)}" title="Renombrar">✎</button>`}<label class="cat-color" title="Color de la categoría"><input type="color" data-pal="pastel" data-catcolor="${esc(cat)}" value="${col}" aria-label="Color de ${esc(cat)}"><span style="background:${col}"></span></label><button class="icon-btn" data-act="add-to-cat" data-id="${esc(cat)}" aria-label="Añadir un hobby a ${esc(cat)}" title="Añadir un hobby">＋</button></div>
     <div class="stack-col">${cards || empty}</div></div>`;
 }
 function renderBrain() {
@@ -149,7 +157,10 @@ function renderBrain() {
   const stacks = orderedCats();
   const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
-  $('#app').innerHTML = head('Mis hobbies') + `
+  const groups = stacks.map(c => hobbyBlock(c, edit)).join('');
+  $('#app').innerHTML = head('Mis hobbies') + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
+    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
+    ${groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}
     <section class="panel" id="activity-form-panel">
       <form id="activity-form" class="form-row mini hobby-add" autocomplete="off">
         <div class="add-line"><input class="field" name="name" placeholder="Nuevo hobby… (Ej. Hacer un puzzle)" value="${esc(v.name)}" required aria-label="Nuevo hobby"><button class="primary" aria-label="Añadir hobby">+</button></div>
@@ -160,9 +171,7 @@ function renderBrain() {
           <input class="field num" name="goal" type="number" min="0" max="14" placeholder="Veces/sem." value="${goalOf(v) || ''}" aria-label="Veces por semana (opcional)" title="Veces por semana (opcional)"></div>
         <p class="hint" id="hobby-hint" aria-live="polite"></p>
       </form>
-    </section>
-    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
-    <div class="hobby-groups" data-ro="cats">${stacks.map(c => hobbyBlock(c, edit)).join('')}</div>`;
+    </section>`;
 }
 function autoSlot(len) { // primer rato de hoy, desde ahora, donde cabe sin pisar nada
   const n = new Date(); let c = Math.ceil(Math.max(n.getHours() * 60 + n.getMinutes(), toMin(data.settings.dayStart)) / 5) * 5; const end = toMin(data.settings.dayEnd);

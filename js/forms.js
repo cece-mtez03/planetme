@@ -58,7 +58,8 @@ const forms = {
   },
   'brush-form': f => {
     const name = f.name.value.trim(), k = norm(name); if (!k) return;
-    if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked, days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
+    const bsp = catOfSpace(f.cat.value);
+    if (!typeRoutines(k).length) data.routines.push({ id: uid(), name, color: f.color.value, work: !!f.work.checked || !!(bsp && isWorkSpace(bsp)), ...(bsp ? { cat: bsp.name } : {}), days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00', over: {} });
     ui.rtOpen = k; save(); render();
   },
   'exp-form': f => {
@@ -145,9 +146,10 @@ const forms = {
     const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
     if (!days.length) { alert('Elige al menos un día.'); return; }
     if (toMin(f.end.value) <= toMin(f.start.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
-    const r = { name: f.name.value.trim(), days, start: f.start.value, end: f.end.value, work: !!f.work.checked, color: f.color.value };
+    const rsp = catOfSpace(f.cat.value), r = { name: f.name.value.trim(), days, start: f.start.value, end: f.end.value, work: !!f.work.checked || !!(rsp && isWorkSpace(rsp)), color: f.color.value };
+    if (rsp) r.cat = rsp.name;
     const edit = byId(data.routines, ui.editRoutine);
-    if (edit) Object.assign(edit, r); else data.routines.push({ id: uid(), over: {}, ...r });
+    if (edit) { if (!rsp) delete edit.cat; Object.assign(edit, r); } else data.routines.push({ id: uid(), over: {}, ...r });
     ui.editRoutine = null; ui.routineDay = null; save(); render();
   },
   'hobby-plan-form': f => {
@@ -200,7 +202,7 @@ const forms = {
     } else {
       const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
       if (!days.length) { alert('Elige al menos un día.'); return; }
-      data.routines.push({ id: uid(), name, days, start: f.start.value, end: f.end.value, work: kind === 'work', color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {} });
+      data.routines.push({ id: uid(), name, days, start: f.start.value, end: f.end.value, work: kind === 'work' || !!(f.cat && f.cat.value && isWorkSpace(catOfSpace(f.cat.value))), color: ROUTINE_COLORS[data.routines.length % ROUTINE_COLORS.length], over: {}, ...(f.cat && f.cat.value ? { cat: f.cat.value } : {}) });
     }
     ui.slot = null; save(); render();
   },

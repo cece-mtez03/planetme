@@ -124,6 +124,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
     x[f] = t.value;
     if (toMin(x.end) <= toMin(x.start)) { if (f === 'start') x.end = fmtMin(Math.min(toMin(x.start) + 60, 1439)); else x.start = fmtMin(Math.max(toMin(x.end) - 60, 0)); }
   } else if (f === 'name') { const n = t.value.trim(); if (!n) { render(); return; } meta.name = n; nk = norm(n); }
+  else if (f === 'cat') { meta.cat = t.value; const sp = catOfSpace(t.value); if (sp) { meta.color = spaceColor(sp); if (isWorkSpace(sp)) meta.work = true; } }
   else if (f === 'color') meta.color = t.value;
   else if (f === 'work') meta.work = t.checked;
   typeSave(k, map, meta);
@@ -178,7 +179,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
 
 /* ---------- Selector de color: primero opciones, luego «Otro color…» (RGB) ---------- */
-const COLOR_CHOICES = ['#e58f8f', '#f0a8c0', '#c98bb9', '#a99be0', '#7fb6e6', '#6fc3b3', '#8fb996', '#e8b64a', '#e6a06a', '#b3a58f', '#9289b5', '#343044'];
+const COLOR_CHOICES = ['#e5484d', '#e0527e', '#c24fb0', '#7b5cd6', '#3b82d6', '#1fa6b8', '#2fa87a', '#7fb12e', '#f2b01e', '#f2762e', '#8a6f4e', '#343044'];
+const PASTEL_CHOICES = ['#E7C99F', '#DDBBD3', '#B9D7C8', '#B9CBE5', '#E8C1B5', '#CEC2E4', '#E3D9A6', '#C8D3B3', '#F0B8C4', '#A9D6D9', '#D6C3A5', '#BDBBD6'];
 let colorPop = null;
 function closeColorPop() { if (colorPop) { colorPop.remove(); colorPop = null; } }
 function setColorInput(inp, v) {
@@ -191,7 +193,7 @@ document.addEventListener('click', e => {
     e.preventDefault(); closeColorPop();
     const cur = inp.value.toLowerCase(), r = inp.getBoundingClientRect();
     colorPop = document.createElement('div'); colorPop.className = 'color-pop'; colorPop.setAttribute('role', 'dialog'); colorPop.setAttribute('aria-label', 'Elige un color');
-    colorPop.innerHTML = COLOR_CHOICES.map(c => `<button type="button" class="cp-sw${c === cur ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('') + '<button type="button" class="cp-other">Otro color…</button>';
+    colorPop.innerHTML = (inp.dataset.pal === 'pastel' ? PASTEL_CHOICES : COLOR_CHOICES).map(c => `<button type="button" class="cp-sw${c === cur ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('') + '<button type="button" class="cp-other">Otro color…</button>';
     document.body.appendChild(colorPop);
     const w = colorPop.offsetWidth, h = colorPop.offsetHeight;
     colorPop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
@@ -206,3 +208,11 @@ document.addEventListener('click', e => {
   if (colorPop && !e.target.closest('.color-pop')) closeColorPop();
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeColorPop(); });
+
+/* ---------- Buscador y filtro de Mis tareas / Mis hobbies ---------- */
+function refilter(key, el) {
+  const pos = el.selectionStart; ui[key] = el.value; render();
+  const n = document.getElementById(el.id); if (n && n.tagName === 'INPUT') { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* sin selección */ } }
+}
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'task-q') refilter('tq', t); else if (t.id === 'hobby-q') refilter('hq', t); });
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'task-f') refilter('tf', t); else if (t.id === 'hobby-f') refilter('hf', t); });

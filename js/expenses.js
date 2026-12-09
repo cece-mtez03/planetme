@@ -2,7 +2,7 @@
 /* ---------- Gastos ---------- */
 const EXP_COLORS = ['#e8b64a', '#c98bb9', '#7fb6e6', '#e58f8f', '#9bc59b', '#f0a56b', '#a99be0', '#6fc3b3'];
 const expColor = c => { const sp = data.spaces.find(x => norm(x.name) === norm(c)); return sp ? spaceColor(sp) : '#a9a3c4'; };
-const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } return ''; };
+const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } if ((pl.kind === 'hobby' || pl.kind === 'rest') && pl.refId) { const a = byId(data.activities, pl.refId); return a ? catColor(a.stack) : ''; } return ''; };
 const showPrice = () => data.settings.showPrices === true;
 const expCats = () => { const l = data.spaces.map(sp => sp.name); if (!l.some(c => norm(c) === 'otros')) l.push('Otros'); return l; }; // gastos: las categorías generales + «Otros»
 const eur = n => (+n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
@@ -56,7 +56,7 @@ function tlRow(x, nowMin) {
   if (x.kind === 'free') return `<li class="${cls}" ${attrs}>${time}<div class="tl-body"><span class="tl-free">Libre · ${dur(x.e - x.s)}</span>${now}${x.e > nowMin && x.e - Math.max(x.s, nowMin) >= MIN_GAP ? `<button class="icon-btn tl-plus" data-act="sugg-go" data-id="${x.s}" aria-label="Ver ideas para este hueco" title="Ver ideas para este hueco">＋</button>` : ''}</div></li>`;
   if (x.kind === 'plan') {
     const pl = byId(data.plan, x.id), real = pl && pl.cost > 0 && showPrice() ? ` <small class="tl-real">${eur(pl.cost)}</small>` : '';
-    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}"${planColor(pl) ? ` style="--pc:${planColor(pl)}"` : ''}>${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span><input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho"><span class="tl-name">${PLAN_ICON[x.pkind] ? PLAN_ICON[x.pkind] + ' ' : ''}${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→<span class="tl-tm"> mañana</span></button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
+    const row = `<li class="${cls}${same(ui.editPlan, x.id) ? ' editing' : ''}" ${attrs} data-id="${esc(x.id)}"${planColor(pl) ? ` style="--pc:${planColor(pl)}"` : ''}>${time}<div class="tl-body"><span class="tl-grip" title="Arrastra para recolocar" aria-label="Arrastrar para recolocar">⋮⋮</span>${x.pkind === 'task' ? `<input type="checkbox" data-plan="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Hecho">` : ''}<span class="tl-name">${PLAN_ICON[x.pkind] ? PLAN_ICON[x.pkind] + ' ' : ''}${esc(x.name)}</span>${real}${now}${!x.done && x.e > nowMin ? `<button class="icon-btn tl-edit" data-act="plan-tomorrow" data-id="${esc(x.id)}" aria-label="Pasar a mañana" title="Pasar a mañana">→<span class="tl-tm"> mañana</span></button>` : ''}<button class="icon-btn tl-edit" data-act="edit-plan" data-id="${esc(x.id)}" aria-label="Editar plan" title="Editar plan">✎</button><button class="icon-btn" data-act="del-plan" data-id="${esc(x.id)}" aria-label="Quitar de mi día">×</button></div></li>`;
     return row + (same(ui.editPlan, x.id) ? planEditHtml(pl, x) : '');
   }
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
@@ -99,6 +99,11 @@ function planConflict(ds, id, s, e) {
   if (s < 0 || e > 1439 || e <= s) return 'Esa hora se sale del día.';
   const hit = dayInfo(ds).blocks.find(b => !(b.kind === 'plan' && same(b.id, id)) && s < b.e && e > b.s);
   return hit ? `Se solapa con «${hit.name}» (${fmtMin(hit.s)}–${fmtMin(hit.e)}).` : '';
+}
+function autoDonePlans() { // los hobbies y descansos de la agenda cuentan solos cuando termina su hora; solo las tareas se marcan a mano
+  const ds = today(), n = new Date(), nowM = n.getHours() * 60 + n.getMinutes(); let ch = false;
+  data.plan.forEach(pl => { if (!pl.done && (pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId)) && (pl.date < ds || (pl.date === ds && toMin(pl.end) <= nowM))) { pl.done = true; syncPlanLog(pl); ch = true; } });
+  return ch;
 }
 function syncPlanLog(pl) {
   if (!(pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId))) return;

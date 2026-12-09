@@ -126,11 +126,11 @@ function orderedCats() { // alfabético por defecto; si las has ordenado tú, tu
   }
   return [...names, REST_CAT]; // Descanso siempre es el último bloque
 }
-const CAT_COLORS = ['#e8b64a', '#d98a8a', '#8fb996', '#7fb6e6', '#c58ad8', '#e6a06a', '#6fb7b0', '#b3a58f'];
+const CAT_COLORS = ['#E7C99F', '#DDBBD3', '#B9D7C8', '#B9CBE5', '#E8C1B5', '#CEC2E4', '#E3D9A6', '#C8D3B3'];
 function catColor(cat) {
   const c = (data.settings.catColors || {})[cat];
   if (/^#[0-9a-f]{6}$/i.test(c || '')) return c;
-  if (cat === REST_CAT) return '#7fb6e6';
+  if (cat === REST_CAT) return '#B9CBE5';
   const i = orderedCats().filter(x => x !== REST_CAT).indexOf(cat);
   return CAT_COLORS[(i < 0 ? 0 : i) % CAT_COLORS.length];
 }
