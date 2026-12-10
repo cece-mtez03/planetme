@@ -83,7 +83,11 @@ function windDownCard(nowMin, ts) {
   const n = data.tasks.filter(t => !t.done && t.date === ts).length;
   const msg = n ? `Te ${n === 1 ? 'queda 1 tarea' : 'quedan ' + n + ' tareas'}, pero lo importante ya está. Lo demás puede esperar a mañana.` : 'Has terminado por hoy. Es un buen momento para dejar las pantallas y disfrutar de un rato para ti.';
   return `<section class="panel windown"><p class="eyebrow">DESCONECTAR</p><h2>Ya toca bajar el ritmo ☾</h2><p class="muted">${msg}</p>
-    <div class="form-actions"><button class="primary" data-act="wd-rest">Descansar ahora</button>${n ? '<button class="text-button" data-act="wd-tomorrow">Pasar lo pendiente a mañana</button>' : ''}<button class="text-button" data-act="wd-dismiss">Ahora no</button></div></section>`;
+    ${ui.wdPick ? restPicker() : `<div class="form-actions"><button class="primary" data-act="wd-pick">Descansar ahora</button>${n ? '<button class="text-button" data-act="wd-tomorrow">Pasar lo pendiente a mañana</button>' : ''}<button class="text-button" data-act="wd-dismiss">Ahora no</button></div>`}</section>`;
+}
+function restPicker() { // elegir con qué actividad de «Descanso» quieres descansar
+  const list = data.activities.filter(a => a.stack === REST_CAT);
+  return `<p class="muted tiny">¿Con qué quieres descansar?</p><div class="form-actions">${list.map(a => `<button class="primary small" data-act="wd-rest" data-id="${esc(a.id)}">${esc(a.name)} · ${+a.minutes || 20} min</button>`).join('')}<button class="${list.length ? 'text-button' : 'primary small'}" data-act="wd-rest" data-id="">Un rato sin más</button><button class="text-button" data-act="wd-pick-cancel">Atrás</button></div>`;
 }
 function nowStrip(info, nowMin) {
   const cur = info.slots.find(x => x.s <= nowMin && nowMin < x.e);

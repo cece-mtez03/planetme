@@ -62,9 +62,14 @@ const actions = {
   },
   'wd-dismiss': () => { data.settings.windDownSeen = today(); save(); render(); },
   'wd-tomorrow': () => { const tm = addDaysYmd(1); data.tasks.forEach(t => { if (!t.done && t.date === today()) t.date = tm; }); data.settings.windDownSeen = today(); save(); render(); toast('Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾'); },
-  'wd-rest': () => {
-    const n = new Date(), now = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 5) * 5, st = Math.ceil(nextFree(today(), now, 30) / 5) * 5;
-    if (!planConflict(today(), '', st, st + 30)) data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + 30), kind: 'rest', refId: '', text: 'Descansar un rato', done: false });
+  'wd-pick': () => { ui.wdPick = true; render(); },
+  'wd-pick-cancel': () => { ui.wdPick = false; render(); },
+  'wd-rest': id => {
+    const a = id ? byId(data.activities, id) : null, len = a ? Math.max(5, +a.minutes || 20) : 30;
+    const n = new Date(), now = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 5) * 5, st = Math.ceil(nextFree(today(), now, len) / 5) * 5, en = Math.min(st + len, 1439);
+    ui.wdPick = false;
+    if (planConflict(today(), '', st, en)) { save(); render(); toast('No hay hueco para eso ahora. Prueba con algo más corto.'); return; }
+    data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(en), kind: 'rest', refId: a ? a.id : '', text: a ? a.name : 'Descansar un rato', done: false });
     data.settings.windDownSeen = today(); save(); render(); toast('Descanso en tu agenda. Sin pantallas, si puedes ☾');
   },
   'plan-tomorrow': id => {
