@@ -88,11 +88,12 @@ function openCapture() {
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
     <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
+    <div class="cap-space" hidden><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea"><option value="">${esc(generalName())}</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')}</select></label></div>
     <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
     <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target === el || e.target.matches('[data-cap-close]')) closeCapture(); });
-  const syncKind = () => { el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); const g = el.querySelector('[name=kind]:checked').value === 'exp'; el.querySelector('.cap-cat').hidden = !g; el.querySelector('textarea').placeholder = g ? 'Ej. café 2,50' : 'Una cosa por línea'; };
+  const syncKind = () => { el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); const g = el.querySelector('[name=kind]:checked').value === 'exp'; el.querySelector('.cap-cat').hidden = !g; el.querySelector('.cap-space').hidden = el.querySelector('[name=kind]:checked').value !== 'task'; el.querySelector('textarea').placeholder = g ? 'Ej. café 2,50' : 'Una cosa por línea'; };
   el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', syncKind));
   el.querySelector('#capture-form').addEventListener('submit', e => {
     e.preventDefault();
@@ -106,7 +107,7 @@ function openCapture() {
       toast(`${ok.length === 1 ? 'Gasto apuntado' : ok.length + ' gastos apuntados'} (${eur(ok.reduce((t, x) => t + x.amount, 0))}) ✓${bad.length ? ' · sin importe: ' + bad.length : ''}`); return;
     }
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
-    lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
+    lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: f.space.value, minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
     save(); closeCapture(); render();
     toast(`${lines.length === 1 ? 'Apuntado' : lines.length + ' apuntadas'} en ${task ? 'Mis tareas' : 'Volcado mental'} ✓`);
   });

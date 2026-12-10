@@ -931,3 +931,9 @@ html[data-phase="noche"] .topbar{background-color:var(--tn0,#1b1829);background-
 .theme-card small{color:var(--muted,#777);font-size:.75rem}
 .theme-sw{display:flex;gap:0;border-radius:8px;overflow:hidden;width:100%;height:28px}
 .theme-sw i{flex:1}
+/* v60 */
+.capture-card{background:var(--paper,#fff);color:var(--ink)}
+.capture-card h2{color:var(--head)}
+.cap-space{margin:8px 0}
+.zona-cuenta{border:2px dashed color-mix(in srgb,#fff 40%,var(--zbg))}
+.zona-cuenta .danger-zone{border:0!important}
