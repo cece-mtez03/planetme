@@ -7,7 +7,7 @@ const LISTS = ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'p
 
 const state = { configured: false, ready: false, loading: true, user: null, status: 'idle', lastSync: 0, error: '', info: '', conflict: false };
 const emit = () => window.dispatchEvent(new Event('lifesync'));
-const Sync = { state, push() {}, async signIn() {}, async signOut() {}, async resolve() {}, async deleteCloud() {} };
+const Sync = { state, push() {}, async signIn() {}, async signInEmail() {}, async resetPassword() {}, async resendVerification() {}, async checkVerified() {}, async signOut() {}, async resolve() {}, async deleteCloud() {} };
 window.LifeSync = Sync;
 
 const app = () => window.LifeApp;
@@ -17,7 +17,14 @@ const noMeta = d => JSON.stringify({ ...d, meta: 0 });
 function friendlyAuth(e) {
   const c = (e && e.code) || '';
   if (c === 'auth/unauthorized-domain') return 'Este dominio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).';
-  if (c === 'auth/operation-not-allowed') return 'El acceso con Google no está activado en Firebase (Authentication → Método de acceso).';
+  if (c === 'auth/operation-not-allowed') return 'Este método de acceso no está activado en Firebase (Authentication → Método de acceso).';
+  if (c === 'auth/invalid-email') return 'Ese correo no parece correcto.';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'Correo o contraseña incorrectos.';
+  if (c === 'auth/email-already-in-use') return 'Ya hay una cuenta con ese correo. Prueba a entrar, o a crear otra con un correo distinto.';
+  if (c === 'auth/weak-password') return 'La contraseña es demasiado corta: usa al menos 6 caracteres.';
+  if (c === 'auth/too-many-requests') return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+  if (c === 'auth/requires-recent-login') return 'Por seguridad, vuelve a entrar y repite la acción.';
+  if (c === 'auth/missing-password') return 'Escribe tu contraseña.';
   if (c === 'auth/network-request-failed') return 'Sin conexión. Inténtalo de nuevo cuando vuelvas a tener internet.';
   return `No se ha podido iniciar sesión${c ? ' (' + c + ')' : ''}.`;
 }
@@ -139,6 +146,25 @@ async function main() {
     }
   };
 
+  Sync.signInEmail = async (email, password, create) => { // acceso sin Google: correo y contraseña
+    state.error = ''; state.info = ''; emit();
+    try {
+      const cred = await (create ? A.createUserWithEmailAndPassword : A.signInWithEmailAndPassword)(auth, String(email).trim(), password);
+      const u = (cred && cred.user) || auth.currentUser;
+      if (create && u) { try { await A.sendEmailVerification(u); state.info = 'Te hemos enviado un correo para verificar tu cuenta. Mira también el spam.'; emit(); } catch { /* se puede reenviar desde Ajustes */ } }
+      return true;
+    }
+    catch (e) { state.error = friendlyAuth(e); emit(); return false; }
+  };
+  const SENT = 'Si hay una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña. Mira también el spam.';
+  Sync.resetPassword = async email => {
+    state.error = ''; state.info = ''; emit();
+    if (!String(email).trim()) { state.error = 'Escribe tu correo arriba y vuelve a pulsar.'; emit(); return; }
+    try { await A.sendPasswordResetEmail(auth, String(email).trim()); state.info = SENT; }
+    catch (e) { const c = e && e.code; if (c === 'auth/invalid-email' || c === 'auth/network-request-failed') state.error = friendlyAuth(e); else state.info = SENT; } // no se revela si el correo existe
+    emit();
+  };
+
   Sync.resolve = async choice => {
     if (!ref || !state.conflict) return;
     let cloud;
@@ -178,13 +204,27 @@ async function main() {
   };
 
   A.getRedirectResult(auth).catch(e => { state.error = friendlyAuth(e); emit(); });
-  A.onAuthStateChanged(auth, async user => {
+  const needsVerify = u => !!u && !u.emailVerified && (u.providerData || []).some(p => p.providerId === 'password'); // correo+contraseña sin verificar
+  const onUser = async user => {
     state.loading = false;
-    state.user = user ? { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' } : null;
+    state.user = user ? { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '', verified: !needsVerify(user) } : null;
     stopListening(); ref = null;
-    if (user) await start(user.uid);
+    if (user && !needsVerify(user)) await start(user.uid); // sin verificar el correo no se sincroniza nada
     else { state.status = 'idle'; state.conflict = false; }
     emit();
-  });
+  };
+  A.onAuthStateChanged(auth, onUser);
+  Sync.resendVerification = async () => {
+    state.error = ''; state.info = ''; emit();
+    try { if (auth.currentUser) await A.sendEmailVerification(auth.currentUser); state.info = 'Te hemos enviado un correo para verificar tu cuenta. Mira también el spam.'; }
+    catch (e) { state.error = e && e.code === 'auth/too-many-requests' ? friendlyAuth(e) : friendlyAuth(e); }
+    emit();
+  };
+  Sync.checkVerified = async () => {
+    state.error = ''; state.info = ''; emit();
+    try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } catch (e) { state.error = friendlyAuth(e); emit(); return; }
+    if (needsVerify(auth.currentUser)) { state.error = 'Todavía no está verificado. Abre el enlace del correo y vuelve a pulsar.'; emit(); return; }
+    await onUser(auth.currentUser);
+  };
 }
 main().catch(() => { state.loading = false; emit(); });

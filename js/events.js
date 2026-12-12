@@ -21,7 +21,7 @@ app.addEventListener('change', async e => {
       pl.done = t.checked;
       if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; if (t.checked) spawnRepeat(tk); else unspawnRepeat(tk); } }
       syncPlanLog(pl); // hacerlo en tu día cuenta como sesión en el tracker (con el tiempo real si lo indicas)
-      if (t.checked && pl.kind !== 'custom' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
+      if (t.checked && pl.kind !== 'custom' && pl.kind !== 'task' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
       else if (!t.checked && same(ui.editPlan, pl.id)) ui.editPlan = null;
       save(); render();
       if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
@@ -166,7 +166,7 @@ $('.brand').addEventListener('click', e => { e.preventDefault(); page('today'); 
 $('#top-account').addEventListener('click', () => {
   const S = window.LifeSync && window.LifeSync.state;
   if (!S) return;
-  if (!S.user) { window.LifeSync.signIn(); return; }
+  if (!S.user) { openSettings(); ui.settingsSec = 'account'; render(); const p0 = $('#account-panel'); if (p0) p0.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   openSettings(); ui.settingsSec = 'account'; render();
   const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });

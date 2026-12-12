@@ -1,8 +1,10 @@
 'use strict';
 /* ---------- Inicio guiado (solo la primera vez) ---------- */
 const needsOnboarding = () => !data.settings.onboarded && (!(data.meta && data.meta.updatedAt) || !!ui.onb);
-function finishOnboarding() { data.settings.onboarded = true; data.settings.firstSeen = data.settings.firstSeen || today(); ui.onb = null; save(); page('today'); }
+function finishOnboarding() { data.settings.onboarded = true; data.settings.lang = LANG; data.settings.firstSeen = data.settings.firstSeen || today(); ui.onb = null; save(); page('today'); }
 const ONB_LAST = 5;
+const langChosen = () => { try { return localStorage.getItem('planetme-lang') !== null; } catch { return true; } }; // ya elegido (o no se puede guardar): no se pregunta
+const browserLang = () => /^en/i.test((navigator.language || '')) ? 'en' : 'es';
 const ONB_PROFILES = [['trabajo', 'Trabajo', 'Tengo un horario de trabajo'], ['estudio', 'Estudio', 'Voy a clase o estudio'], ['ambos', 'Trabajo y estudio', 'Hago las dos cosas'], ['otra', 'Otra cosa', 'Sin horario fijo']];
 const HOBBY_CATALOG = [
   ['Descanso', REST_STARTERS.map(r => r[0])],
@@ -19,7 +21,14 @@ const HOBBY_CATALOG = [
 ];
 const SPACE_PRESETS = ['Casa', 'Trabajo', 'Estudios', 'Compras', 'Salud', 'Familia', 'Dinero'];
 const onbPrev = () => { if (!ui.onb) return; ui.onb.step = ui.onb.step === 2 && ui.onb.profile === 'otra' ? 0 : Math.max(0, ui.onb.step - 1); };
+function renderLangStep() { // primera pantalla: idioma (aún sin traducir a propósito: se ve en los dos)
+  const pre = browserLang();
+  $('#app').innerHTML = `<section class="welcome compact"><div><h1>Planet Me</h1><p class="muted">Tu vida. Tu universo. · Your life. Your universe.</p></div></section>
+    <section class="panel onb"><h2>Elige tu idioma · Choose your language</h2><p class="muted">Podrás cambiarlo después en Ajustes. · You can change it later in Settings.</p>
+      <div class="theme-grid lang-grid">${[['es', 'Español'], ['en', 'English']].map(([id, n]) => `<button type="button" class="theme-card${id === pre ? ' on' : ''}" data-act="onb-lang" data-id="${id}"><b>${n}</b></button>`).join('')}</div></section>`;
+}
 function renderWelcome() {
+  if (ui.onb && ui.onb.step < 0) return renderLangStep();
   const o = ui.onb, st = o.step, S = window.LifeSync && window.LifeSync.state, prof = o.profile || 'trabajo';
   const dots = Array.from({ length: ONB_LAST + 1 }, (_, i) => `<i class="${i === st ? 'on' : i < st ? 'done' : ''}"></i>`).join('');
   const canSignIn = !!(S && S.configured && S.ready && !S.user);
@@ -32,7 +41,7 @@ function renderWelcome() {
   if (st === 0) body = `${eb}<h2>¿A qué dedicas tus días?</h2><p class="muted">Así podremos preparar un horario inicial. Después podrás cambiarlo cuando quieras.</p>
     <form data-form="onb-form" class="form-grid"><div class="fld span2 onb-profiles" role="radiogroup">${ONB_PROFILES.map(([k, n, d]) => `<label class="profile"><input type="radio" name="profile" value="${k}"${k === prof ? ' checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div>
       <div class="form-actions span2"><button class="primary">Siguiente</button></div></form>
-    ${canSignIn ? '<p class="muted">¿Ya usas Planet Me en otro dispositivo? <button type="button" class="text-button" data-act="sync-signin">Entrar con Google</button></p>' : ''}`;
+    ${canSignIn ? '<p class="muted">¿Ya usas Planet Me en otro dispositivo? <button type="button" class="text-button" data-act="sync-signin">Entrar con Google</button> <button type="button" class="text-button" data-act="onb-email">Entrar con correo</button></p>' : ''}`;
   else if (st === 1) body = `${eb}<h2>Tu horario fijo</h2><p class="muted">Tu horario habitual. Añade lo que se repite cada semana para que podamos mostrarte tus huecos libres.</p>
     <form data-form="onb-form" class="form-grid">
       ${prof === 'estudio' ? rowHtml(0, 'Clases', '09:00', '15:00', [1, 2, 3, 4, 5]) : rowHtml(0, 'Trabajo', '09:00', '17:00', [1, 2, 3, 4, 5]) + (prof === 'ambos' ? rowHtml(1, 'Clases', '18:00', '20:00', [2, 4]) : '')}
@@ -58,9 +67,10 @@ function renderWelcome() {
       <label class="fld span2"><span>Añade otros, separados por comas</span><input class="field" name="extra" placeholder="Ej. Mudanza, Tesis"></label>
       <div class="form-actions span2"><button class="primary">Siguiente</button>${back}</div></form>`; }
   else body = `${eb}<h2>Tus datos, a salvo</h2>
-    <p class="muted">Tus datos se guardan en este dispositivo. Si inicias sesión con Google, podrás sincronizarlos entre tu móvil y tu ordenador y acceder a ellos desde ambos.</p>
-    ${S && S.user ? `<p class="note">✓ Sesión iniciada como ${esc(S.user.email || S.user.name)}.</p>` : ''}
-    <div class="form-actions">${canSignIn ? '<button class="primary" data-act="sync-signin">Entrar con Google</button>' : ''}<button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button>${back}</div>`;
+    <p class="muted">Tus datos se guardan en este dispositivo. Si inicias sesión, podrás sincronizarlos entre tu móvil y tu ordenador y acceder a ellos desde ambos. Puedes hacerlo con Google o con tu correo.</p>
+    ${S && S.user ? (S.user.verified === false ? verifyHtml() : `<p class="note">✓ Sesión iniciada como ${esc(S.user.email || S.user.name)}.</p>`) : ''}
+    ${canSignIn ? `<div class="signin-choices"><button class="primary" data-act="sync-signin">Entrar con Google</button>${emailAuthHtml()}</div>` : ''}
+    <div class="form-actions"><button class="${canSignIn ? 'text-button' : 'primary'}" data-act="onb-finish">${canSignIn ? 'Ahora no, empezar' : 'Empezar'}</button>${back}</div>`;
   $('#app').innerHTML = `<section class="welcome compact"><div><h1>${o.rerun ? 'Vamos a repasarlo.' : '¡Qué alegría tenerte por aquí!'}</h1><p class="muted">Tu vida, tu universo. Responde a unas preguntas y empezaremos a organizarlo todo a tu medida.</p></div></section>
     <section class="panel onb"><div class="onb-dots" aria-hidden="true">${dots}</div>${body}
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
@@ -75,7 +85,7 @@ function backupCard() { // aviso suave: sin cuenta, los datos solo viven en este
   if (n < (st.lastExport ? 21 : 7)) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
   return `<section class="panel backup-card"><p class="muted"><b>Tus datos solo están en este dispositivo.</b> ${st.lastExport ? `Tu última copia es de hace ${n} días.` : 'Todavía no has hecho ninguna copia.'}${ios ? ' Añade Planet Me a tu pantalla de inicio: así Safari no la borra si pasan semanas sin abrirla.' : ''}</p>
-    <div class="form-actions"><button class="primary small" data-act="export">Guardar una copia</button><button class="text-button" data-act="backup-settings">Entrar con Google</button><button class="text-button" data-act="backup-later">Más tarde</button></div></section>`;
+    <div class="form-actions"><button class="primary small" data-act="export">Guardar una copia</button><button class="text-button" data-act="backup-settings" data-email="1">Entrar con tu cuenta</button><button class="text-button" data-act="backup-later">Más tarde</button></div></section>`;
 }
 function windDownCard(nowMin, ts) {
   const w = windDown();
@@ -87,7 +97,7 @@ function windDownCard(nowMin, ts) {
 }
 function restPicker() { // elegir con qué actividad de «Descanso» quieres descansar
   const list = data.activities.filter(a => a.stack === REST_CAT);
-  return `<p class="muted tiny">¿Con qué quieres descansar?</p><div class="form-actions">${list.map(a => `<button class="primary small" data-act="wd-rest" data-id="${esc(a.id)}">${esc(a.name)} · ${+a.minutes || 20} min</button>`).join('')}<button class="${list.length ? 'text-button' : 'primary small'}" data-act="wd-rest" data-id="">Un rato sin más</button><button class="text-button" data-act="wd-pick-cancel">Atrás</button></div>`;
+  return `<p class="muted tiny">¿Con qué quieres descansar?</p><div class="rest-grid">${list.map(a => `<button type="button" class="rest-card" style="--cc:${catColor(REST_CAT)}" data-act="wd-rest" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${+a.minutes || 20} min</small></button>`).join('')}<button type="button" class="rest-card plain" data-act="wd-rest" data-id=""><b>Un rato sin más</b><small>30 min</small></button></div><div class="form-actions"><button type="button" class="text-button" data-act="wd-pick-cancel">Atrás</button></div>`;
 }
 function nowStrip(info, nowMin) {
   const cur = info.slots.find(x => x.s <= nowMin && nowMin < x.e);
@@ -98,7 +108,7 @@ function nowStrip(info, nowMin) {
   return `<section class="now-strip" aria-label="Ahora y siguiente">${cur ? `<span><small>AHORA</small><b>${a}</b></span>` : ''}${nxt ? `<span><small>SIGUIENTE</small><b>${b}</b></span>` : ''}</section>`;
 }
 function renderHome() {
-  if (!ui.onb && needsOnboarding()) ui.onb = { step: 0 };
+  if (!ui.onb && needsOnboarding()) ui.onb = { step: langChosen() ? 0 : -1 };
   if (ui.onb) return renderWelcome();
   const d = new Date(), ts = today(), nowMin = d.getHours() * 60 + d.getMinutes();
   const greeting = { manana: 'Buenos días.', tarde: 'Buenas tardes.', noche: 'Buenas noches.' }[phaseOf(d, themeNow().season)];
@@ -130,14 +140,13 @@ function renderHome() {
     </section>
     <section class="panel now-panel">
       <h2>${first ? 'Tu próximo plan' : 'Sin huecos por hoy'}</h2>
-      ${heavy ? `<p class="note">Día largo: ${dur(work)} de trabajo. Solo verás tareas de trabajo de prioridad alta.</p>` : ''}
       ${first ? gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
     </section>
     ${recapCard()}
     ${showSignin() ? `<section class="panel suggestion signin-card">
       <div><p class="eyebrow">TUS DATOS, EN TODAS PARTES</p><h2>Entra para no perder nada</h2>
-        <p class="muted">Con tu cuenta de Google, tus tareas y planes se guardan y se sincronizan entre tu móvil y tu ordenador.</p></div>
-      <div class="signin-actions"><button class="primary" data-act="sync-signin">Entrar con Google</button><button class="text-button" data-act="signin-dismiss">Ahora no</button></div>
+        <p class="muted">Con tu cuenta (Google o correo), tus tareas y planes se guardan y se sincronizan entre tu móvil y tu ordenador.</p></div>
+      <div class="signin-actions"><button class="primary" data-act="sync-signin">Entrar con Google</button><button class="text-button" data-act="backup-settings" data-email="1">Entrar con correo</button><button class="text-button" data-act="signin-dismiss">Ahora no</button></div>
     </section>` : ''}
     ${skyCard()}`;
 }

@@ -6,6 +6,23 @@ function dumpRow(d) {
       <button class="text-button" data-act="dump-to-task" data-id="${esc(d.id)}">→ Tarea</button>
       <button class="icon-btn" data-act="del-dump" data-id="${esc(d.id)}" aria-label="Borrar idea">×</button></div></div>`;
 }
+function emailAuthHtml() { // entrar sin Google: correo y contraseña
+  const S = window.LifeSync && window.LifeSync.state, up = ui.authMode === 'up';
+  if (!ui.emailForm) return '<button type="button" class="text-button email-open" data-act="auth-email-open">✉ Entrar con correo y contraseña</button>';
+  return `<form data-form="email-auth-form" class="email-auth" novalidate>
+    <p class="eyebrow">${up ? 'CREAR CUENTA CON CORREO' : 'ENTRAR CON CORREO'}</p>
+    <label class="fld"><span>Correo</span><input class="field" name="email" type="email" required autocomplete="email" inputmode="email" value="${esc(ui.authEmail || '')}"></label>
+    <label class="fld"><span>Contraseña (mínimo 6 caracteres)</span><input class="field" name="pw" type="password" required minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+    ${S && S.error ? `<p class="note warn">${esc(S.error)}</p>` : ''}${S && S.info ? `<p class="note">${esc(S.info)}</p>` : ''}
+    <div class="form-actions"><button class="primary">${up ? 'Crear cuenta' : 'Entrar'}</button><button type="button" class="text-button" data-act="auth-mode">${up ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'}</button></div>
+    ${up ? '' : '<button type="button" class="text-button tiny" data-act="auth-reset">He olvidado mi contraseña</button>'}</form>`;
+}
+function verifyHtml() { // cuenta con correo aún sin verificar: no se sincroniza nada
+  const S = window.LifeSync.state;
+  return `<div class="note verify-note"><b>Verifica tu correo</b><br>Te hemos enviado un enlace a <b>${esc(S.user.email)}</b>. Ábrelo y vuelve aquí. Hasta entonces, tus datos solo se guardan en este dispositivo.</div>
+    ${S.error ? `<p class="note warn">${esc(S.error)}</p>` : ''}${S.info ? `<p class="note">${esc(S.info)}</p>` : ''}
+    <div class="form-actions"><button class="primary" data-act="auth-verified">Ya lo he verificado</button><button class="text-button" data-act="auth-resend">Reenviar correo</button><button class="text-button" data-act="sync-signout">Cerrar sesión</button></div>`;
+}
 function accountInner() {
   const S = window.LifeSync && window.LifeSync.state;
   const top = '<p class="eyebrow">CUENTA</p><h2>Tu cuenta y sincronización</h2>';
@@ -13,8 +30,9 @@ function accountInner() {
   if (!S || !S.configured) return top + '<p class="muted">La sincronización entre dispositivos todavía no está activada: tus datos se guardan solo en este dispositivo.</p>';
   if (!S.ready) return top + `<p class="muted">${esc(S.error || 'No se ha podido conectar con el servicio de Google.')} Tus datos siguen guardados en este dispositivo.</p>`;
   const err = (S.error ? `<p class="note warn">${esc(S.error)}</p>` : '') + (S.info ? `<p class="note">${esc(S.info)}</p>` : '');
-  if (!S.user) return top + `<p class="muted">Entra con Google para tener tus tareas, hobbies y calendario en todos tus dispositivos.</p>
-    <button class="primary" data-act="sync-signin">Entrar con Google</button>${err}`;
+  if (!S.user) return top + `<p class="muted">Entra con tu cuenta para tener tus tareas, hobbies y calendario en todos tus dispositivos.</p>
+    <div class="signin-choices"><button class="primary" data-act="sync-signin">Entrar con Google</button>${emailAuthHtml()}</div>${ui.emailForm ? '' : err}`;
+  if (S.user.verified === false) return top + verifyHtml();
   const stat = S.status === 'syncing' ? 'Sincronizando…' : S.status === 'offline' ? 'Sin conexión: los cambios se subirán al volver.'
     : S.status === 'error' ? 'No se ha podido sincronizar.' : S.lastSync ? `Sincronizado a las ${hm(new Date(S.lastSync))}` : 'Conectado';
   const conflict = S.conflict ? `<div class="note"><b>Hay datos distintos en la nube y en este dispositivo.</b> ¿Qué quieres hacer? (Se guarda antes una copia de seguridad de lo de este dispositivo.)</div>
@@ -22,7 +40,7 @@ function accountInner() {
     <button class="text-button" data-act="sync-resolve" data-id="cloud">Usar los de la nube</button>
     <button class="text-button" data-act="sync-resolve" data-id="local">Usar los de este dispositivo</button></div>` : '';
   return top + `<div class="account-user">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="" referrerpolicy="no-referrer">` : ''}
-      <div><b>${esc(S.user.name || 'Tu cuenta')}</b><small>${esc(S.user.email)}</small></div></div>
+      <div><b>${esc(S.user.name || (S.user.email ? 'Cuenta con correo' : 'Tu cuenta'))}</b><small>${esc(S.user.email)}</small></div></div>
     <p class="muted">${stat}</p>${conflict}${err}
     <div class="card-actions"><button class="text-button" data-act="sync-signout">Cerrar sesión</button>
       <button class="text-button danger" data-act="sync-delete">Borrar mis datos de la nube</button></div>`;
@@ -124,7 +142,9 @@ function settingsSection(k) {
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
     <section class="panel"><h2>Tus datos son tuyos</h2>
       <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
-  if (k === 'look') return `<section class="panel"><h2>Tema</h2>
+  if (k === 'look') return `<section class="panel"><h2>${LANG === 'en' ? 'Language' : 'Idioma'} · ${LANG === 'en' ? 'Idioma' : 'Language'}</h2>
+      <div class="theme-grid lang-grid">${[['es', 'Español'], ['en', 'English']].map(([id, n]) => `<button type="button" class="theme-card${LANG === id ? ' on' : ''}" data-act="set-lang" data-id="${id}" aria-pressed="${LANG === id}"><b>${n}</b></button>`).join('')}</div></section>
+    <section class="panel"><h2>Tema</h2>
       <div class="theme-grid">${[...Object.keys(THEMES), 'auto'].map(id => { const cur = (data.settings.theme || 'galaxia') === id, tk = themeTokens(id === 'auto' ? seasonOf(new Date()) : id, false), th = THEMES[id] || { name: 'Según la estación', note: 'Cambia sola con el año' }; return `<button type="button" class="theme-card${cur ? ' on' : ''}" data-act="set-theme" data-id="${id}" aria-pressed="${cur}"><span class="theme-sw"><i style="background:${tk['--g1']}"></i><i style="background:${tk['--g3']}"></i><i style="background:${tk['--accent']}"></i><i style="background:${tk['--butter']}"></i></span><b>${th.name}</b><small>${th.note}</small></button>`; }).join('')}</div></section>
     <section class="panel"><h2>Aspecto</h2>
       <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k2, n]) => `<option value="${k2}"${(data.settings.mode || 'auto') === k2 ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>`;

@@ -209,7 +209,7 @@ function renderTopAccount() {
   const S = window.LifeSync && window.LifeSync.state;
   if (!S || S.loading || !S.configured || !S.ready) { el.hidden = true; return; }
   el.hidden = false;
-  if (!S.user) { el.className = 'top-account'; el.title = 'Entrar con Google'; el.innerHTML = '<span>Entrar con Google</span>'; return; }
+  if (!S.user) { el.className = 'top-account'; el.title = 'Iniciar sesión (Google o correo)'; el.innerHTML = '<span>Entrar</span>'; return; }
   const name = (S.user.name || S.user.email || '').split(' ')[0];
   const stat = S.status === 'syncing' ? 'Sincronizando…' : S.status === 'offline' ? 'Sin conexión' : S.status === 'error' ? 'Error al sincronizar' : 'Sincronizado';
   el.className = 'top-account signed' + (S.status === 'error' || S.status === 'offline' ? ' warn' : '');

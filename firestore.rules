@@ -1,10 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada persona solo puede leer, escribir y borrar su propio documento.
+    // Cada persona solo puede leer, escribir y borrar su propio documento, y solo con el correo verificado
+    // (las cuentas de Google ya vienen verificadas).
     match /users/{userId} {
-      allow read, delete: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null && request.auth.uid == userId
+      allow read, delete: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+      allow create, update: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true
         && request.resource.data.json is string
         && request.resource.data.json.size() < 900000;
     }

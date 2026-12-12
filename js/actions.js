@@ -52,7 +52,7 @@ const actions = {
   'wipe-all': async () => {
     const L = window.LifeSync, signed = !!(L && L.state.user);
     const t = prompt(`Vas a borrar TODOS tus datos de ${signed ? 'este dispositivo y de la nube' : 'este dispositivo'}. No se puede deshacer.\n\nSi quieres conservar una copia, cancela y usa «Exportar mis datos» antes.\n\nPara confirmar, escribe BORRAR:`);
-    if (!t || t.trim().toUpperCase() !== 'BORRAR') return;
+    if (!t || !['BORRAR', 'DELETE'].includes(t.trim().toUpperCase())) return;
     if (signed) {
       L.state.error = ''; await L.deleteCloud();
       if (L.state.error) { alert('No se han podido borrar los datos de la nube: ' + L.state.error + '\nNo se ha borrado nada de este dispositivo. Inténtalo de nuevo con conexión.'); return; }
@@ -114,6 +114,13 @@ const actions = {
   },
   'edit-activity': id => { ui.hobbyMenu = null; ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
   'cancel-edit': () => { ui.editActivity = null; ui.newStack = null; render(); },
+  'onb-lang': id => { const l = id === 'en' ? 'en' : 'es'; setLang(l); if (l !== LANG) { location.reload(); return; } if (ui.onb) ui.onb.step = 0; render(); window.scrollTo({ top: 0 }); },
+  'auth-verified': () => window.LifeSync && window.LifeSync.checkVerified(),
+  'auth-resend': () => window.LifeSync && window.LifeSync.resendVerification(),
+  'auth-email-open': () => { ui.emailForm = true; render(); },
+  'onb-email': () => { ui.emailForm = true; if (ui.onb) { ui.onb.step = ONB_LAST; } render(); },
+  'auth-mode': () => { ui.authMode = ui.authMode === 'up' ? 'in' : 'up'; if (window.LifeSync) { window.LifeSync.state.error = ''; window.LifeSync.state.info = ''; } render(); },
+  'auth-reset': () => { const f = document.querySelector('.email-auth'); ui.authEmail = f ? f.email.value : ''; window.LifeSync && window.LifeSync.resetPassword(ui.authEmail); },
   'sync-signin': () => window.LifeSync && window.LifeSync.signIn(),
   'signin-dismiss': () => { try { localStorage.setItem(HIDE_SIGNIN_KEY, '1'); } catch {} render(); },
   'sync-signout': () => {
@@ -256,6 +263,7 @@ const actions = {
     if (!confirm('¿Quitar todos los eventos importados desde .ics?')) return;
     data.events = data.events.filter(e => e.src !== 'ics'); save(); render();
   },
+  'set-lang': id => { if ((id === 'en' ? 'en' : 'es') === LANG) return; data.settings.lang = id === 'en' ? 'en' : 'es'; save(); setLang(id); location.reload(); },
   'set-theme': id => { data.settings.theme = (THEMES[id] || id === 'auto') ? id : 'galaxia'; data.settings.season = 'auto'; save(); applyTheme(); render(); },
   export: () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -264,5 +272,5 @@ const actions = {
     data.settings.lastExport = today(); save(); if (ui.view === 'today') render();
   },
   'backup-later': () => { const d = new Date(); d.setDate(d.getDate() + 7); data.settings.backupSnooze = ymd(d); save(); render(); },
-  'backup-settings': () => { page('settings'); const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  'backup-settings': (id, b) => { if (b && b.dataset && b.dataset.email) ui.emailForm = true; page('settings'); const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 };

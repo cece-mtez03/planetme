@@ -1,6 +1,13 @@
 'use strict';
 /* ---------- Formularios ---------- */
 const forms = {
+  'email-auth-form': async f => {
+    const L = window.LifeSync; if (!L) return;
+    ui.authEmail = f.email.value.trim();
+    if (!ui.authEmail || !f.pw.value) { L.state.error = !ui.authEmail ? 'Escribe tu correo.' : 'Escribe tu contraseña.'; window.dispatchEvent(new Event('lifesync')); return; }
+    const ok = await L.signInEmail(ui.authEmail, f.pw.value, ui.authMode === 'up');
+    if (ok) { ui.emailForm = false; ui.authMode = 'in'; ui.authEmail = ''; }
+  },
   'work-form': f => addSession(f.dataset.id, +new FormData(f).get('min')),
   'actual-form': f => setActual(f.dataset.id, +new FormData(f).get('min')),
   'onb-form': f => {

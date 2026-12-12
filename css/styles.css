@@ -937,3 +937,19 @@ html[data-phase="noche"] .topbar{background-color:var(--tn0,#1b1829);background-
 .cap-space{margin:8px 0}
 .zona-cuenta{border:2px dashed color-mix(in srgb,#fff 40%,var(--zbg))}
 .zona-cuenta .danger-zone{border:0!important}
+html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
+/* v62 descanso: tarjetas */
+.rest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.rest-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border:1.5px solid var(--line,#ddd);border-left:5px solid var(--cc,#B9CBE5);border-radius:14px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;min-height:56px;font:inherit}
+.rest-card b{font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
+.rest-card small{color:var(--muted);font-size:.78rem}
+.rest-card:active{transform:scale(.98)}
+.rest-card.plain{border-style:dashed}
+@media (min-width:700px){.rest-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* v64 acceso con correo */
+.signin-choices{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:10px 0}
+.email-auth{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;padding:14px;border:1.5px dashed var(--line,#ddd);border-radius:14px;background:var(--paper)}
+.email-auth .field{width:100%}
+.email-auth .form-actions{margin:0}
+.lang-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lang-grid .theme-card b{font-size:1.1rem}
