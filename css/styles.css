@@ -992,3 +992,47 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 .subs-panel .form-row .field{flex:1;min-width:0}
 .sub-chip{border:0;background:transparent;cursor:pointer;font:inherit;color:inherit;padding:0}
 .cc-item{display:block;font-weight:700;margin:2px 0}
+
+/* v70 estantería de hobbies */
+.view-toggle{margin:0 0 10px}
+.shelves{display:grid;gap:20px;margin:6px 0 110px}
+.bc-title{display:flex;align-items:center;gap:8px;margin:0 0 6px 4px;font-size:18px}
+.bc-title i{width:12px;height:12px;border-radius:50%;background:var(--cc,#9289B5);flex:none}
+.bookcase{border:9px solid #A67B57;border-radius:12px;background:linear-gradient(180deg,rgba(52,36,24,.2),rgba(52,36,24,.08));box-shadow:inset 0 8px 16px rgba(40,25,15,.3),0 4px 12px var(--shadow)}
+.shelf{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end;gap:2px;padding:12px 6px 0;background:linear-gradient(to top,#A67B57 0 22px,#C9A07A 22px 25px,transparent 25px)}
+.shelf+.shelf{border-top:7px solid #A67B57}
+.obj{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:0;background:transparent;padding:0;cursor:pointer;min-width:0;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.obj .ob{width:min(64px,88%);height:auto;display:block;transition:transform .16s}
+.obj:hover .ob,.obj.sel .ob{transform:translateY(-7px)}
+.obj.sel .obj-lab{background:rgba(255,255,255,.28);border-radius:6px}
+.obj:focus-visible{outline:3px solid var(--accent);outline-offset:-2px;border-radius:10px}
+.obj-lab{width:100%;height:22px;line-height:22px;font-size:11px;font-weight:700;color:#F7F3EF;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.obj-ok{position:absolute;top:0;right:8px;width:18px;height:18px;border-radius:50%;background:#5f8564;color:#fff;font:700 11px/18px 'Nunito',sans-serif;text-align:center}
+.ob .a{fill:var(--oc)}.ob .b{fill:var(--oc2)}.ob .c{fill:var(--oc3)}.ob .k{fill:#343044}.ob .w{fill:#F7F3EF}.ob .g{fill:#8FB79A}
+.ob .s,.ob .sw{stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ob .s{stroke:#343044}.ob .sw{stroke:#F7F3EF;fill:none}
+.ob path.s[fill=none]{fill:none}
+.shelf-sheet{position:fixed;z-index:65;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-height:64vh;overflow:auto;background:var(--paper);border:2px solid var(--oc);border-radius:20px;box-shadow:0 14px 34px var(--shadow);padding:14px 14px 10px}
+@media(min-width:761px){.shelf-sheet{left:auto;right:24px;bottom:24px;width:min(430px,calc(100vw - 48px))}}
+.sheet-x{position:absolute;right:6px;top:4px;width:36px;height:36px;border:0;background:transparent;font-size:24px;color:var(--muted);cursor:pointer}
+.sheet-head{display:flex;gap:12px;align-items:center;padding-right:30px}
+.sheet-head h3{margin:0 0 2px}.sheet-head p{margin:0;font-size:13px}
+.ob.big{width:76px;height:76px;flex:none}
+.sheet-item{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.sheet-actions .ghost{background:transparent;color:var(--forest);border:2px solid var(--forest)}
+.sheet-more{display:flex;justify-content:space-between;margin-top:4px}
+.obj-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.op{position:relative;display:block;border:2px solid transparent;border-radius:12px;padding:3px;background:var(--soft);cursor:pointer}
+.op input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.op:has(input:checked){border-color:var(--accent);background:var(--lift)}
+.op:has(input:focus-visible){outline:2px solid var(--accent)}
+.op .ob{width:100%;height:auto;display:block}
+.col-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cp{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.cp input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.cp i{width:28px;height:28px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cp:has(input:checked) i{outline:2px solid var(--ink);outline-offset:2px}
+.cp:has(input:focus-visible) i{outline:2px solid var(--accent);outline-offset:2px}
+.cp small{font-size:12px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.obj .ob{transition:none}}

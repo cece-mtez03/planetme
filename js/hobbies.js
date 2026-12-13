@@ -138,12 +138,8 @@ function hobbyVisible(a) {
   const f = ui.hf; if (!f) return true;
   return ENERGY.includes(f) ? a.energy === f : f === 'obj' ? goalOf(a) > 0 : f === 'pend' ? goalOf(a) > 0 && weekCount(a.id) < goalOf(a) : f === 'nunca' ? !lastDone(a.id) : true;
 }
-function hobbyBlock(cat, edit) {
-  const acts = data.activities.filter(a => a.stack === cat && (hobbyVisible(a) || (edit && same(edit.id, a.id))));
-  if (hobbyFiltering() && !acts.length) return '';
-  const cards = acts.map(a => {
-    const wk = weekCount(a.id), g = goalOf(a), tn = logsOf(a.id).filter(l => l.date === today()).length;
-    if (edit && same(edit.id, a.id)) return `<article class="stack-card editing"><form class="task-edit" data-form="activity-edit-form" data-id="${esc(a.id)}" autocomplete="off">
+function activityEditForm(a) {
+  return `<form class="task-edit" data-form="activity-edit-form" data-id="${esc(a.id)}" autocomplete="off">
       <input class="field" name="name" value="${esc(a.name)}" required aria-label="Nombre del hobby">
       <div class="edit-grid">
         <label class="fld"><span>Categoría</span><input class="field" name="stack" list="stack-list-edit" value="${esc(a.stack)}" required></label><datalist id="stack-list-edit">${orderedCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -151,8 +147,16 @@ function hobbyBlock(cat, edit) {
         <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, a.energy)}</select></label>
         <label class="fld"><span>Veces/semana</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Opcional" value="${goalOf(a) || ''}"></label>
         <label class="fld span2"><span>Lista vinculada</span><select name="list"><option value="">Ninguna</option>${data.lists.map(l => `<option value="${esc(l.id)}"${same(a.listId, l.id) ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__new">＋ Crear una lista nueva para este hobby</option></select></label>
+        ${objPicker(a)}
       </div>
-      <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-edit">Cancelar</button></div></form></article>`;
+      <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-edit">Cancelar</button></div></form>`;
+}
+function hobbyBlock(cat, edit) {
+  const acts = data.activities.filter(a => a.stack === cat && (hobbyVisible(a) || (edit && same(edit.id, a.id))));
+  if (hobbyFiltering() && !acts.length) return '';
+  const cards = acts.map(a => {
+    const wk = weekCount(a.id), g = goalOf(a), tn = logsOf(a.id).filter(l => l.date === today()).length;
+    if (edit && same(edit.id, a.id)) return `<article class="stack-card editing">${activityEditForm(a)}</article>`;
     const ll = a.listId && byId(data.lists, a.listId), llOpen = ll && same(ui.hobbyList, a.id);
     return `<article class="stack-card"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p>
@@ -170,10 +174,11 @@ function renderBrain() {
   const stacks = orderedCats();
   const v = { name: '', stack: ui.newStack || '', minutes: 20, energy: 'Baja', tags: '', goal: 0 };
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
-  const groups = stacks.map(c => hobbyBlock(c, edit)).join('');
-  $('#app').innerHTML = head('Mis hobbies') + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
-    ${sortNote ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
-    ${groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}
+  const shelf = hobbyView() === 'shelf';
+  const groups = shelf ? '' : stacks.map(c => hobbyBlock(c, edit)).join('');
+  $('#app').innerHTML = head('Mis hobbies') + viewToggle() + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
+    ${sortNote && !shelf ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
+    ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}
     <section class="panel" id="activity-form-panel">
       <form id="activity-form" class="form-row mini hobby-add" autocomplete="off">
         <div class="add-line"><input class="field" name="name" placeholder="Nuevo hobby… (Ej. Hacer un puzzle)" value="${esc(v.name)}" required aria-label="Nuevo hobby"><button class="primary" aria-label="Añadir hobby">+</button></div>

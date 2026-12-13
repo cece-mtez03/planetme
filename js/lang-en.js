@@ -327,3 +327,12 @@ i18nAdd({
   'Tus notas, como post-its: apunta lo que no quieras olvidar, ponle color y fija con ☆ las importantes.': 'Your notes, like sticky notes: jot down what you don’t want to forget, give it a colour and pin the important ones with ☆.'
 });
 i18nAdd({ 'Mi progreso': 'My progress', 'Progreso': 'Progress', 'Notas': 'Notes', 'Mi espacio': 'My space' });
+i18nAdd({
+  'Estantería': 'Shelf', 'Lista': 'List', 'Vista': 'View', 'Cerrar': 'Close',
+  'Libros': 'Books', 'Caballete': 'Easel', 'Videojuegos': 'Video games', 'Guitarra': 'Guitar', 'Música': 'Music', 'Podcast': 'Podcast', 'Planta': 'Plant', 'Ovillo': 'Yarn', 'Puzle': 'Puzzle', 'Cámara': 'Camera', 'Pesas': 'Weights', 'Zapatilla': 'Sneaker', 'Taza': 'Mug', 'Cine': 'Cinema', 'Tele': 'TV', 'Cuaderno': 'Notebook', 'Loto': 'Lotus', 'Cocina': 'Cooking', 'Idiomas': 'Languages', 'Bici': 'Bike', 'Dados': 'Dice', 'Montaña': 'Mountain', 'Luna': 'Moon', 'Estrella': 'Star',
+  'Objeto en la estantería': 'Shelf object', 'Color del objeto': 'Object colour', 'Como la categoría': 'Like the category', 'Color de la categoría': 'Category colour',
+  '▶ Hacer ahora': '▶ Do it now', '▦ Agendar': '▦ Schedule', '🎲 Otra': '🎲 Another',
+  'Tu estantería está vacía. Añade tu primer hobby aquí abajo y aparecerá como un objeto.': 'Your shelf is empty. Add your first hobby below and it will appear as an object.',
+  'Ver «{0}» ▾': 'Show “{0}” ▾', 'Ver «{0}» ▴': 'Show “{0}” ▴', '☰ {0}: nada pendiente': '☰ {0}: nothing pending'
+});
+i18nAdd({ 'Cielo': 'Sky', 'Mantequilla': 'Butter', 'Rosa': 'Pink', 'Menta': 'Mint' });

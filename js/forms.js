@@ -144,6 +144,8 @@ const forms = {
     let lid = f.list ? f.list.value : '';
     if (lid === '__new') { const nl = { id: uid(), name: a.name + ' · lista', items: [] }; data.lists.push(nl); lid = nl.id; }
     if (lid) a.listId = lid; else delete a.listId;
+    if (f.obj && f.obj.value) a.obj = f.obj.value;
+    if (f.ocolor && f.ocolor.value) a.ocolor = f.ocolor.value; else delete a.ocolor;
     ui.editActivity = null; save(); render();
   },
   'event-form': f => {

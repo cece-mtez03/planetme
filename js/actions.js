@@ -158,6 +158,9 @@ const actions = {
   'ltpl-del': id => { data.settings.listTemplates = userListTpls().filter(t => !same(t.id, id)); save(); render(); },
   'hobby-list': id => { ui.hobbyList = same(ui.hobbyList, id) ? null : id; render(); },
   'go-lists': () => page('lists'),
+  'hview': id => { try { localStorage.setItem('planetme-hview', id === 'list' ? 'list' : 'shelf'); } catch (e) {} ui.shelfSel = null; render(); },
+  'shelf-pick': id => { const same_ = same(ui.shelfSel, id); ui.shelfSel = same_ ? null : id; ui.hobbyPlan = null; ui.editActivity = null; ui.hobbyList = null; render(); },
+  'shelf-close': () => { ui.shelfSel = null; ui.hobbyPlan = null; ui.editActivity = null; render(); },
   'item-swap': id => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; render(); },
   'note-pin': id => { const n = byId(data.notes, id); if (n) { n.pinned = !n.pinned; save(); render(); } },
   'note-color': id => { const n = byId(data.notes, id); if (n) { n.color = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]; save(); render(); } },
@@ -240,6 +243,8 @@ const actions = {
   'plan-hobby-auto': (id, b) => {
     const a = byId(data.activities, id); if (!a) return;
     const st = addActivityToday(a); if (st == null) { toast('Hoy ya no queda un hueco para eso. Prueba mañana.'); return; }
+    const [lid, iid] = String(b && b.dataset.item || '').split('|'), l = lid && byId(data.lists, lid), it = l && l.items.find(x => same(x.id, iid));
+    if (it) { const pl = data.plan[data.plan.length - 1]; pl.text = a.name + ': ' + it.text; pl.itemRef = lid + '|' + iid; }
     save(); if (b) { b.textContent = '✓ En tu agenda'; b.disabled = true; } toast(`«${a.name}» está en tu agenda a las ${fmtMin(st)}`);
   },
   'plan-all-auto': (id, b) => {
