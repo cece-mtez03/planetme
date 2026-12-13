@@ -140,11 +140,14 @@ function hobbyBlock(cat, edit) {
         <label class="fld"><span>Minutos</span><input class="field" name="minutes" type="number" min="5" max="480" step="5" value="${esc(a.minutes)}"></label>
         <label class="fld"><span>Energía</span><select name="energy">${opts(ENERGY, a.energy)}</select></label>
         <label class="fld"><span>Veces/semana</span><input class="field" name="goal" type="number" min="0" max="14" placeholder="Opcional" value="${goalOf(a) || ''}"></label>
+        <label class="fld span2"><span>Lista vinculada</span><select name="list"><option value="">Ninguna</option>${data.lists.map(l => `<option value="${esc(l.id)}"${same(a.listId, l.id) ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__new">＋ Crear una lista nueva para este hobby</option></select></label>
       </div>
       <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-edit">Cancelar</button></div></form></article>`;
+    const ll = a.listId && byId(data.lists, a.listId), llOpen = ll && same(ui.hobbyList, a.id);
     return `<article class="stack-card"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p>
       <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
+      ${ll ? `<button type="button" class="chip list-chip" data-act="hobby-list" data-id="${esc(a.id)}" aria-expanded="${!!llOpen}">☰ ${esc(ll.name)} · ${ll.items.filter(i => !i.done).length} por hacer ${llOpen ? '▴' : '▾'}</button>${llOpen ? miniList(ll) : ''}` : ''}
       <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="icon-btn more-btn" data-act="hobby-menu" data-id="${esc(a.id)}" aria-label="Más acciones" aria-expanded="${same(ui.hobbyMenu, a.id)}">⋯</button></div>${same(ui.hobbyMenu, a.id) ? `<div class="task-menu"><button class="text-button" data-act="hobby-plan" data-id="${esc(a.id)}">▦ Agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">✎ Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">× Eliminar</button></div>` : ''}${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';

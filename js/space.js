@@ -1,11 +1,5 @@
 'use strict';
-/* ---------- Mi espacio ---------- */
-function dumpRow(d) {
-  return `<div class="item dump-item"><div class="task-main"><span>${esc(d.text)}</span><div class="meta"><span class="meta-t">${fmtDate(d.created.slice(0, 10))}</span></div></div>
-    <div class="dump-actions"><select aria-label="Espacio de la tarea"><option value="">${esc(generalName())}</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')}</select>
-      <button class="text-button" data-act="dump-to-task" data-id="${esc(d.id)}">→ Tarea</button>
-      <button class="icon-btn" data-act="del-dump" data-id="${esc(d.id)}" aria-label="Borrar idea">×</button></div></div>`;
-}
+/* ---------- Mis listas ---------- */
 function emailAuthHtml() { // entrar sin Google: correo y contraseña
   const S = window.LifeSync && window.LifeSync.state, up = ui.authMode === 'up';
   if (!ui.emailForm) return '<button type="button" class="text-button email-open" data-act="auth-email-open">✉ Entrar con correo y contraseña</button>';
@@ -68,41 +62,41 @@ function listRemember(l, text) {
 const listIdeas = l => listMemory(l).slice(0, 10).map(x => x.t);
 const listHistory = l => listMemory(l).map(x => x.t);
 const userListTpls = () => Array.isArray(data.settings.listTemplates) ? data.settings.listTemplates : [];
+function miniList(l) { // la lista vinculada a un hobby, dentro de su tarjeta
+  const pend = l.items.filter(i => !i.done);
+  return `<div class="mini-list">${pend.map(i => `<div class="list-item"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}" aria-label="${esc(i.text)}"><span>${esc(i.text)}</span></div>`).join('') || '<p class="empty small">Nada pendiente en esta lista.</p>'}
+    <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small" aria-label="Añadir">+</button></form>
+    <button type="button" class="text-button tiny" data-act="go-lists">Abrir en Mis listas</button></div>`;
+}
 function listCard(l) {
   const ideas = ui.listIdeas && ui.listIdeas[l.id] ? listIdeas(l) : null;
   const ideasHtml = ideas ? `<div class="list-ideas">${ideas.length ? ideas.map(t => `<button type="button" class="chip" data-act="list-idea" data-id="${esc(l.id)}" data-text="${esc(t)}">＋ ${esc(t)}</button>`).join('') : '<p class="tiny">Todavía no hay nada que repetir. Según apuntes cosas aquí, las recordaré.</p>'}</div>` : '';
   const open = l.items.filter(i => !i.done).length;
   return `<article class="stack-card list-card"><div class="space-top"><h3>${esc(l.name)}</h3><span class="tiny">${open}/${l.items.length}</span>
     <button class="text-button" data-act="list-rename" data-id="${esc(l.id)}">Renombrar</button><button class="icon-btn" data-act="list-del" data-id="${esc(l.id)}" aria-label="Eliminar lista">×</button></div>
+    <label class="list-link tiny">Hobby vinculado <select data-listlink="${esc(l.id)}" aria-label="Hobby vinculado"><option value="">Ninguno</option>${data.activities.map(a => `<option value="${esc(a.id)}"${same(a.listId, l.id) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
     ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${esc(l.id)}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
     <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>
     <button type="button" class="text-button" data-act="list-ideas" data-id="${esc(l.id)}">${ideas ? '▾ Ocultar' : '↺ Lo de siempre'}</button>${l.items.length ? `<button type="button" class="text-button" data-act="list-tpl-save" data-id="${esc(l.id)}">▤ Guardar como plantilla</button>` : ''}${ideasHtml}</article>`;
 }
 function renderExpenses() { $('#app').innerHTML = head('Mis gastos') + expensesPanel(); }
 function renderSpace() {
-  const items = [...data.dump].sort((a, b) => b.created.localeCompare(a.created));
-  const note = ui.dumpNote; ui.dumpNote = '';
-  $('#app').innerHTML = head('Mi espacio') + `
-    <section class="panel"><p class="eyebrow">VOLCADO MENTAL</p><h2>Vuelca tu cabeza</h2>
-      <form id="dump-form" class="dump-form"><textarea class="field" name="text" rows="4" placeholder="Ej.&#10;Llamar al fontanero&#10;Mirar vuelos para el viaje&#10;Preparar el índice del TFM" required></textarea>
-        <button class="primary">Guardar</button></form>
-      ${note ? `<p class="note">${esc(note)}</p>` : ''}
-      ${items.length ? `<div class="dump-list">${items.map(dumpRow).join('')}</div>` : '<p class="empty">Nada por aquí. Cuando se te ocurra algo, apúntalo.</p>'}
-    </section>
-    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Mis listas</h2>
+  $('#app').innerHTML = head('Mis listas') + `
+    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Para lo que no es una tarea</h2>
+      <p class="muted tiny">Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta.</p>
       <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
       ${userListTpls().length ? `<div class="chips list-starters"><span class="tiny">O empieza desde una plantilla tuya:</span>${userListTpls().map(t => `<span class="tpl-chip"><button type="button" class="chip" data-act="list-tpl-use" data-id="${esc(t.id)}">${esc(t.name)} · ${t.items.length}</button><button type="button" class="icon-btn" data-act="ltpl-del" data-id="${esc(t.id)}" aria-label="Borrar plantilla ${esc(t.name)}">×</button></span>`).join('')}</div>` : ''}
       ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p>'}
     </section>`;
 }
 const HELP = [
-  ['Para empezar', ['El botón ＋ (abajo a la derecha en el móvil) apunta algo rápido: una cosa por línea, como idea, tarea o gasto.', 'Si te equivocas al borrar algo, pulsa «Deshacer» en el aviso.', 'Tus datos se guardan en este dispositivo; si entras con Google, también en tu cuenta.']],
+  ['Para empezar', ['El botón ＋ (abajo a la derecha en el móvil) apunta algo rápido: una cosa por línea, como tarea o gasto.', 'Si te equivocas al borrar algo, pulsa «Deshacer» en el aviso.', 'Tus datos se guardan en este dispositivo; si entras con Google, también en tu cuenta.']],
   ['Mi día', ['«Tareas de hoy»: una tarjeta por categoría, con su tarea más importante. Toca la tarjeta para ponerla en tu agenda, marca la casilla cuando la hagas y usa ↻ para ver otra de esa categoría.', '«Tu próximo plan»: una idea por categoría de hobbies para tu próximo hueco libre. ＋ la añade a tu agenda, ↻ te enseña otra y la flecha te deja elegir. Elegir no añade nada.', '«Tu semana»: un vistazo a cómo va la semana, con enlace al tracker.', 'De qué categorías salen las ideas se cambia en Ajustes → Categorías.']],
   ['Mi calendario', ['Toca un hueco libre para añadir un plan, o un bloque para editarlo. El panel de edición sale debajo.', 'A un plan le puedes poner categoría: sale del color de esa categoría. Los planes de una tarea toman el color de su categoría.', '«⚙ Mi horario»: abre un tipo (Trabajo, Comida…) y elige las horas de cada día. «Cuenta como trabajo» suma a tu jornada.', 'Una rutina se puede cambiar o quitar solo un día. En festivos o vacaciones marca el día como libre y no cuenta tu trabajo.']],
   ['Mis tareas', ['«Ver por categoría» o «Ver por día». Escribe una categoría nueva al añadir una tarea y se crea sola.', 'En cada categoría: ✎ para cambiar nombre, color o si cuenta como trabajo (también para eliminarla), y ＋ para añadir una tarea en ella.', '«＋ Avancé» apunta el tiempo que has dedicado sin terminarla. Al acabarla, Planet Me aprende cuánto sueles tardar y te lo dice la próxima vez.', 'Las tareas pueden repetirse. Las completadas se guardan en «Completadas». Las de trabajo no se sugieren en días largos, salvo las prioritarias.']],
   ['Mis hobbies, tracker y cielo', ['Añade un hobby con su categoría, minutos por sesión y energía. Pon veces por semana si quieres un objetivo.', '«Hecho hoy» suma una estrella y entra en el tracker. «Descanso» es tu categoría para parar sin culpa y también cuenta.', 'En Mi cielo ganas estrellas con tareas, hobbies y descansos. Nunca se pierden.']],
   ['Mis gastos', ['Apunta lo que gastas, o ponle precio a un plan al editarlo. Los verás por mes.', 'Los gastos usan las mismas categorías que tus tareas y planes, más «Otros».', 'En Ajustes → Preferencias eliges si los precios salen también en Mi día.']],
-  ['Mi espacio', ['El cajón de ideas es para escribir sin ordenar lo que te ronde, una por línea; luego decides qué hacer con cada una.', 'Las listas son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.']],
+  ['Mis listas', ['Las listas son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.', 'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista) y la verás en la tarjeta del hobby: por ejemplo «Ver una película» con «Pelis por ver».']],
   ['Ajustes y datos', ['Categorías: edítalas, únelas, elimínalas y elige su color en Ajustes → Categorías. Son las mismas en toda la app.', 'Exporta o importa una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.', 'A la hora que elijas, Mi día te invita a descansar (Ajustes → Preferencias).']]
 ];
 const helpPanel = () => `<section class="panel"><h2>Cómo funciona Planet Me</h2><p class="muted tiny">Toca un apartado para ver lo esencial.</p><div class="help-list">${HELP.map(([t, l], i) => `<details${i === 0 ? ' open' : ''}><summary>${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div></section>`;

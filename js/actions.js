@@ -156,17 +156,10 @@ const actions = {
     data.lists.push({ id: uid(), name: nm, items: t.items.map(x => ({ id: uid(), text: x, done: false })) }); save(); render();
   },
   'ltpl-del': id => { data.settings.listTemplates = userListTpls().filter(t => !same(t.id, id)); save(); render(); },
-  'list-del': id => { data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
+  'hobby-list': id => { ui.hobbyList = same(ui.hobbyList, id) ? null : id; render(); },
+  'go-lists': () => page('space'),
+  'list-del': id => { data.activities.forEach(a => { if (same(a.listId, id)) delete a.listId; }); data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
   'list-item-del': id => { const [lid, iid] = String(id).split('|'), l = byId(data.lists, lid); if (!l) return; l.items = l.items.filter(i => !same(i.id, iid)); save(); render(); },
-  'del-dump': id => { data.dump = data.dump.filter(d => !same(d.id, id)); save(); render(); },
-  'dump-to-task': (id, btn) => {
-    const d = byId(data.dump, id); if (!d) return;
-    const sel = btn.parentElement.querySelector('select');
-    data.tasks.push({ id: uid(), name: d.text, date: '', spaceId: sel ? sel.value : '', minutes: 0, priority: 'Media', done: false });
-    data.dump = data.dump.filter(x => !same(x.id, id));
-    ui.dumpNote = `«${d.text}» ya está en Mis tareas. Allí puedes ponerle duración y prioridad.`;
-    save(); render();
-  },
   'edit-task': id => { ui.taskMenu = null; ui.editTask = id; render(); },
   'cancel-task-edit': () => { ui.editTask = null; render(); },
   'del-activity': id => {

@@ -957,3 +957,11 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 /* v66 ordenar tareas */
 .task-acts .tk-mv{flex-direction:column;gap:0;margin-right:2px}
 .task-acts .tk-mv .ro-btn{padding:3px 10px;line-height:1;font-size:11px}
+
+/* v66 listas vinculadas a hobbies */
+.list-link{display:flex;align-items:center;gap:8px;margin:2px 0 6px;color:var(--faint)}
+.list-link select{flex:1;min-width:0;font-size:13px;padding:4px 8px}
+.list-chip{margin:6px 0 2px;max-width:100%;text-align:left}
+.mini-list{margin:6px 0 4px;padding:6px 10px 8px;border:1px dashed var(--line);border-radius:12px}
+.mini-list .form-row{margin:8px 0 4px;flex-wrap:nowrap}
+.mini-list .form-row .field{flex:1;min-width:0}

@@ -105,12 +105,6 @@ const forms = {
     save(); render(); toast(`Plantilla «${name}» guardada ✓`);
   },
   'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
-  'dump-form': f => {
-    const n = new Date(), created = `${ymd(n)}T${hm(n)}`;
-    f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean)
-      .forEach(text => data.dump.push({ id: uid(), text, created }));
-    save(); render();
-  },
   'list-form': f => { data.lists.push({ id: uid(), name: f.name.value.trim(), items: [] }); save(); render(); },
   'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); listRemember(l, f.text.value); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
   'task-edit-form': f => {
@@ -144,6 +138,9 @@ const forms = {
     const a = byId(data.activities, f.dataset.id); if (!a) return;
     const stk = f.stack.value.trim(), known = data.activities.map(x => x.stack).find(c => norm(c) === norm(stk));
     Object.assign(a, { name: f.name.value.trim(), stack: known || stk, minutes: +f.minutes.value || 20, energy: f.energy.value, goal: Math.max(0, Math.min(14, Math.round(+f.goal.value || 0))) });
+    let lid = f.list ? f.list.value : '';
+    if (lid === '__new') { const nl = { id: uid(), name: a.name + ' · lista', items: [] }; data.lists.push(nl); lid = nl.id; }
+    if (lid) a.listId = lid; else delete a.listId;
     ui.editActivity = null; save(); render();
   },
   'event-form': f => {

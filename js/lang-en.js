@@ -299,3 +299,16 @@ i18nAdd({
   'Subir tarea': 'Move task up', 'Bajar tarea': 'Move task down', 'Volver al orden automático': 'Back to automatic order',
   'Esa categoría está oculta en Mis tareas. Elige otra, o vuelve a mostrarla en Ajustes → Categorías.': 'That category is hidden in My tasks. Pick another one, or show it again in Settings → Categories.'
 });
+i18nAdd({
+  'Mis listas': 'My lists', 'Listas': 'Lists', 'Para lo que no es una tarea': 'For things that aren’t tasks',
+  'Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta.': 'Movies to watch, gifts, places to visit… If a list goes with a hobby, link it in the hobby’s ✎ Edit and you’ll see it on its card.',
+  'Hobby vinculado': 'Linked hobby', 'Ninguno': 'None', 'Lista vinculada': 'Linked list', 'Ninguna': 'None',
+  '＋ Crear una lista nueva para este hobby': '＋ Create a new list for this hobby',
+  'Abrir en Mis listas': 'Open in My lists', 'Nada pendiente en esta lista.': 'Nothing pending in this list.',
+  'Las listas son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.': 'Lists are for things that aren’t tasks: movies, gifts, places… Each list remembers what you jot down and you can save it as a template.',
+  'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista) y la verás en la tarjeta del hobby: por ejemplo «Ver una película» con «Pelis por ver».': 'Link a list to a hobby (✎ Edit on the hobby, or the list’s dropdown) and you’ll see it on the hobby’s card: for example “Watch a movie” with “Movies to watch”.',
+  'El botón ＋ (abajo a la derecha en el móvil) apunta algo rápido: una cosa por línea, como tarea o gasto.': 'The ＋ button (bottom right on mobile) jots something down fast: one thing per line, as a task or an expense.',
+  '{0} por hacer': '{0} to do'
+});
+i18nAdd({ 'Apuntado en Mis tareas ✓': 'Saved to My tasks ✓', '{0} apuntadas en Mis tareas ✓': '{0} saved to My tasks ✓' });
+i18nAdd({ '{0} en Mis tareas ✓': '{0} saved to My tasks ✓' });

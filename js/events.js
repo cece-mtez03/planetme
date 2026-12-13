@@ -26,6 +26,10 @@ app.addEventListener('change', async e => {
       save(); render();
       if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
     }
+  } else if (t.dataset.listlink !== undefined) {
+    data.activities.forEach(a => { if (same(a.listId, t.dataset.listlink)) delete a.listId; });
+    const a = t.value && byId(data.activities, t.value); if (a) a.listId = t.dataset.listlink;
+    save(); render();
   } else if (t.dataset.listitem !== undefined) {
     const [lid, iid] = t.dataset.listitem.split('|'), l = byId(data.lists, lid), i = l && l.items.find(x => same(x.id, iid));
     if (i) { i.done = t.checked; save(); render(); }
@@ -87,8 +91,8 @@ function openCapture() {
   el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
-    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
-    <div class="cap-space" hidden><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea">${taskSpaceOptions()}</select></label></div>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="task" checked> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
+    <div class="cap-space"><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea">${taskSpaceOptions()}</select></label></div>
     <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
     <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
   document.body.appendChild(el);
@@ -107,9 +111,9 @@ function openCapture() {
       toast(`${ok.length === 1 ? 'Gasto apuntado' : ok.length + ' gastos apuntados'} (${eur(ok.reduce((t, x) => t + x.amount, 0))}) ✓${bad.length ? ' · sin importe: ' + bad.length : ''}`); return;
     }
     const n = new Date(), created = `${ymd(n)}T${hm(n)}`, task = f.kind.value === 'task';
-    lines.forEach(text => task ? data.tasks.push({ id: uid(), name: text, date: '', spaceId: f.space.value, minutes: 0, priority: 'Media', done: false }) : data.dump.push({ id: uid(), text, created }));
+    lines.forEach(text => data.tasks.push({ id: uid(), name: text, date: '', spaceId: f.space.value, minutes: 0, priority: 'Media', done: false }));
     save(); closeCapture(); render();
-    toast(`${lines.length === 1 ? 'Apuntado' : lines.length + ' apuntadas'} en ${task ? 'Mis tareas' : 'Volcado mental'} ✓`);
+    toast(`${lines.length === 1 ? 'Apuntado' : lines.length + ' apuntadas'} en Mis tareas ✓`);
   });
   setTimeout(() => { const t = el.querySelector('textarea'); if (t) t.focus(); }, 30);
 }
@@ -155,7 +159,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; ui.settingsSec = null; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-dump', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);
