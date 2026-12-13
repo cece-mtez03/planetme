@@ -340,3 +340,4 @@ i18nAdd({
   'Sin categoría': 'No category', 'Categoría (opcional)': 'Category (optional)', 'Opcional (Ej. Ocio)': 'Optional (e.g. Leisure)', 'Ver lista': 'Show list',
   'Libro': 'Book', 'Libro abierto': 'Open book', 'Consola portátil': 'Handheld console', 'Arcade': 'Arcade', 'Paleta': 'Palette', 'Pincel': 'Brush', 'Lápices': 'Pencils', 'Pintura': 'Paint', 'Tijeras': 'Scissors', 'Vinilo': 'Vinyl', 'Micro': 'Microphone', 'Piano': 'Piano', 'Telescopio': 'Telescope', 'Vela': 'Candle', 'Portátil': 'Laptop', 'Mascota': 'Pet', 'Cartas': 'Cards', 'Corazón': 'Heart', 'Regalo': 'Gift'
 });
+i18nAdd({'Lego':'Lego','Book nook':'Book nook','Puzle 3D de madera':'3D wooden puzzle'});

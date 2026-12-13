@@ -11,6 +11,9 @@ const OBJ = {
   phones: ['Podcast', '<path class="s" fill="none" d="M12 42v-8a20 20 0 0 1 40 0v8"/><rect class="a s" x="7" y="38" width="13" height="19" rx="5"/><rect class="a s" x="44" y="38" width="13" height="19" rx="5"/>'],
   plant: ['Planta', '<path class="a s" d="M20 40h24l-3 18H23z"/><path class="g s" d="M32 40C32 28 22 22 14 22c0 10 8 18 18 18z"/><path class="g s" d="M32 40c0-14 8-24 18-26 0 12-8 24-18 26z"/><path class="s" fill="none" d="M32 40v-12"/>'],
   yarn: ['Ovillo', '<circle class="a s" cx="30" cy="36" r="20"/><path class="s" fill="none" d="M14 28c10 4 24 4 34-2M12 38c12 4 26 4 38-2M18 50c8 2 18 0 26-6"/><path class="s" fill="none" d="M46 54c8 0 12-6 10-12"/>'],
+  lego: ['Lego', '<rect class="a s" x="8" y="30" width="48" height="26" rx="3"/><rect class="a s" x="14" y="22" width="9" height="8" rx="2"/><rect class="a s" x="27" y="22" width="9" height="8" rx="2"/><rect class="a s" x="40" y="22" width="9" height="8" rx="2"/><rect class="b s" x="18" y="8" width="28" height="14" rx="3"/><rect class="b s" x="22" y="2" width="8" height="6" rx="2"/><rect class="b s" x="34" y="2" width="8" height="6" rx="2"/>'],
+  nook: ['Book nook', '<rect class="c s" x="6" y="8" width="52" height="50" rx="3"/><rect class="a s" x="14" y="16" width="36" height="34" rx="2"/><path class="b s" d="M20 50V32l6-6 6 6v18zM36 50V36h8v14z"/><circle class="g s" cx="42" cy="24" r="3"/><path class="s" fill="none" d="M26 50v-8M6 58h52"/>'],
+  wood3d: ['Puzle 3D de madera', '<path class="c s" d="M32 6 56 18v22L32 52 8 40V18z"/><path class="a s" d="M8 18l24 12 24-12M32 30v22"/><path class="b s" d="M16 26l10 5v10l-10-5zM38 33l10-5v10l-10 5z"/><path class="s" fill="none" d="M20 58h24"/>'],
   puzzle: ['Puzle', '<path class="a s" d="M12 20h14a6 6 0 1 1 12 0h14v14a6 6 0 1 1 0 12v12H38a6 6 0 1 1-12 0H12V46a6 6 0 1 0 0-12z"/>'],
   camera: ['Cámara', '<rect class="a s" x="6" y="20" width="52" height="34" rx="6"/><path class="a s" d="M22 20l4-7h12l4 7"/><circle class="w s" cx="32" cy="37" r="11"/><circle class="c" cx="32" cy="37" r="6"/><circle class="b" cx="50" cy="27" r="2.500"/>'],
   weight: ['Pesas', '<rect class="a s" x="6" y="21" width="10" height="22" rx="3"/><rect class="a s" x="48" y="21" width="10" height="22" rx="3"/><rect class="b s" x="16" y="26" width="5" height="12" rx="1.500"/><rect class="b s" x="43" y="26" width="5" height="12" rx="1.500"/><rect class="c s" x="21" y="29.500" width="22" height="5" rx="2"/>'],
@@ -54,7 +57,7 @@ const OBJ_RULES = [ // palabras clave → objeto (lo más concreto primero)
   [/switch|nintendo|portatil|3ds|steam deck/, 'handheld'], [/arcade|recreativa|retro|pacman/, 'joystick'], [/videojuego|consola|playstation|ps5|xbox|gaming|partida|minecraft|zelda/, 'pad'],
   [/guitarra|ukelele|violin|bateria/, 'guitar'], [/piano|teclado|organo/, 'keys'], [/cantar|karaoke|micro|stand up|monologo/, 'mic'], [/vinilo|discos|\bdj\b/, 'vinyl'], [/musica|instrumento|componer/, 'note'],
   [/podcast|escuchar/, 'phones'], [/jardin|plantas|huerto|regar|cultivar/, 'plant'], [/tejer|ganchillo|crochet|bordar|coser|costura|macrame|punto de cruz|calceta|lana/, 'yarn'],
-  [/puzzle|rompecabezas|crucigrama|sudoku|murdoku|pasatiempo|sopa de letras/, 'puzzle'], [/fotografia|fotos|\bfoto\b|revelar/, 'camera'], [/gimnasio|\bgym\b|pesas|crossfit|entrenar|fuerza/, 'weight'],
+  [/lego|bloques de construccion|construcciones|playmobil|duplo/, 'lego'], [/book ?nook|nook|diorama|miniatura|casita de libros/, 'nook'], [/3d|maqueta|robotime|ensamblar/, 'wood3d'], [/puzzle|rompecabezas|crucigrama|sudoku|murdoku|pasatiempo|sopa de letras/, 'puzzle'], [/fotografia|fotos|\bfoto\b|revelar/, 'camera'], [/gimnasio|\bgym\b|pesas|crossfit|entrenar|fuerza/, 'weight'],
   [/correr|running|trotar|padel|tenis|futbol|baloncesto|escalada|nadar|natacion|patinar/, 'shoe'], [/ciclismo|bici/, 'bike'], [/estrellas|astronomia|telescopio|cielo/, 'telescope'],
   [/velas|aromaterapia|incienso|relajar|relax|banera|bano/, 'candle'], [/programar|codigo|\bweb\b|ordenador|blog|disenar|diseno|edicion|editar/, 'laptop'],
   [/mascota|perro|gato|veterinari/, 'paw'], [/cartas|poker|solitario|tarot|baraja/, 'cards'], [/juegos? de mesa|parchis|ajedrez|domino|dados|rol\b/, 'dice'],
@@ -83,7 +86,7 @@ const hobbyView = () => { try { return localStorage.getItem('planetme-hview') ==
 
 function objBtn(a) {
   const done = logsOf(a.id).some(l => l.date === today()), sel = same(ui.shelfSel, a.id);
-  return `<button type="button" class="obj${sel ? ' sel' : ''}" style="${objStyle(a)}" data-act="shelf-pick" data-id="${esc(a.id)}" aria-pressed="${sel}" aria-label="${esc(a.name)}">${objSvg(objOf(a))}${done ? '<i class="obj-ok" aria-hidden="true">✓</i>' : ''}<span class="obj-lab">${esc(a.name)}</span></button>`;
+  return `<button type="button" class="obj${sel ? ' sel' : ''}" style="${objStyle(a)}" data-act="shelf-pick" data-id="${esc(a.id)}" aria-pressed="${sel}" aria-label="${esc(a.name)}" title="${esc(a.name)}">${objSvg(objOf(a))}${done ? '<i class="obj-ok" aria-hidden="true">✓</i>' : ''}<span class="obj-lab">${esc(a.name)}</span></button>`;
 }
 function shelfSheet(a) {
   const wk = weekCount(a.id), g = goalOf(a), id = esc(a.id), ll = a.listId && byId(data.lists, a.listId);
@@ -118,6 +121,6 @@ function viewToggle() {
 }
 function objPicker(a) {
   const cur = objOf(a), col = /^#[0-9a-f]{6}$/i.test(a.ocolor || '') ? a.ocolor : '';
-  return `<div class="fld span2"><span>Objeto en la estantería</span><div class="obj-pick">${Object.keys(OBJ).map(k => `<label class="op" style="--oc:#9289B5;--oc2:#c9c4dc;--oc3:#6a6290"><input type="radio" name="obj" value="${k}"${k === cur ? ' checked' : ''} aria-label="${esc(OBJ[k][0])}">${objSvg(k)}</label>`).join('')}</div></div>
+  return `<div class="fld span2"><span>Objeto en la estantería</span><div class="obj-pick">${Object.keys(OBJ).map(k => `<label class="op" title="${esc(OBJ[k][0])}" style="--oc:#9289B5;--oc2:#c9c4dc;--oc3:#6a6290"><input type="radio" name="obj" value="${k}"${k === cur ? ' checked' : ''} aria-label="${esc(OBJ[k][0])}">${objSvg(k)}</label>`).join('')}</div></div>
     <div class="fld span2"><span>Color del objeto</span><div class="col-pick"><label class="cp auto"><input type="radio" name="ocolor" value=""${col ? '' : ' checked'} aria-label="Color de la categoría"><i style="background:${catColor(a.stack)}"></i><small>Como la categoría</small></label>${OBJ_COLORS.map(([c, n]) => `<label class="cp"><input type="radio" name="ocolor" value="${c}"${col.toLowerCase() === c.toLowerCase() ? ' checked' : ''} aria-label="${n}"><i style="background:${c}"></i></label>`).join('')}</div></div>`;
 }
