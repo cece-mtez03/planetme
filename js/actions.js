@@ -95,6 +95,15 @@ const actions = {
     (reorderApply[box.dataset.ro] || (() => {}))(ids); save(); render();
     const nb = $(`[data-ro="${box.dataset.ro}"] [data-ro-item="${CSS.escape(it.dataset.roItem)}"] [data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
   },
+  'task-move': (id, b) => {
+    const t = byId(data.tasks, id); if (!t || t.done) return;
+    const pend = spaceList(byId(data.spaces, t.spaceId) || null).filter(x => !x.done), k = pend.indexOf(t), j = k + (+b.dataset.dir);
+    if (k < 0 || j < 0 || j >= pend.length) return;
+    pend.forEach((x, i) => { x.ord = i; }); [pend[k].ord, pend[j].ord] = [pend[j].ord, pend[k].ord];
+    save(); render();
+    const nb = $(`[data-act="task-move"][data-id="${CSS.escape(String(id))}"][data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
+  },
+  'task-auto': id => { spaceList(byId(data.spaces, id) || null).forEach(t => { delete t.ord; }); save(); render(); },
   'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; render(); },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },

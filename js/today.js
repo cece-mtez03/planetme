@@ -8,11 +8,16 @@ const minOf = t => +t.minutes > 0 ? +t.minutes : 0;
 const minutesSelect = (sel, name = 'minutes') => `<select name="${name}" aria-label="Duración estimada">${TASK_MINUTES.map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${m ? '⏱ ' + dur(m) : '⏱ Sin estimar'}</option>`).join('')}</select>`;
 const prioritySelect = (sel, name = 'priority') => `<select name="${name}" aria-label="Prioridad">${PRIOS.map(p => `<option value="${p}"${p === sel ? ' selected' : ''}>Prioridad ${p.toLowerCase()}</option>`).join('')}</select>`;
 
+const taskSpaceOptions = keep => { // las categorías ocultas no se ofrecen (salvo la que ya tiene la tarea al editarla)
+  const gen = !taskCatHidden('') || (keep !== undefined && (!keep || !byId(data.spaces, keep)));
+  return (gen ? `<option value=""${keep !== undefined && (!keep || !byId(data.spaces, keep)) ? ' selected' : ''}>${esc(generalName())}</option>` : '')
+    + data.spaces.filter(s => !taskCatHidden(s.id) || (keep !== undefined && same(s.id, keep))).map(s => `<option value="${esc(s.id)}"${keep !== undefined && same(s.id, keep) ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+};
 function taskEditForm(t) {
   return `<div class="item editing"><form class="task-edit" data-form="task-edit-form" data-id="${esc(t.id)}">
     <input class="field" name="name" value="${esc(t.name)}" required aria-label="Nombre de la tarea">
     <div class="edit-row">
-      <select name="space" aria-label="Espacio"><option value="">${esc(generalName())}</option>${data.spaces.map(s => `<option value="${esc(s.id)}"${same(s.id, t.spaceId) ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+      <select name="space" aria-label="Espacio">${taskSpaceOptions(t.spaceId || '')}</select>
       <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha" oninput="this.form.nodate.checked=!this.value">
       <label class="check"><input type="checkbox" name="nodate"${t.date ? '' : ' checked'} onchange="if(this.checked)this.form.date.value=''"> Sin fecha</label>
       ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}${repeatSelect(t.repeat)}
@@ -24,7 +29,7 @@ function hobbyPlanForm(a) {
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = +a.minutes || 30;
   const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowMin) >= Math.min(len, MIN_GAP));
   const st = gap ? Math.ceil(Math.max(gap.s, nowMin) / 5) * 5 : 17 * 60, en = Math.min(gap ? gap.e : 1439, st + len);
-  return `<form data-form="hobby-plan-form" data-id="${esc(a.id)}" class="plan-form tp-form">
+  return `<form data-form="hobby-plan-form" data-id="${esc(a.id)}" data-len="${len}" class="plan-form tp-form">
     <label class="fld"><span>Día</span><input class="field" name="date" type="date" value="${today()}" required></label>
     <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(st)}" required></label>
     <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(Math.max(en, st + 5))}" required></label>
@@ -35,7 +40,7 @@ function taskPlanForm(t) {
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = minOf(t) || (taskHistory(t.name, t.id) || {}).med || 45;
   const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowMin) >= Math.min(len, MIN_GAP));
   const st = gap ? Math.ceil(Math.max(gap.s, nowMin) / 5) * 5 : 17 * 60, en = Math.min(gap ? gap.e : 1439, st + len);
-  return `<div class="item tp-form"><form data-form="task-plan-form" data-id="${esc(t.id)}" class="plan-form">
+  return `<div class="item tp-form"><form data-form="task-plan-form" data-id="${esc(t.id)}" data-len="${len}" class="plan-form">
     <label class="fld"><span>Día</span><input class="field" name="date" type="date" value="${today()}" required></label>
     <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(st)}" required></label>
     <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(Math.max(en, st + 5))}" required></label>
@@ -71,7 +76,7 @@ function askTimeForm(t) {
     <form data-form="actual-form" data-id="${esc(t.id)}" class="inline-min"><input class="field" name="min" type="number" min="1" max="1440" inputmode="numeric" placeholder="otro, en min" aria-label="Minutos"><button class="text-button">Guardar</button></form>
     <button type="button" class="text-button" data-act="actual-skip">Omitir</button></div></div>`;
 }
-function taskRow(t, showSpace = true) {
+function taskRow(t, showSpace = true, mv = false) {
   if (ui.view === 'tasks' && same(ui.editTask, t.id)) return taskEditForm(t);
   const sp = byId(data.spaces, t.spaceId);
   const meta = `<span class="chip-p p-${prioOf(t).toLowerCase()}">${prioOf(t)}</span>`
@@ -84,7 +89,7 @@ function taskRow(t, showSpace = true) {
   const canPlan = !t.done && (ui.view === 'today' || ui.view === 'tasks'), open = same(ui.taskMenu, t.id);
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
-    <div class="task-acts">${canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : ''}<button class="icon-btn more-btn" data-act="task-menu" data-id="${esc(t.id)}" aria-label="Más acciones" aria-expanded="${open}">⋯</button></div></div>
+    <div class="task-acts">${mv ? '<span class="ro-btns tk-mv"><button type="button" class="ro-btn" data-act="task-move" data-dir="-1" data-id="' + esc(t.id) + '" aria-label="Subir tarea">▲</button><button type="button" class="ro-btn" data-act="task-move" data-dir="1" data-id="' + esc(t.id) + '" aria-label="Bajar tarea">▼</button></span>' : ''}${canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : ''}<button class="icon-btn more-btn" data-act="task-menu" data-id="${esc(t.id)}" aria-label="Más acciones" aria-expanded="${open}">⋯</button></div></div>
     ${open ? `<div class="task-menu">${canPlan ? `<button class="text-button tp-slow" data-act="task-plan" data-id="${esc(t.id)}">▦ Agenda</button><button class="text-button" data-act="task-work" data-id="${esc(t.id)}">＋ Avancé</button>` : ''}${ui.view === 'tasks' ? `<button class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>` : ''}<button class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>` : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];

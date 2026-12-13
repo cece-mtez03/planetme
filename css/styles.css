@@ -953,3 +953,7 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 .email-auth .form-actions{margin:0}
 .lang-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lang-grid .theme-card b{font-size:1.1rem}
+
+/* v66 ordenar tareas */
+.task-acts .tk-mv{flex-direction:column;gap:0;margin-right:2px}
+.task-acts .tk-mv .ro-btn{padding:3px 10px;line-height:1;font-size:11px}

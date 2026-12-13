@@ -295,3 +295,7 @@ i18nAdd({
   'Todavía no está verificado. Abre el enlace del correo y vuelve a pulsar.': 'It isn’t verified yet. Open the link in the email and tap again.', 'Por seguridad, vuelve a entrar y repite la acción.': 'For security, sign in again and repeat the action.'
 });
 i18nAdd({ '✓ Sesión iniciada como {0}.': '✓ Signed in as {0}.' });
+i18nAdd({
+  'Subir tarea': 'Move task up', 'Bajar tarea': 'Move task down', 'Volver al orden automático': 'Back to automatic order',
+  'Esa categoría está oculta en Mis tareas. Elige otra, o vuelve a mostrarla en Ajustes → Categorías.': 'That category is hidden in My tasks. Pick another one, or show it again in Settings → Categories.'
+});

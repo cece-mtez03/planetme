@@ -41,24 +41,29 @@ function spaceEdit(sp) {
       <label class="check"><input type="checkbox" name="work"${isWorkSpace(sp) ? ' checked' : ''}> Cuenta como trabajo</label></div>
     <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="space-edit" data-id="${esc(id)}">Cancelar</button><span class="grow"></span><button type="button" class="text-button danger" data-act="del-space" data-id="${esc(id)}">Eliminar categoría</button></div></form>`;
 }
+const ordOf = t => typeof t.ord === 'number' ? t.ord : 1e9; // orden manual (▲▼); sin él, prioridad y fecha
+const spaceList = sp => data.tasks
+  .filter(t => (sp ? same(t.spaceId, sp.id) : !t.spaceId || !byId(data.spaces, t.spaceId)) && taskVisible(t))
+  .sort((a, b) => (a.done - b.done) || (ordOf(a) - ordOf(b)) || (PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]) || (a.date || '9999').localeCompare(b.date || '9999'));
 function spaceCard(sp) {
   const id = sp ? sp.id : '';
-  const list = data.tasks
-    .filter(t => (sp ? same(t.spaceId, sp.id) : !t.spaceId || !byId(data.spaces, t.spaceId)) && taskVisible(t))
-    .sort((a, b) => (a.done - b.done) || (PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]) || (a.date || '9999').localeCompare(b.date || '9999'));
+  const list = spaceList(sp);
   if (taskFiltering() && !list.length) return '';
   const pend = list.filter(t => !t.done).length;
   const name = sp ? sp.name : generalName(), color = spaceColor(sp), eid = sp ? sp.id : 'general';
   return `<article class="stack-card space-card" style="--cc:${color}"${sp ? ` data-ro-item="${esc(sp.id)}"` : ''}>
     <div class="stack-head">${sp ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' + moveBtns() : ''}<h3>${esc(name)}</h3><button class="icon-btn" data-act="space-edit" data-id="${esc(eid)}" aria-label="Editar ${esc(name)}" title="Editar">✎</button><small class="muted">${pend} pendiente${pend === 1 ? '' : 's'}</small><button class="icon-btn add-btn" data-act="add-to-space" data-id="${esc(id)}" aria-label="Añadir una tarea a ${esc(name)}" title="Añadir una tarea">＋</button></div>
     ${same(ui.editSpace, eid) ? spaceEdit(sp) : ''}
-    <div class="space-tasks">${list.filter(t => !t.done).map(t => taskRow(t, false)).join('') || '<p class="empty small">Sin tareas pendientes</p>'}</div>
+    <div class="space-tasks">${list.filter(t => !t.done).map(t => taskRow(t, false, !taskFiltering() && list.filter(x => !x.done).length > 1)).join('') || '<p class="empty small">Sin tareas pendientes</p>'}</div>
+    ${list.some(t => !t.done && typeof t.ord === 'number') ? `<p class="muted tiny sort-note"><button class="text-button" data-act="task-auto" data-id="${esc(id)}">Volver al orden automático</button></p>` : ''}
     ${list.some(t => t.done) ? `<details class="sugg-more done-fold"><summary>Completadas (${list.filter(t => t.done).length})</summary>${list.filter(t => t.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || '')).map(t => taskRow(t, false)).join('')}</details>` : ''}
   </article>`;
 }
-const taskAddForm = sel => { const sp = sel ? byId(data.spaces, sel) : null; return `<form class="form-row mini task-add" data-form="task-form" autocomplete="off">
+const taskAddForm = sel => { let sp = sel ? byId(data.spaces, sel) : null; if (sp && taskCatHidden(sp.id)) sp = null;
+  const vis = data.spaces.filter(x => !taskCatHidden(x.id)), first = !sp && taskCatHidden('') && vis[0]; if (first) sp = first;
+  return `<form class="form-row mini task-add" data-form="task-form" autocomplete="off">
         <div class="add-line"><input class="field" name="name" placeholder="Nueva tarea…" required aria-label="Nueva tarea"><button class="primary" aria-label="Añadir tarea">+</button></div>
-        <div class="mini-row"><input class="field cat-in" name="space" list="space-list" placeholder="Categoría" value="${esc(sp ? sp.name : '')}" aria-label="Categoría (escribe una nueva para crearla)" maxlength="40"><datalist id="space-list">${data.spaces.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
+        <div class="mini-row"><input class="field cat-in" name="space" list="space-list" placeholder="Categoría" value="${esc(sp ? sp.name : '')}" aria-label="Categoría (escribe una nueva para crearla)" maxlength="40"><datalist id="space-list">${(taskCatHidden('') ? '' : `<option value="${esc(generalName())}">`) + vis.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>
           <input class="field date" name="date" type="date" value="" aria-label="Fecha (opcional)">${minutesSelect(0)}${prioritySelect('Media')}${repeatSelect('')}</div>
       </form>`; };
 const addDaysYmd = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };

@@ -52,6 +52,7 @@ const forms = {
   },
   'task-form': f => {
     const sn = f.space.value.trim(); let sp = sn && data.spaces.find(x => norm(x.name) === norm(sn));
+    if ((sp && taskCatHidden(sp.id)) || (!sp && (!sn || norm(sn) === norm(generalName())) && taskCatHidden(''))) { alert('Esa categoría está oculta en Mis tareas. Elige otra, o vuelve a mostrarla en Ajustes → Categorías.'); return; }
     if (sn && !sp && norm(sn) !== norm(generalName())) { sp = { id: uid(), name: sn, work: WORK_RE.test(sn) }; data.spaces.push(sp); }
     data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: sp ? sp.id : '', minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
     save(); render();

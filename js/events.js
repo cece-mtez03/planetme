@@ -88,7 +88,7 @@ function openCapture() {
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
     <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="dump" checked> Idea</label><label class="chip"><input type="radio" name="kind" value="task"> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
-    <div class="cap-space" hidden><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea"><option value="">${esc(generalName())}</option>${data.spaces.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')}</select></label></div>
+    <div class="cap-space" hidden><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea">${taskSpaceOptions()}</select></label></div>
     <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
     <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
   document.body.appendChild(el);
@@ -217,3 +217,21 @@ function refilter(key, el) {
 }
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'task-q') refilter('tq', t); else if (t.id === 'hobby-q') refilter('hq', t); });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'task-f') refilter('tf', t); else if (t.id === 'hobby-f') refilter('hf', t); });
+
+/* Hora de fin automática: al cambiar «Desde», «Hasta» se calcula con la duración (la de la tarea/hobby, o la que ya tenía el plan) */
+(function autoEnd() {
+  const OK = new Set(['hobby-plan-form', 'task-plan-form', 'slot-form', 'cal-plan-form', 'plan-form', 'event-form']);
+  const HM = /^\d\d:\d\d$/;
+  const upd = e => {
+    const el = e.target; if (!el || !el.matches || !el.matches('input[type=time]')) return;
+    const f = el.form; if (!f || !f.end || !OK.has(f.dataset.form || f.id)) return;
+    if (el === f.end) { f.dataset.manual = '1'; return; }
+    const s = f.start || f.time; if (el !== s || !HM.test(s.value)) return;
+    const prev = s.dataset.prev || s.defaultValue, st = toMin(s.value);
+    let len = +f.dataset.len || 0;
+    if (!len || f.dataset.manual) { const d = HM.test(f.end.value) && HM.test(prev) ? toMin(f.end.value) - toMin(prev) : 0; len = d > 0 ? d : (+f.dataset.len || 60); }
+    s.dataset.prev = s.value;
+    f.end.value = fmtMin(Math.min(st + len, 1439));
+  };
+  document.addEventListener('input', upd); document.addEventListener('change', upd);
+})();
