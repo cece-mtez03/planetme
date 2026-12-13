@@ -279,16 +279,20 @@ function page(view) {
   render();
   window.scrollTo({ top: 0 });
 }
-const HOBBY_VIEWS = ['brain', 'lists', 'tracker', 'sky'];
-function hobbySeg() {
-  const t = [['brain', 'Hobbies'], ['lists', 'Listas'], ['tracker', 'Tracker'], ['sky', 'Mi cielo']];
-  return `<div class="seg hseg" role="tablist" aria-label="Mis hobbies">${t.map(([v, n]) => `<button type="button" role="tab" class="${ui.view === v ? 'on' : ''}" data-act="go" data-id="${v}">${n}</button>`).join('')}</div>`;
+const NAV_GROUPS = { // vista → pestaña de la barra principal a la que pertenece
+  space: 'space', lists: 'space', expenses: 'space', tracker: 'tracker', sky: 'tracker' };
+const SEGS = {
+  space: { label: 'Mi espacio', tabs: [['space', 'Notas'], ['lists', 'Listas'], ['expenses', 'Gastos']] },
+  tracker: { label: 'Mi progreso', tabs: [['tracker', 'Tracker'], ['sky', 'Mi cielo']] } };
+function groupSeg() {
+  const g = SEGS[NAV_GROUPS[ui.view]]; if (!g) return '';
+  return `<div class="seg hseg" role="tablist" aria-label="${g.label}">${g.tabs.map(([v, n]) => `<button type="button" role="tab" class="${ui.view === v ? 'on' : ''}" data-act="go" data-id="${v}">${n}</button>`).join('')}</div>`;
 }
 function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   if (autoDonePlans()) save();
-  $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
+  $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (NAV_GROUPS[ui.view] && b.dataset.view === NAV_GROUPS[ui.view])));
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, lists: renderLists, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
-  if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
+  if (NAV_GROUPS[ui.view]) $('#app').insertAdjacentHTML('afterbegin', groupSeg());
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;
