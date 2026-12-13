@@ -68,40 +68,58 @@ function miniList(l) { // la lista vinculada a un hobby, dentro de su tarjeta
     <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small" aria-label="Añadir">+</button></form>
     <button type="button" class="text-button tiny" data-act="go-lists">Abrir en Mis listas</button></div>`;
 }
+const LIST_COLORS = () => OBJ_COLORS.map(c => c[0]);
+const listColor = l => /^#[0-9a-f]{6}$/i.test(l.color || '') ? l.color : LIST_COLORS()[Math.max(0, data.lists.indexOf(l)) % LIST_COLORS().length];
+const listCatOf = l => String(l.cat || '').trim();
+function listEditForm(l) {
+  const cur = listColor(l).toLowerCase();
+  return `<form data-form="list-edit-form" data-id="${esc(l.id)}" class="list-edit">
+    <label class="fld"><span>Nombre</span><input class="field" name="name" value="${esc(l.name)}" required></label>
+    <label class="fld"><span>Categoría</span><input class="field" name="cat" list="list-cats" value="${esc(listCatOf(l))}" placeholder="Opcional (Ej. Ocio)"></label>
+    <div class="fld"><span>Color</span><div class="col-pick">${OBJ_COLORS.map(([c, n]) => `<label class="cp"><input type="radio" name="lcolor" value="${c}"${c.toLowerCase() === cur ? ' checked' : ''} aria-label="${n}"><i style="background:${c}"></i></label>`).join('')}</div></div>
+    <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="list-edit-cancel">Cancelar</button></div></form>`;
+}
 function listCard(l) {
   const ideas = ui.listIdeas && ui.listIdeas[l.id] ? listIdeas(l) : null;
   const ideasHtml = ideas ? `<div class="list-ideas">${ideas.length ? ideas.map(t => `<button type="button" class="chip" data-act="list-idea" data-id="${esc(l.id)}" data-text="${esc(t)}">＋ ${esc(t)}</button>`).join('') : '<p class="tiny">Todavía no hay nada que repetir. Según apuntes cosas aquí, las recordaré.</p>'}</div>` : '';
-  const open = l.items.filter(i => !i.done).length;
-  return `<article class="stack-card list-card"><div class="space-top"><h3>${esc(l.name)}</h3><span class="tiny">${open}/${l.items.length}</span>
-    <button class="text-button" data-act="list-rename" data-id="${esc(l.id)}">Renombrar</button><button class="icon-btn" data-act="list-del" data-id="${esc(l.id)}" aria-label="Eliminar lista">×</button></div>
-    <label class="list-link tiny">Hobby vinculado <select data-listlink="${esc(l.id)}" aria-label="Hobby vinculado"><option value="">Ninguno</option>${data.activities.map(a => `<option value="${esc(a.id)}"${same(a.listId, l.id) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-    ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${esc(l.id)}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
-    <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>
-    <button type="button" class="text-button" data-act="list-ideas" data-id="${esc(l.id)}">${ideas ? '▾ Ocultar' : '↺ Lo de siempre'}</button>${l.items.length ? `<button type="button" class="text-button" data-act="list-tpl-save" data-id="${esc(l.id)}">▤ Guardar como plantilla</button>` : ''}${ideasHtml}</article>`;
+  const open = l.items.filter(i => !i.done).length, total = l.items.length, id = esc(l.id);
+  const hob = data.activities.find(a => same(a.listId, l.id)), menu = same(ui.listMenu, l.id), editing = same(ui.editList, l.id);
+  return `<article class="stack-card list-card" style="--lc:${listColor(l)}">${editing ? listEditForm(l) : `<div class="space-top"><h3>${esc(l.name)}</h3><span class="tiny">${open}/${total}</span>
+    <button type="button" class="icon-btn more-btn" data-act="list-menu" data-id="${id}" aria-label="Más acciones" aria-expanded="${menu}">⋯</button></div>
+    ${total ? `<div class="lbar" aria-hidden="true"><i style="width:${Math.round((total - open) / total * 100)}%"></i></div>` : ''}
+    ${hob ? `<p class="tiny list-hob">🔗 ${esc(hob.name)}</p>` : ''}
+    ${menu ? `<div class="task-menu list-menu"><button type="button" class="text-button" data-act="list-edit" data-id="${id}">✎ Editar</button><button type="button" class="text-button" data-act="list-ideas" data-id="${id}">${ideas ? '▾ Ocultar' : '↺ Lo de siempre'}</button>${total ? `<button type="button" class="text-button" data-act="list-tpl-save" data-id="${id}">▤ Guardar como plantilla</button>` : ''}
+      <label class="list-link tiny">Hobby vinculado <select data-listlink="${id}" aria-label="Hobby vinculado"><option value="">Ninguno</option>${data.activities.map(a => `<option value="${esc(a.id)}"${same(a.listId, l.id) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <button type="button" class="text-button danger" data-act="list-del" data-id="${id}">× Eliminar</button></div>` : ''}`}
+    ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${id}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${id}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
+    <form data-form="list-item-form" data-id="${id}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${id}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${id}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>${ideasHtml}</article>`;
 }
 function renderExpenses() { $('#app').innerHTML = head('Mis gastos') + expensesPanel(); }
 function renderLists() {
+  const cats = [...new Set(data.lists.map(listCatOf))].sort((a, b) => (!a - !b) || a.localeCompare(b));
+  const named = cats.filter(Boolean);
+  const group = c => { const ls = data.lists.filter(l => listCatOf(l) === c); return `<section class="lcat" style="--cc:${listColor(ls[0])}">${named.length ? `<h3 class="bc-title"><i></i>${esc(c || 'Sin categoría')}</h3>` : ''}<div class="stack-grid lists-grid">${ls.map(listCard).join('')}</div></section>`; };
   $('#app').innerHTML = head('Mis listas') + `
-    <section class="panel"><p class="eyebrow">LISTAS</p><h2>Para lo que no es una tarea</h2>
-      <p class="muted tiny">Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta, y «Tu próximo plan» te propondrá algo de ella.</p>
-      <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
+    <section class="panel">
+      <form id="list-form" class="form-row list-add"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required aria-label="Nombre de la lista"><input class="field" name="cat" list="list-cats" placeholder="Categoría (opcional)" aria-label="Categoría"><datalist id="list-cats">${named.map(c => `<option value="${esc(c)}">`).join('')}</datalist><button class="primary">Crear lista</button></form>
       ${userListTpls().length ? `<div class="chips list-starters"><span class="tiny">O empieza desde una plantilla tuya:</span>${userListTpls().map(t => `<span class="tpl-chip"><button type="button" class="chip" data-act="list-tpl-use" data-id="${esc(t.id)}">${esc(t.name)} · ${t.items.length}</button><button type="button" class="icon-btn" data-act="ltpl-del" data-id="${esc(t.id)}" aria-label="Borrar plantilla ${esc(t.name)}">×</button></span>`).join('')}</div>` : ''}
-      ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p>'}
-    </section>`;
+    </section>
+    ${data.lists.length ? cats.map(group).join('') : '<section class="panel"><p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p></section>'}`;
 }
 const NOTE_COLORS = ['peach', 'lav', 'ivory', 'sage'], NOTE_NAMES = { peach: 'Melocotón', lav: 'Lavanda', ivory: 'Marfil', sage: 'Salvia' };
+const NOTE_MAX = 1000;
+const noteBox = (name, text, rows) => `<div class="ta-wrap"><textarea name="${name}" rows="${rows}" maxlength="${NOTE_MAX}" data-max="${NOTE_MAX}" required aria-label="Nota">${esc(text)}</textarea><small class="chars" aria-live="polite">${NOTE_MAX - text.length}</small></div>`;
 function noteHtml(n) {
-  if (same(ui.editNote, n.id)) return `<form data-form="note-edit-form" data-id="${esc(n.id)}" class="postit c-${esc(n.color)} editing"><textarea name="text" rows="4" maxlength="600" required aria-label="Nota">${esc(n.text)}</textarea><div class="pn-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="note-cancel">Cancelar</button></div></form>`;
-  const rot = ((hash32(n.id) % 5) - 2) * 0.6;
+  if (same(ui.editNote, n.id)) return `<form data-form="note-edit-form" data-id="${esc(n.id)}" class="postit c-${esc(n.color)} editing">${noteBox('text', n.text, 6)}<div class="pn-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="note-cancel">Cancelar</button></div></form>`;
+  const rot = ((hash32(n.id) % 5) - 2) * 0.5;
   return `<article class="postit c-${esc(n.color)}${n.pinned ? ' pinned' : ''}" style="--rot:${rot}deg"><p>${esc(n.text)}</p><div class="pn-actions"><button type="button" data-act="note-pin" data-id="${esc(n.id)}" aria-label="${n.pinned ? 'Desfijar nota' : 'Fijar nota'}" aria-pressed="${!!n.pinned}">${n.pinned ? '★' : '☆'}</button><button type="button" data-act="note-color" data-id="${esc(n.id)}" aria-label="Cambiar color">◐</button><button type="button" data-act="note-edit" data-id="${esc(n.id)}" aria-label="Editar nota">✎</button><button type="button" data-act="note-del" data-id="${esc(n.id)}" aria-label="Borrar nota">×</button></div></article>`;
 }
 function renderSpace() {
   const col = ui.noteColor || 'peach';
   const list = [...data.notes].sort((a, b) => (!!b.pinned - !!a.pinned) || (b.created || 0) - (a.created || 0));
   $('#app').innerHTML = head('Mi espacio') + `
-    <section class="panel"><p class="eyebrow">NOTAS</p><h2>Tus post-its</h2>
-      <p class="muted tiny">Apunta lo que no quieras olvidar. Fija con ☆ las que quieras tener siempre arriba.</p>
-      <form data-form="note-form" class="note-add"><textarea name="text" rows="3" maxlength="600" placeholder="Escribe una nota…" required aria-label="Nueva nota"></textarea>
+    <section class="panel">
+      <form data-form="note-form" class="note-add">${noteBox('text', '', 3).replace('aria-label="Nota"', 'placeholder="Escribe una nota…" aria-label="Nueva nota"')}
         <div class="note-row"><div class="note-colors" role="radiogroup" aria-label="Color">${NOTE_COLORS.map(c => `<label class="nc c-${c}"><input type="radio" name="color" value="${c}"${c === col ? ' checked' : ''} aria-label="${NOTE_NAMES[c]}"></label>`).join('')}</div><button class="primary">Pegar nota</button></div></form>
       ${list.length ? `<div class="postit-wall">${list.map(noteHtml).join('')}</div>` : '<p class="empty">Aún no tienes notas. Escribe la primera arriba.</p>'}
     </section>`;

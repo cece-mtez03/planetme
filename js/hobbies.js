@@ -158,11 +158,12 @@ function hobbyBlock(cat, edit) {
     const wk = weekCount(a.id), g = goalOf(a), tn = logsOf(a.id).filter(l => l.date === today()).length;
     if (edit && same(edit.id, a.id)) return `<article class="stack-card editing">${activityEditForm(a)}</article>`;
     const ll = a.listId && byId(data.lists, a.listId), llOpen = ll && same(ui.hobbyList, a.id);
-    return `<article class="stack-card"><h3>${esc(a.name)}</h3>
+    return `<article class="stack-card hb-card"><div class="hb-main"><h3>${esc(a.name)}</h3>
       <p>${esc(a.minutes)} min · Energía ${esc(a.energy.toLowerCase())}${g ? ` · objetivo ${g}/semana` : ''}</p>
-      <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p>
-      ${ll ? `<button type="button" class="chip list-chip" data-act="hobby-list" data-id="${esc(a.id)}" aria-expanded="${!!llOpen}">☰ ${esc(ll.name)} · ${ll.items.filter(i => !i.done).length} por hacer ${llOpen ? '▴' : '▾'}</button>${llOpen ? miniList(ll) : ''}` : ''}
-      <div class="card-actions hb-actions"><button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><span class="grow"></span><button class="icon-btn more-btn" data-act="hobby-menu" data-id="${esc(a.id)}" aria-label="Más acciones" aria-expanded="${same(ui.hobbyMenu, a.id)}">⋯</button></div>${same(ui.hobbyMenu, a.id) ? `<div class="task-menu"><button class="text-button" data-act="hobby-plan" data-id="${esc(a.id)}">▦ Agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">✎ Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">× Eliminar</button></div>` : ''}${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
+      <p class="trk-line">Esta semana: ${wk}${g ? '/' + g : ''} · última vez: ${ago(lastDone(a.id))}${tn ? ` · hoy ✓${tn > 1 ? ' ×' + tn : ''}` : ''}</p></div>
+      <div class="hb-side">${ll ? `<button type="button" class="chip list-chip" data-act="hobby-list" data-id="${esc(a.id)}" aria-expanded="${!!llOpen}" aria-label="Ver lista">☰ ${ll.items.filter(i => !i.done).length}</button>` : ''}<button class="primary small" data-act="log-hobby" data-id="${esc(a.id)}">✓ Hecho hoy</button><button class="icon-btn more-btn" data-act="hobby-menu" data-id="${esc(a.id)}" aria-label="Más acciones" aria-expanded="${same(ui.hobbyMenu, a.id)}">⋯</button></div>
+      ${llOpen ? `<p class="ml-title">☰ ${esc(ll.name)}</p>${miniList(ll)}` : ''}
+      ${same(ui.hobbyMenu, a.id) ? `<div class="task-menu"><button class="text-button" data-act="hobby-plan" data-id="${esc(a.id)}">▦ Agenda</button><button class="text-button" data-act="edit-activity" data-id="${esc(a.id)}">✎ Editar</button><button class="text-button danger" data-act="del-activity" data-id="${esc(a.id)}">× Eliminar</button></div>` : ''}${same(ui.hobbyPlan, a.id) ? hobbyPlanForm(a) : ''}
     </article>`; }).join('');
   const empty = cat === REST_CAT ? '<p class="empty small">Aquí va lo que te hace descansar. Cuenta para tus estrellas.</p><button class="primary small" data-act="rest-starters">Añadir ideas de descanso</button>' : '';
   const col = catColor(cat);

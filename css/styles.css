@@ -1036,3 +1036,37 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 .cp:has(input:focus-visible) i{outline:2px solid var(--accent);outline-offset:2px}
 .cp small{font-size:12px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.obj .ob{transition:none}}
+
+/* v71 listas con color y categorías, tarjetas de hobby compactas, post-its anchos */
+.ob{overflow:visible}
+.postit-wall{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.postit{min-height:150px;padding:16px 16px 46px;font-size:19px;line-height:1.3}
+.ta-wrap{position:relative}
+.ta-wrap textarea{padding-bottom:22px}
+.chars{position:absolute;right:12px;bottom:5px;font-size:10px;opacity:.55;pointer-events:none}
+.chars.low{color:#b4584a;opacity:1}
+.lcat{margin-top:18px}
+.lcat .bc-title{margin-bottom:8px}
+.list-add{flex-wrap:wrap}
+.list-add .field{flex:1 1 180px;min-width:0}
+.stack-card.list-card{border-top:6px solid var(--lc);background:color-mix(in srgb,var(--lc) 13%,var(--paper))}
+.list-card .space-top{display:flex;align-items:center;gap:8px}
+.list-card .space-top h3{flex:1;margin:0;min-width:0;overflow-wrap:anywhere}
+.list-card .space-top .more-btn{flex:none}
+.lbar{height:5px;border-radius:4px;background:rgba(52,48,68,.12);overflow:hidden;margin:6px 0 8px}
+.lbar i{display:block;height:100%;background:var(--lc);border-radius:4px}
+.list-hob{margin:0 0 6px;color:var(--muted)}
+.list-menu{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:2px 0 8px}
+.list-menu .list-link{flex:1 1 100%}
+.list-card .list-item input[type=checkbox]{accent-color:var(--lc)}
+.list-edit{display:grid;gap:10px}
+.lists-grid{align-items:start}
+.hb-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:10px 12px}
+.hb-card .hb-main{min-width:0}
+.hb-card h3{font-size:16px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-card p{margin:0;font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-card p.trk-line{margin:0}
+.hb-side{display:flex;align-items:center;gap:6px;flex:none}
+.hb-card .list-chip{margin:0;padding:4px 9px;font-size:12px}
+.hb-card .task-menu,.hb-card .mini-list,.hb-card .ml-title,.hb-card .plan-form{grid-column:1/-1}
+.hb-card .ml-title{margin:6px 0 0;font-weight:700;color:var(--muted)}

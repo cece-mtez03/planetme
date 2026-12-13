@@ -108,7 +108,8 @@ const forms = {
   'note-form': f => { const text = f.text.value.trim(); if (!text) return; ui.noteColor = f.color.value; data.notes.push({ id: uid(), text, color: f.color.value, pinned: false, created: Date.now() }); save(); render(); },
   'note-edit-form': f => { const n = byId(data.notes, f.dataset.id); if (n && f.text.value.trim()) n.text = f.text.value.trim(); ui.editNote = null; save(); render(); },
   'sub-form': f => { const t = byId(data.tasks, f.dataset.id), text = f.text.value.trim(); if (!t || !text) return; (t.subs = t.subs || []).push({ id: uid(), text, done: false }); ui.taskSubs = t.id; save(); render(); const i = $(`[data-form="sub-form"][data-id="${CSS.escape(String(t.id))}"] [name=text]`); if (i) i.focus(); },
-  'list-form': f => { data.lists.push({ id: uid(), name: f.name.value.trim(), items: [] }); save(); render(); },
+  'list-form': f => { const l = { id: uid(), name: f.name.value.trim(), items: [] }, c = f.cat ? f.cat.value.trim() : ''; if (c) l.cat = (data.lists.map(x => x.cat).find(x => x && norm(x) === norm(c))) || c; data.lists.push(l); save(); render(); },
+  'list-edit-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.name = f.name.value.trim() || l.name; const c = f.cat.value.trim(); if (c) l.cat = (data.lists.map(x => x.cat).find(x => x && norm(x) === norm(c))) || c; else delete l.cat; if (f.lcolor && f.lcolor.value) l.color = f.lcolor.value; ui.editList = null; save(); render(); },
   'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); listRemember(l, f.text.value); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
   'task-edit-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;

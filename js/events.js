@@ -243,3 +243,9 @@ document.addEventListener('change', e => { const t = e.target; if (t.id === 'tas
   };
   document.addEventListener('input', upd); document.addEventListener('change', upd);
 })();
+
+/* Contador de caracteres de las notas */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || !t.matches || !t.matches('textarea[data-max]')) return;
+  const c = t.parentNode.querySelector('.chars'); if (c) { const left = (+t.dataset.max) - t.value.length; c.textContent = left; c.classList.toggle('low', left < 50); }
+});

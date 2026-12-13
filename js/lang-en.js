@@ -336,3 +336,7 @@ i18nAdd({
   'Ver «{0}» ▾': 'Show “{0}” ▾', 'Ver «{0}» ▴': 'Show “{0}” ▴', '☰ {0}: nada pendiente': '☰ {0}: nothing pending'
 });
 i18nAdd({ 'Cielo': 'Sky', 'Mantequilla': 'Butter', 'Rosa': 'Pink', 'Menta': 'Mint' });
+i18nAdd({
+  'Sin categoría': 'No category', 'Categoría (opcional)': 'Category (optional)', 'Opcional (Ej. Ocio)': 'Optional (e.g. Leisure)', 'Ver lista': 'Show list',
+  'Libro': 'Book', 'Libro abierto': 'Open book', 'Consola portátil': 'Handheld console', 'Arcade': 'Arcade', 'Paleta': 'Palette', 'Pincel': 'Brush', 'Lápices': 'Pencils', 'Pintura': 'Paint', 'Tijeras': 'Scissors', 'Vinilo': 'Vinyl', 'Micro': 'Microphone', 'Piano': 'Piano', 'Telescopio': 'Telescope', 'Vela': 'Candle', 'Portátil': 'Laptop', 'Mascota': 'Pet', 'Cartas': 'Cards', 'Corazón': 'Heart', 'Regalo': 'Gift'
+});

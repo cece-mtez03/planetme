@@ -141,10 +141,13 @@ const actions = {
   'sync-delete': () => {
     if (window.LifeSync && confirm('¿Borrar tus datos de la nube y cerrar sesión? Los datos de este dispositivo no se tocan.')) window.LifeSync.deleteCloud();
   },
-  'list-rename': id => { const l = byId(data.lists, id); if (!l) return; const n = prompt('Nuevo nombre de la lista', l.name); if (n && n.trim()) { l.name = n.trim(); save(); render(); } },
-  'list-ideas': id => { ui.listIdeas = ui.listIdeas || {}; ui.listIdeas[id] = !ui.listIdeas[id]; render(); },
+  'list-menu': id => { ui.listMenu = same(ui.listMenu, id) ? null : id; render(); },
+  'list-edit': id => { ui.listMenu = null; ui.editList = id; render(); },
+  'list-edit-cancel': () => { ui.editList = null; render(); },
+  'list-ideas': id => { ui.listMenu = null; ui.listIdeas = ui.listIdeas || {}; ui.listIdeas[id] = !ui.listIdeas[id]; render(); },
   'list-idea': (id, b) => { const l = byId(data.lists, id); if (!l) return; l.items.push({ id: uid(), text: b.dataset.text, done: false }); listRemember(l, b.dataset.text); save(); render(); },
   'list-tpl-save': id => {
+    ui.listMenu = null;
     const l = byId(data.lists, id); if (!l || !l.items.length) return;
     const nm = l.name.trim(), items = [...new Map(l.items.map(i => i.text.trim()).filter(Boolean).map(t => [t.toLowerCase(), t])).values()];
     data.settings.listTemplates = [...userListTpls().filter(t => t.name.trim().toLowerCase() !== nm.toLowerCase()), { id: uid(), name: nm, items }];
