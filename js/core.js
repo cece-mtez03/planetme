@@ -291,7 +291,7 @@ function groupSeg() {
 function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   if (autoDonePlans()) save();
-  $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (NAV_GROUPS[ui.view] && b.dataset.view === NAV_GROUPS[ui.view])));
+  $$('.nav').forEach(b => b.classList.toggle('active', !!(b.dataset.view === ui.view || (NAV_GROUPS[ui.view] && b.dataset.view === NAV_GROUPS[ui.view]))));
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, lists: renderLists, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (NAV_GROUPS[ui.view]) $('#app').insertAdjacentHTML('afterbegin', groupSeg());
 }
