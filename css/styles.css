@@ -1070,3 +1070,7 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 .hb-card .list-chip{margin:0;padding:4px 9px;font-size:12px}
 .hb-card .task-menu,.hb-card .mini-list,.hb-card .ml-title,.hb-card .plan-form{grid-column:1/-1}
 .hb-card .ml-title{margin:6px 0 0;font-weight:700;color:var(--muted)}
+/* v72: hover no se confunde con seleccionado */
+.nav:hover:not(.active){background:color-mix(in srgb,var(--butter) 35%,transparent);box-shadow:none}
+@media (hover:none){.nav:hover:not(.active){background:transparent}}
+.nav.active{background:var(--butter);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--butter) 55%,var(--forest))}
