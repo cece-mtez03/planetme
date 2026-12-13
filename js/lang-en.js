@@ -312,3 +312,17 @@ i18nAdd({
 });
 i18nAdd({ 'Apuntado en Mis tareas ✓': 'Saved to My tasks ✓', '{0} apuntadas en Mis tareas ✓': '{0} saved to My tasks ✓' });
 i18nAdd({ '{0} en Mis tareas ✓': '{0} saved to My tasks ✓' });
+i18nAdd({
+  'Mi espacio': 'My space', 'Espacio': 'Space', 'NOTAS': 'NOTES', 'Tus post-its': 'Your sticky notes',
+  'Apunta lo que no quieras olvidar. Fija con ☆ las que quieras tener siempre arriba.': 'Jot down what you don’t want to forget. Pin the ones you want on top with ☆.',
+  'Escribe una nota…': 'Write a note…', 'Nueva nota': 'New note', 'Nota': 'Note', 'Pegar nota': 'Stick note',
+  'Aún no tienes notas. Escribe la primera arriba.': 'You don’t have any notes yet. Write the first one above.',
+  'Fijar nota': 'Pin note', 'Desfijar nota': 'Unpin note', 'Cambiar color': 'Change colour', 'Editar nota': 'Edit note', 'Borrar nota': 'Delete note',
+  '¿Borrar esta nota?': 'Delete this note?', 'Melocotón': 'Peach', 'Lavanda': 'Lavender', 'Marfil': 'Ivory', 'Salvia': 'Sage', 'Color': 'Colour',
+  'Subtareas': 'Subtasks', '☑ Subtareas': '☑ Subtasks', 'Añadir subtarea…': 'Add a subtask…', 'Nueva subtarea': 'New subtask', 'Añadir subtarea': 'Add subtask', 'Quitar subtarea': 'Remove subtask',
+  '🎲 Otra de «{0}»': '🎲 Another from “{0}”', 'De tu lista «{0}»': 'From your list “{0}”',
+  'Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta, y «Tu próximo plan» te propondrá algo de ella.': 'Movies to watch, gifts, places to visit… If a list goes with a hobby, link it in the hobby’s ✎ Edit: you’ll see it on its card and “Your next plan” will suggest something from it.',
+  'Las listas están en Hobbies → Listas y son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.': 'Lists live in Hobbies → Lists and are for things that aren’t tasks: movies, gifts, places… Each list remembers what you jot down and you can save it as a template.',
+  'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista): «Tu próximo plan» te propondrá algo al azar de esa lista, por ejemplo «Ver una película: Matilda», y al terminar el plan se tacha.': 'Link a list to a hobby (✎ Edit on the hobby, or the list’s dropdown): “Your next plan” will suggest something random from that list, e.g. “Watch a movie: Matilda”, and it gets ticked off when the plan ends.',
+  'Tus notas, como post-its: apunta lo que no quieras olvidar, ponle color y fija con ☆ las importantes.': 'Your notes, like sticky notes: jot down what you don’t want to forget, give it a colour and pin the important ones with ☆.'
+});

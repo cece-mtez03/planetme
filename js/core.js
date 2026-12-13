@@ -14,6 +14,7 @@ const initial = {
   spaces: [],
   routines: [],
   lists: [],
+  notes: [],
   events: [],
   plan: [],
   log: [],
@@ -29,7 +30,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
-  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'expenses'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'notes', 'expenses'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   if (d.dump.length) { d.dump.forEach(x => { if (x && x.text) d.tasks.push({ id: uid(), name: String(x.text), date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }); }); d.dump = []; } // el antiguo «volcado mental» pasa a ser tareas
   d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; }); // las «franjas que no existen» pasan a ser rutinas normales
   if (!d.taskArchive || typeof d.taskArchive !== 'object') d.taskArchive = {};
@@ -278,16 +279,16 @@ function page(view) {
   render();
   window.scrollTo({ top: 0 });
 }
-const HOBBY_VIEWS = ['brain', 'tracker', 'sky'];
+const HOBBY_VIEWS = ['brain', 'lists', 'tracker', 'sky'];
 function hobbySeg() {
-  const t = [['brain', 'Hobbies'], ['tracker', 'Tracker'], ['sky', 'Mi cielo']];
+  const t = [['brain', 'Hobbies'], ['lists', 'Listas'], ['tracker', 'Tracker'], ['sky', 'Mi cielo']];
   return `<div class="seg hseg" role="tablist" aria-label="Mis hobbies">${t.map(([v, n]) => `<button type="button" role="tab" class="${ui.view === v ? 'on' : ''}" data-act="go" data-id="${v}">${n}</button>`).join('')}</div>`;
 }
 function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   if (autoDonePlans()) save();
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view || (b.dataset.view === 'brain' && HOBBY_VIEWS.includes(ui.view))));
-  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
+  ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, lists: renderLists, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (HOBBY_VIEWS.includes(ui.view)) $('#app').insertAdjacentHTML('afterbegin', hobbySeg());
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;

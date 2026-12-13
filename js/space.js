@@ -80,13 +80,30 @@ function listCard(l) {
     <button type="button" class="text-button" data-act="list-ideas" data-id="${esc(l.id)}">${ideas ? '▾ Ocultar' : '↺ Lo de siempre'}</button>${l.items.length ? `<button type="button" class="text-button" data-act="list-tpl-save" data-id="${esc(l.id)}">▤ Guardar como plantilla</button>` : ''}${ideasHtml}</article>`;
 }
 function renderExpenses() { $('#app').innerHTML = head('Mis gastos') + expensesPanel(); }
-function renderSpace() {
+function renderLists() {
   $('#app').innerHTML = head('Mis listas') + `
     <section class="panel"><p class="eyebrow">LISTAS</p><h2>Para lo que no es una tarea</h2>
-      <p class="muted tiny">Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta.</p>
+      <p class="muted tiny">Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta, y «Tu próximo plan» te propondrá algo de ella.</p>
       <form id="list-form" class="form-row"><input class="field" name="name" placeholder="Nombre de la lista (Ej. Películas por ver)" required><button class="primary">Crear lista</button></form>
       ${userListTpls().length ? `<div class="chips list-starters"><span class="tiny">O empieza desde una plantilla tuya:</span>${userListTpls().map(t => `<span class="tpl-chip"><button type="button" class="chip" data-act="list-tpl-use" data-id="${esc(t.id)}">${esc(t.name)} · ${t.items.length}</button><button type="button" class="icon-btn" data-act="ltpl-del" data-id="${esc(t.id)}" aria-label="Borrar plantilla ${esc(t.name)}">×</button></span>`).join('')}</div>` : ''}
       ${data.lists.length ? `<div class="stack-grid lists-grid">${data.lists.map(listCard).join('')}</div>` : '<p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p>'}
+    </section>`;
+}
+const NOTE_COLORS = ['peach', 'lav', 'ivory', 'sage'], NOTE_NAMES = { peach: 'Melocotón', lav: 'Lavanda', ivory: 'Marfil', sage: 'Salvia' };
+function noteHtml(n) {
+  if (same(ui.editNote, n.id)) return `<form data-form="note-edit-form" data-id="${esc(n.id)}" class="postit c-${esc(n.color)} editing"><textarea name="text" rows="4" maxlength="600" required aria-label="Nota">${esc(n.text)}</textarea><div class="pn-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="note-cancel">Cancelar</button></div></form>`;
+  const rot = ((hash32(n.id) % 5) - 2) * 0.6;
+  return `<article class="postit c-${esc(n.color)}${n.pinned ? ' pinned' : ''}" style="--rot:${rot}deg"><p>${esc(n.text)}</p><div class="pn-actions"><button type="button" data-act="note-pin" data-id="${esc(n.id)}" aria-label="${n.pinned ? 'Desfijar nota' : 'Fijar nota'}" aria-pressed="${!!n.pinned}">${n.pinned ? '★' : '☆'}</button><button type="button" data-act="note-color" data-id="${esc(n.id)}" aria-label="Cambiar color">◐</button><button type="button" data-act="note-edit" data-id="${esc(n.id)}" aria-label="Editar nota">✎</button><button type="button" data-act="note-del" data-id="${esc(n.id)}" aria-label="Borrar nota">×</button></div></article>`;
+}
+function renderSpace() {
+  const col = ui.noteColor || 'peach';
+  const list = [...data.notes].sort((a, b) => (!!b.pinned - !!a.pinned) || (b.created || 0) - (a.created || 0));
+  $('#app').innerHTML = head('Mi espacio') + `
+    <section class="panel"><p class="eyebrow">NOTAS</p><h2>Tus post-its</h2>
+      <p class="muted tiny">Apunta lo que no quieras olvidar. Fija con ☆ las que quieras tener siempre arriba.</p>
+      <form data-form="note-form" class="note-add"><textarea name="text" rows="3" maxlength="600" placeholder="Escribe una nota…" required aria-label="Nueva nota"></textarea>
+        <div class="note-row"><div class="note-colors" role="radiogroup" aria-label="Color">${NOTE_COLORS.map(c => `<label class="nc c-${c}"><input type="radio" name="color" value="${c}"${c === col ? ' checked' : ''} aria-label="${NOTE_NAMES[c]}"></label>`).join('')}</div><button class="primary">Pegar nota</button></div></form>
+      ${list.length ? `<div class="postit-wall">${list.map(noteHtml).join('')}</div>` : '<p class="empty">Aún no tienes notas. Escribe la primera arriba.</p>'}
     </section>`;
 }
 const HELP = [
@@ -96,7 +113,7 @@ const HELP = [
   ['Mis tareas', ['«Ver por categoría» o «Ver por día». Escribe una categoría nueva al añadir una tarea y se crea sola.', 'En cada categoría: ✎ para cambiar nombre, color o si cuenta como trabajo (también para eliminarla), y ＋ para añadir una tarea en ella.', '«＋ Avancé» apunta el tiempo que has dedicado sin terminarla. Al acabarla, Planet Me aprende cuánto sueles tardar y te lo dice la próxima vez.', 'Las tareas pueden repetirse. Las completadas se guardan en «Completadas». Las de trabajo no se sugieren en días largos, salvo las prioritarias.']],
   ['Mis hobbies, tracker y cielo', ['Añade un hobby con su categoría, minutos por sesión y energía. Pon veces por semana si quieres un objetivo.', '«Hecho hoy» suma una estrella y entra en el tracker. «Descanso» es tu categoría para parar sin culpa y también cuenta.', 'En Mi cielo ganas estrellas con tareas, hobbies y descansos. Nunca se pierden.']],
   ['Mis gastos', ['Apunta lo que gastas, o ponle precio a un plan al editarlo. Los verás por mes.', 'Los gastos usan las mismas categorías que tus tareas y planes, más «Otros».', 'En Ajustes → Preferencias eliges si los precios salen también en Mi día.']],
-  ['Mis listas', ['Las listas son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.', 'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista) y la verás en la tarjeta del hobby: por ejemplo «Ver una película» con «Pelis por ver».']],
+  ['Mis listas', ['Las listas están en Hobbies → Listas y son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.', 'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista): «Tu próximo plan» te propondrá algo al azar de esa lista, por ejemplo «Ver una película: Matilda», y al terminar el plan se tacha.']], ['Mi espacio', ['Tus notas, como post-its: apunta lo que no quieras olvidar, ponle color y fija con ☆ las importantes.']],
   ['Ajustes y datos', ['Categorías: edítalas, únelas, elimínalas y elige su color en Ajustes → Categorías. Son las mismas en toda la app.', 'Exporta o importa una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.', 'A la hora que elijas, Mi día te invita a descansar (Ajustes → Preferencias).']]
 ];
 const helpPanel = () => `<section class="panel"><h2>Cómo funciona Planet Me</h2><p class="muted tiny">Toca un apartado para ver lo esencial.</p><div class="help-list">${HELP.map(([t, l], i) => `<details${i === 0 ? ' open' : ''}><summary>${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div></section>`;

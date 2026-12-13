@@ -105,6 +105,9 @@ const forms = {
     save(); render(); toast(`Plantilla «${name}» guardada ✓`);
   },
   'wd-form': f => { data.settings.windDown = { on: f.on.checked, time: f.time.value || '20:00' }; data.settings.windDownSeen = ''; save(); toast('Guardado ✓'); },
+  'note-form': f => { const text = f.text.value.trim(); if (!text) return; ui.noteColor = f.color.value; data.notes.push({ id: uid(), text, color: f.color.value, pinned: false, created: Date.now() }); save(); render(); },
+  'note-edit-form': f => { const n = byId(data.notes, f.dataset.id); if (n && f.text.value.trim()) n.text = f.text.value.trim(); ui.editNote = null; save(); render(); },
+  'sub-form': f => { const t = byId(data.tasks, f.dataset.id), text = f.text.value.trim(); if (!t || !text) return; (t.subs = t.subs || []).push({ id: uid(), text, done: false }); ui.taskSubs = t.id; save(); render(); const i = $(`[data-form="sub-form"][data-id="${CSS.escape(String(t.id))}"] [name=text]`); if (i) i.focus(); },
   'list-form': f => { data.lists.push({ id: uid(), name: f.name.value.trim(), items: [] }); save(); render(); },
   'list-item-form': f => { const l = byId(data.lists, f.dataset.id); if (!l) return; l.items.push({ id: uid(), text: f.text.value.trim(), done: false }); listRemember(l, f.text.value); save(); render(); const i = $(`[data-form=list-item-form][data-id="${f.dataset.id}"] input`); if (i) i.focus(); },
   'task-edit-form': f => {
@@ -164,7 +167,10 @@ const forms = {
     if (en <= st) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
     const bad = planConflict(f.date.value, '', st, en);
     if (bad) { alert(bad); return; }
-    data.plan.push({ id: uid(), date: f.date.value, start: f.start.value, end: f.end.value, kind: 'hobby', refId: a.id, text: a.name, done: false });
+    const iv = f.item ? f.item.value : '', [lid, iid] = iv.split('|'), l = iv && byId(data.lists, lid), it = l && l.items.find(x => same(x.id, iid));
+    const pl = { id: uid(), date: f.date.value, start: f.start.value, end: f.end.value, kind: 'hobby', refId: a.id, text: it ? a.name + ': ' + it.text : a.name, done: false };
+    if (it) pl.itemRef = iv;
+    data.plan.push(pl);
     ui.hobbyPlan = null; save(); render();
     toast(`«${a.name}» está en tu agenda de ${f.date.value === today() ? 'hoy' : fmtDate(f.date.value)} de ${f.start.value} a ${f.end.value}.`);
   },

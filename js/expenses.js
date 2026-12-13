@@ -102,8 +102,13 @@ function planConflict(ds, id, s, e) {
 }
 function autoDonePlans() { // los hobbies y descansos de la agenda cuentan solos cuando termina su hora; solo las tareas se marcan a mano
   const ds = today(), n = new Date(), nowM = n.getHours() * 60 + n.getMinutes(); let ch = false;
-  data.plan.forEach(pl => { if (!pl.done && (pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId)) && (pl.date < ds || (pl.date === ds && toMin(pl.end) <= nowM))) { pl.done = true; syncPlanLog(pl); ch = true; } });
+  data.plan.forEach(pl => { if (!pl.done && (pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId)) && (pl.date < ds || (pl.date === ds && toMin(pl.end) <= nowM))) { pl.done = true; syncPlanLog(pl); completeItem(pl); ch = true; } });
   return ch;
+}
+function completeItem(pl) { // al terminar el plan, se tacha lo que tocaba de la lista (p. ej. la peli)
+  if (!pl.itemRef) return;
+  const [lid, iid] = String(pl.itemRef).split('|'), l = byId(data.lists, lid), it = l && l.items.find(x => same(x.id, iid));
+  if (it && !it.done) it.done = true;
 }
 function syncPlanLog(pl) {
   if (!(pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId))) return;
@@ -113,10 +118,10 @@ function syncPlanLog(pl) {
 }
 function catCard(c, g) {
   const lab = c.kind === 'hobby' ? esc(c.cat).toUpperCase() : c.kind === 'task' ? 'TAREA' : 'DESCANSO';
-  const open = c.more && ui.catMenu === c.key;
-  const swap = c.more ? `<button type="button" class="cc-swap" data-act="cat-menu" data-id="${esc(c.key)}" aria-expanded="${open}" aria-label="Ver todas las opciones de ${esc(c.cat)}" title="Ver todas las opciones">${open ? '▴' : '↻'}</button>` : '';
-  const menu = open ? `<div class="cc-menu" role="menu"><button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>${c.all.map((o, i) => `<button type="button" class="cc-opt${o.ref === c.ref ? ' on' : ''}" role="menuitem" data-act="cat-sel" data-id="${esc(c.key)}" data-i="${i}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
-  return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}" data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
+  const open = (c.more || c.item) && ui.catMenu === c.key;
+  const swap = (c.more || c.item) ? `<button type="button" class="cc-swap" data-act="cat-menu" data-id="${esc(c.key)}" aria-expanded="${open}" aria-label="Ver todas las opciones de ${esc(c.cat)}" title="Ver todas las opciones">${open ? '▴' : '↻'}</button>` : '';
+  const menu = open ? `<div class="cc-menu" role="menu">${c.item ? `<button type="button" class="cc-opt cc-other" data-act="item-swap" data-id="${esc(c.ikey)}">🎲 Otra de «${esc(c.item.l.name)}»</button>` : ''}${c.more ? `<button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>` : ''}${(c.all || []).map((o, i) => `<button type="button" class="cc-opt${o.ref === c.ref ? ' on' : ''}" role="menuitem" data-act="cat-sel" data-id="${esc(c.key)}" data-i="${i}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
+  return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}"${c.item ? ` data-item="${esc(c.item.l.id + '|' + c.item.i.id)}"` : ''} data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b>${c.item ? `<span class="cc-item">☰ ${esc(c.item.i.text)}</span>` : ''}<span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
 }
 function todayTaskCards(list) { // una tarea por categoría; primero la de más prioridad; ↻ para cambiar
   const groups = new Map();

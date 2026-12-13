@@ -33,6 +33,7 @@ function hobbyPlanForm(a) {
     <label class="fld"><span>Día</span><input class="field" name="date" type="date" value="${today()}" required></label>
     <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(st)}" required></label>
     <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(Math.max(en, st + 5))}" required></label>
+    ${(() => { const lp = listPending(a), pk = pickItem(a, 'f'); return lp.length ? `<label class="fld"><span>De tu lista «${esc(lp[0].l.name)}»</span><select name="item"><option value="">Ninguno</option>${lp.map(x => `<option value="${esc(x.l.id + '|' + x.i.id)}"${pk && pk.i === x.i ? ' selected' : ''}>${esc(x.i.text)}</option>`).join('')}</select></label>` : ''; })()}
     <div class="form-actions"><button class="primary small">Ponerlo en mi agenda</button><button type="button" class="text-button" data-act="hobby-plan-close">Cancelar</button></div>
     <small class="muted">«${esc(a.name)}»: aparecerá en tu agenda y en tu calendario a esa hora.</small></form>`;
 }
@@ -85,12 +86,20 @@ function taskRow(t, showSpace = true, mv = false) {
     + (t.done && +t.actual > 0 ? `<span class="meta-t work">Tardaste ${dur(t.actual)}</span>` : '')
     + (sp && showSpace ? `<span class="pill" style="background:${spaceColor(sp)}">${esc(sp.name)}</span>` : '')
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
+    + ((t.subs || []).length ? `<button type="button" class="meta-t sub-chip" data-act="task-subs" data-id="${esc(t.id)}" aria-expanded="${same(ui.taskSubs, t.id)}" aria-label="Subtareas">☑ ${t.subs.filter(x => x.done).length}/${t.subs.length}</button>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   const canPlan = !t.done && (ui.view === 'today' || ui.view === 'tasks'), open = same(ui.taskMenu, t.id);
+  return `${taskRowMain(t, sp, meta, canPlan, open, mv)}${same(ui.taskSubs, t.id) ? subsPanel(t) : ''}`;
+}
+function subsPanel(t) {
+  return `<div class="subs-panel">${(t.subs || []).map(s => `<div class="sub-item"><input type="checkbox" data-sub="${esc(t.id)}|${esc(s.id)}" ${s.done ? 'checked' : ''} aria-label="${esc(s.text)}"><span class="${s.done ? 'done' : ''}">${esc(s.text)}</span><button type="button" class="icon-btn" data-act="sub-del" data-id="${esc(t.id)}|${esc(s.id)}" aria-label="Quitar subtarea">×</button></div>`).join('')}
+    <form data-form="sub-form" data-id="${esc(t.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir subtarea…" required autocomplete="off" aria-label="Nueva subtarea"><button class="primary small" aria-label="Añadir subtarea">+</button></form></div>`;
+}
+function taskRowMain(t, sp, meta, canPlan, open, mv) {
   return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
     <div class="task-acts">${mv ? '<span class="ro-btns tk-mv"><button type="button" class="ro-btn" data-act="task-move" data-dir="-1" data-id="' + esc(t.id) + '" aria-label="Subir tarea">▲</button><button type="button" class="ro-btn" data-act="task-move" data-dir="1" data-id="' + esc(t.id) + '" aria-label="Bajar tarea">▼</button></span>' : ''}${canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : ''}<button class="icon-btn more-btn" data-act="task-menu" data-id="${esc(t.id)}" aria-label="Más acciones" aria-expanded="${open}">⋯</button></div></div>
-    ${open ? `<div class="task-menu">${canPlan ? `<button class="text-button tp-slow" data-act="task-plan" data-id="${esc(t.id)}">▦ Agenda</button><button class="text-button" data-act="task-work" data-id="${esc(t.id)}">＋ Avancé</button>` : ''}${ui.view === 'tasks' ? `<button class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>` : ''}<button class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>` : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
+    ${open ? `<div class="task-menu">${canPlan ? `<button class="text-button tp-slow" data-act="task-plan" data-id="${esc(t.id)}">▦ Agenda</button><button class="text-button" data-act="task-work" data-id="${esc(t.id)}">＋ Avancé</button>` : ''}${!t.done ? `<button class="text-button" data-act="task-subs" data-id="${esc(t.id)}">☑ Subtareas</button>` : ''}${ui.view === 'tasks' ? `<button class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>` : ''}<button class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>` : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
 const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -105,7 +114,7 @@ function spawnRepeat(t) { // al completar una tarea que se repite, aparece la si
   if (!t.repeat || t.nextId) return;
   let nd = nextRepeatDate(t.date || today(), t.repeat), guard = 0;
   while (nd <= today() && guard++ < 400) nd = nextRepeatDate(nd, t.repeat);
-  const n = { ...t, id: uid(), date: nd, done: false, doneAt: '' }; delete n.nextId; delete n.sessions; delete n.actual;
+  const n = { ...t, id: uid(), date: nd, done: false, doneAt: '' }; delete n.nextId; delete n.sessions; delete n.actual; if (n.subs) n.subs = n.subs.map(s => ({ ...s, id: uid(), done: false }));
   t.nextId = n.id; data.tasks.push(n);
 }
 function unspawnRepeat(t) {
@@ -176,7 +185,8 @@ function suggestionsForToday(info, nowMin) {
       if (!list.length) return cat === REST_CAT ? genericRest : null;
       const key = f.s + '|' + cat, a = list[(ui.shuffle[key] || 0) % list.length];
       const g = goalOf(a), wk = weekCount(a.id);
-      return { kind: cat === REST_CAT ? 'rest' : 'hobby', ref: a.id, cat, key, more: list.length > 1, all: list.map(x => ({ ref: x.id, title: x.name, min: x.minutes })), title: a.name, min: a.minutes, sub: `${a.minutes} min${g && wk < g ? ' · ' + wk + '/' + g + ' esta semana' : ''}` };
+      const item = pickItem(a, key);
+      return { kind: cat === REST_CAT ? 'rest' : 'hobby', ref: a.id, cat, key, item, ikey: 'i|' + key, more: list.length > 1, all: list.map(x => ({ ref: x.id, title: x.name, min: x.minutes })), title: a.name, min: a.minutes, sub: `${a.minutes} min${g && wk < g ? ' · ' + wk + '/' + g + ' esta semana' : ''}` };
     }).filter(Boolean);
     const task = pending.find(t => !usedTasks.has(String(t.id)) && (!minOf(t) || minOf(t) <= len));
     if (task) {

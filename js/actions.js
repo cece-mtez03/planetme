@@ -157,7 +157,15 @@ const actions = {
   },
   'ltpl-del': id => { data.settings.listTemplates = userListTpls().filter(t => !same(t.id, id)); save(); render(); },
   'hobby-list': id => { ui.hobbyList = same(ui.hobbyList, id) ? null : id; render(); },
-  'go-lists': () => page('space'),
+  'go-lists': () => page('lists'),
+  'item-swap': id => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; render(); },
+  'note-pin': id => { const n = byId(data.notes, id); if (n) { n.pinned = !n.pinned; save(); render(); } },
+  'note-color': id => { const n = byId(data.notes, id); if (n) { n.color = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]; save(); render(); } },
+  'note-edit': id => { ui.editNote = id; render(); },
+  'note-cancel': () => { ui.editNote = null; render(); },
+  'note-del': id => { if (!confirm('¿Borrar esta nota?')) return; data.notes = data.notes.filter(n => !same(n.id, id)); save(); render(); },
+  'task-subs': id => { ui.taskMenu = null; ui.taskSubs = same(ui.taskSubs, id) ? null : id; render(); },
+  'sub-del': id => { const [tid, sid] = String(id).split('|'), t = byId(data.tasks, tid); if (!t) return; t.subs = (t.subs || []).filter(s => !same(s.id, sid)); if (!t.subs.length) delete t.subs; save(); render(); },
   'list-del': id => { data.activities.forEach(a => { if (same(a.listId, id)) delete a.listId; }); data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
   'list-item-del': id => { const [lid, iid] = String(id).split('|'), l = byId(data.lists, lid); if (!l) return; l.items = l.items.filter(i => !same(i.id, iid)); save(); render(); },
   'edit-task': id => { ui.taskMenu = null; ui.editTask = id; render(); },
@@ -251,7 +259,10 @@ const actions = {
     let text = 'Descansar un rato';
     if (d.kind === 'task') { const t = byId(data.tasks, d.ref); if (!t) return; text = t.name; }
     else if (d.kind === 'hobby' || (d.kind === 'rest' && d.ref)) { const a = byId(data.activities, d.ref); if (!a) return; text = a.name; }
-    data.plan.push({ id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + m), kind: d.kind, refId: d.ref || '', text, done: false });
+    const [lid, iid] = String(d.item || '').split('|'), l = d.item && byId(data.lists, lid), it = l && l.items.find(x => same(x.id, iid));
+    const pl = { id: uid(), date: today(), start: fmtMin(st), end: fmtMin(st + m), kind: d.kind, refId: d.ref || '', text: it ? text + ': ' + it.text : text, done: false };
+    if (it) pl.itemRef = d.item;
+    data.plan.push(pl);
     save(); render();
   },
   'del-plan': id => {

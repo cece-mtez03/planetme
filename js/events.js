@@ -20,12 +20,16 @@ app.addEventListener('change', async e => {
       const r = t.getBoundingClientRect(), n0 = skyList().length;
       pl.done = t.checked;
       if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; if (t.checked) spawnRepeat(tk); else unspawnRepeat(tk); } }
+      if (t.checked) completeItem(pl);
       syncPlanLog(pl); // hacerlo en tu día cuenta como sesión en el tracker (con el tiempo real si lo indicas)
       if (t.checked && pl.kind !== 'custom' && pl.kind !== 'task' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
       else if (!t.checked && same(ui.editPlan, pl.id)) ui.editPlan = null;
       save(); render();
       if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
     }
+  } else if (t.dataset.sub !== undefined) {
+    const [tid, sid] = t.dataset.sub.split('|'), tk = byId(data.tasks, tid), s0 = tk && (tk.subs || []).find(x => same(x.id, sid));
+    if (s0) { s0.done = t.checked; save(); render(); }
   } else if (t.dataset.listlink !== undefined) {
     data.activities.forEach(a => { if (same(a.listId, t.dataset.listlink)) delete a.listId; });
     const a = t.value && byId(data.activities, t.value); if (a) a.listId = t.dataset.listlink;

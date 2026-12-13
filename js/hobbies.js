@@ -27,6 +27,16 @@ const HOBBY_DB = [
   [/siesta|descansar/, 20, 'Baja', 'Descanso', 'relajante', 2],
   [/amigos|quedar|\bcafe\b|llamar/, 60, 'Media', 'Social', 'en compañía', 1]
 ];
+const hash32 = s => { let h = 5381; for (const c of String(s)) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function listPending(a) { // elementos sin hacer de la lista vinculada al hobby (y no puestos ya en la agenda)
+  const l = a && a.listId && byId(data.lists, a.listId); if (!l) return [];
+  const taken = new Set(data.plan.filter(p => !p.done && p.itemRef).map(p => String(p.itemRef)));
+  return l.items.filter(i => !i.done && !taken.has(l.id + '|' + i.id)).map(i => ({ l, i }));
+}
+function pickItem(a, key) { // uno al azar, estable durante el día; «Otra» salta al siguiente
+  const p = listPending(a); if (!p.length) return null;
+  return p[(hash32(today() + '|' + key + '|' + a.id) + (ui.shuffle['i|' + key] || 0)) % p.length];
+}
 function suggestHobby(name) {
   const n = norm(name).trim();
   for (const [re, minutes, energy, stack, tags, goal] of HOBBY_DB) if (re.test(n)) return { known: true, minutes, energy, stack, tags, goal };
