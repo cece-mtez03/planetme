@@ -95,18 +95,33 @@ function openCapture() {
   el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
-    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="task" checked> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="task" checked> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label><label class="chip"><input type="radio" name="kind" value="note"> Post-it</label><label class="chip"><input type="radio" name="kind" value="list"> Lista</label></div>
     <div class="cap-space"><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea">${taskSpaceOptions()}</select></label></div>
     <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
+    <div class="cap-color" hidden><label class="fld"><span>Color</span><select name="ncolor" aria-label="Color del post-it">${NOTE_COLORS.map(c => `<option value="${c}">${NOTE_NAMES[c]}</option>`).join('')}</select></label><label class="fld"><span>Categoría</span><input class="field" name="ncat" list="cap-note-cats" maxlength="30" placeholder="Opcional" autocomplete="off"><datalist id="cap-note-cats">${noteCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label></div>
+    <div class="cap-list" hidden><label class="fld"><span>Lista</span><select name="lst" aria-label="Lista donde añadir">${data.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}<option value="">＋ Nueva lista…</option></select></label><input class="field" name="lname" placeholder="Nombre de la nueva lista" aria-label="Nombre de la nueva lista"${data.lists.length ? ' hidden' : ''}></div>
     <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-cap-close>Cancelar</button></div></form></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target === el || e.target.matches('[data-cap-close]')) closeCapture(); });
-  const syncKind = () => { el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); const g = el.querySelector('[name=kind]:checked').value === 'exp'; el.querySelector('.cap-cat').hidden = !g; el.querySelector('.cap-space').hidden = el.querySelector('[name=kind]:checked').value !== 'task'; el.querySelector('textarea').placeholder = g ? 'Ej. café 2,50' : 'Una cosa por línea'; };
+  const syncKind = () => { const k = el.querySelector('[name=kind]:checked').value; el.querySelectorAll('.cap-kind .chip').forEach(c => c.classList.toggle('active', c.querySelector('input').checked)); el.querySelector('.cap-cat').hidden = k !== 'exp'; el.querySelector('.cap-space').hidden = k !== 'task'; el.querySelector('.cap-color').hidden = k !== 'note'; el.querySelector('.cap-list').hidden = k !== 'list'; el.querySelector('textarea').placeholder = { exp: 'Ej. café 2,50', note: 'Escribe tu post-it…', list: 'Una cosa por línea' }[k] || 'Una cosa por línea'; };
+  const lsel = el.querySelector('[name=lst]'); lsel.addEventListener('change', () => { el.querySelector('[name=lname]').hidden = lsel.value !== ''; });
   el.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', syncKind));
   el.querySelector('#capture-form').addEventListener('submit', e => {
     e.preventDefault();
-    const f = e.target, lines = f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
+    const f = e.target;
+    if (f.kind.value === 'note') {
+      const text = f.text.value.trim(); if (!text) return;
+      data.notes.push({ id: uid(), text: text.slice(0, NOTE_MAX), color: f.ncolor.value, cat: (f.ncat.value || '').trim(), pinned: false, created: Date.now() });
+      save(); closeCapture(); render(); toast('Post-it pegado ✓'); return;
+    }
+    const lines = f.text.value.split(/\r?\n/).map(l => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
     if (!lines.length) return;
+    if (f.kind.value === 'list') {
+      let l = byId(data.lists, f.lst.value);
+      if (!l) { const nm = f.lname.value.trim(); if (!nm) { f.lname.focus(); return; } l = { id: uid(), name: nm, items: [] }; data.lists.push(l); }
+      lines.forEach(t => l.items.push({ id: uid(), text: t, done: false }));
+      save(); closeCapture(); render(); toast(`${lines.length === 1 ? 'Añadido' : lines.length + ' añadidos'} a «${l.name}» ✓`); return;
+    }
     if (f.kind.value === 'exp') {
       const ok = [], bad = [];
       lines.forEach(l => { const m = l.match(/^(.*?)[\s:]*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)?$/i), a = m ? parseAmount(m[2]) : 0; if (a) ok.push({ id: uid(), date: today(), amount: a, cat: f.cat.value, note: m[1].trim() }); else bad.push(l); });

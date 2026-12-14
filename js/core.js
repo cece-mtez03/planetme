@@ -190,7 +190,7 @@ const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo
 function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night) {
   const cosas = n => n === 1 ? '1 cosa' : n + ' cosas';
   if (isDayOff(today()) && !night) return 'Día libre: hoy toca reponer fuerzas.';
-  if (night) return doneN ? `Hoy has hecho ${cosas(doneN)}. ¡Buen trabajo!` : 'Hoy has tenido un día más tranquilo. También está bien.';
+  if (night) return doneN ? (pendingN ? 'Hoy has avanzado en lo importante. Lo que queda puede esperar a mañana: ahora descansa.' : 'Hoy has logrado cumplir tus objetivos. Ahora descansa.') : 'Hoy has tenido un día más tranquilo. También está bien.';
   if (heavy) return `Día largo: ${dur(work)} de trabajo. Recuerda dejar tiempo para ti.`;
   if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Disfruta de un día para ti.';
   return `Hoy tienes ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;

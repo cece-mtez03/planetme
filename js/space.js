@@ -106,21 +106,26 @@ function renderLists() {
     </section>
     ${data.lists.length ? cats.map(group).join('') : '<section class="panel"><p class="empty">Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…</p></section>'}`;
 }
-const NOTE_COLORS = ['peach', 'lav', 'ivory', 'sage'], NOTE_NAMES = { peach: 'Melocotón', lav: 'Lavanda', ivory: 'Marfil', sage: 'Salvia' };
+const NOTE_COLORS = ['peach', 'lav', 'ivory', 'sage', 'sky', 'butter', 'rose', 'coral', 'mint', 'lilac', 'stone', 'sun'],
+  NOTE_NAMES = { peach: 'Melocotón', lav: 'Lavanda', ivory: 'Marfil', sage: 'Salvia', sky: 'Cielo', butter: 'Mantequilla', rose: 'Rosa', coral: 'Coral', mint: 'Menta', lilac: 'Lila', stone: 'Piedra', sun: 'Sol' };
+const noteCats = () => [...new Set(data.notes.map(n => (n.cat || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const noteCatField = (v, id) => `<input class="field note-cat" name="cat" list="note-cats${id || ''}" value="${esc(v || '')}" placeholder="Categoría (opcional)" aria-label="Categoría de la nota" maxlength="30" autocomplete="off"><datalist id="note-cats${id || ''}">${noteCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
 const NOTE_MAX = 1000;
 const noteBox = (name, text, rows) => `<div class="ta-wrap"><textarea name="${name}" rows="${rows}" maxlength="${NOTE_MAX}" data-max="${NOTE_MAX}" required aria-label="Nota">${esc(text)}</textarea><small class="chars" aria-live="polite">${NOTE_MAX - text.length}</small></div>`;
 function noteHtml(n) {
-  if (same(ui.editNote, n.id)) return `<form data-form="note-edit-form" data-id="${esc(n.id)}" class="postit c-${esc(n.color)} editing">${noteBox('text', n.text, 6)}<div class="pn-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="note-cancel">Cancelar</button></div></form>`;
+  if (same(ui.editNote, n.id)) return `<form data-form="note-edit-form" data-id="${esc(n.id)}" class="postit c-${esc(n.color)} editing">${noteBox('text', n.text, 6)}${noteCatField(n.cat, 'e')}<div class="pn-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="note-cancel">Cancelar</button></div></form>`;
   const rot = ((hash32(n.id) % 5) - 2) * 0.5;
-  return `<article class="postit c-${esc(n.color)}${n.pinned ? ' pinned' : ''}" style="--rot:${rot}deg"><p>${esc(n.text)}</p><div class="pn-actions"><button type="button" data-act="note-pin" data-id="${esc(n.id)}" aria-label="${n.pinned ? 'Desfijar nota' : 'Fijar nota'}" aria-pressed="${!!n.pinned}">${n.pinned ? '★' : '☆'}</button><button type="button" data-act="note-color" data-id="${esc(n.id)}" aria-label="Cambiar color">◐</button><button type="button" data-act="note-edit" data-id="${esc(n.id)}" aria-label="Editar nota">✎</button><button type="button" data-act="note-del" data-id="${esc(n.id)}" aria-label="Borrar nota">×</button></div></article>`;
+  return `<article class="postit c-${esc(n.color)}${n.pinned ? ' pinned' : ''}" style="--rot:${rot}deg">${n.cat ? `<small class="pn-cat">${esc(n.cat)}</small>` : ''}<p>${esc(n.text)}</p><div class="pn-actions"><button type="button" data-act="note-pin" data-id="${esc(n.id)}" aria-label="${n.pinned ? 'Desfijar nota' : 'Fijar nota'}" aria-pressed="${!!n.pinned}">${n.pinned ? '★' : '☆'}</button><button type="button" data-act="note-color" data-id="${esc(n.id)}" aria-label="Cambiar color">◐</button><button type="button" data-act="note-edit" data-id="${esc(n.id)}" aria-label="Editar nota">✎</button><button type="button" data-act="note-del" data-id="${esc(n.id)}" aria-label="Borrar nota">×</button></div></article>`;
 }
 function renderSpace() {
   const col = ui.noteColor || 'peach';
-  const list = [...data.notes].sort((a, b) => (!!b.pinned - !!a.pinned) || (b.created || 0) - (a.created || 0));
-  $('#app').innerHTML = head('Mi espacio') + `
+  const cats = noteCats(); if (ui.noteCat && !cats.includes(ui.noteCat)) ui.noteCat = '';
+  const list = data.notes.filter(n => !ui.noteCat || (n.cat || '') === ui.noteCat).sort((a, b) => (!!b.pinned - !!a.pinned) || (b.created || 0) - (a.created || 0));
+  $('#app').innerHTML = head('Mis post-its') + `
     <section class="panel">
       <form data-form="note-form" class="note-add">${noteBox('text', '', 3).replace('aria-label="Nota"', 'placeholder="Escribe una nota…" aria-label="Nueva nota"')}
-        <div class="note-row"><div class="note-colors" role="radiogroup" aria-label="Color">${NOTE_COLORS.map(c => `<label class="nc c-${c}"><input type="radio" name="color" value="${c}"${c === col ? ' checked' : ''} aria-label="${NOTE_NAMES[c]}"></label>`).join('')}</div><button class="primary">Pegar nota</button></div></form>
+        ${noteCatField('', '')}<div class="note-row"><div class="note-colors" role="radiogroup" aria-label="Color">${NOTE_COLORS.map(c => `<label class="nc c-${c}"><input type="radio" name="color" value="${c}"${c === col ? ' checked' : ''} aria-label="${NOTE_NAMES[c]}"></label>`).join('')}</div><button class="primary">Pegar nota</button></div></form>
+      ${cats.length ? `<div class="chips note-filter"><button type="button" class="chip${!ui.noteCat ? ' active' : ''}" data-act="note-cat" data-id="">Todas</button>${cats.map(c => `<button type="button" class="chip${ui.noteCat === c ? ' active' : ''}" data-act="note-cat" data-id="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
       ${list.length ? `<div class="postit-wall">${list.map(noteHtml).join('')}</div>` : '<p class="empty">Aún no tienes notas. Escribe la primera arriba.</p>'}
     </section>`;
 }

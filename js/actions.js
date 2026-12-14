@@ -166,6 +166,7 @@ const actions = {
   'shelf-close': () => { ui.shelfSel = null; ui.hobbyPlan = null; ui.editActivity = null; render(); },
   'item-swap': id => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; render(); },
   'note-pin': id => { const n = byId(data.notes, id); if (n) { n.pinned = !n.pinned; save(); render(); } },
+  'note-cat': id => { ui.noteCat = id || ''; render(); },
   'note-color': id => { const n = byId(data.notes, id); if (n) { n.color = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]; save(); render(); } },
   'note-edit': id => { ui.editNote = id; render(); },
   'note-cancel': () => { ui.editNote = null; render(); },
