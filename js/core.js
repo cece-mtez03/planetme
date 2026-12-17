@@ -22,7 +22,8 @@ const initial = {
   taskArchive: {},
   expenses: [],
   settings: { dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', theme: 'galaxia', workLimit: 6 },
-  activities: []
+  activities: [],
+  habits: []
 };
 
 /* ---------- Datos ---------- */
@@ -30,8 +31,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
-  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'notes', 'expenses'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'notes', 'expenses', 'habits'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   if (d.dump.length) { d.dump.forEach(x => { if (x && x.text) d.tasks.push({ id: uid(), name: String(x.text), date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }); }); d.dump = []; } // el antiguo «volcado mental» pasa a ser tareas
+  d.habits = d.habits.filter(h => h && h.id != null).map(h => ({ id: h.id, name: String(h.name || 'Hábito'), emoji: h.emoji || '🌿', color: h.color || '#A8C8B4', mode: h.mode === 'manual' ? 'manual' : 'auto', days: Array.isArray(h.days) ? h.days : [1, 3, 5], start: h.start || '', end: h.end || '', target: Math.min(7, Math.max(1, +h.target || 3)), created: h.created || ymd(new Date()), skips: h.skips && typeof h.skips === 'object' ? h.skips : {}, ticks: h.ticks && typeof h.ticks === 'object' ? h.ticks : {}, reviewed: h.reviewed || '' }));
   d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; }); // las «franjas que no existen» pasan a ser rutinas normales
   if (!d.taskArchive || typeof d.taskArchive !== 'object') d.taskArchive = {};
   d.lists.forEach(l => { if (!Array.isArray(l.items)) l.items = []; });

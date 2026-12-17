@@ -7,6 +7,7 @@ function dayInfo(ds) {
     const w = routineOn(r, ds);
     if (w) blocks.push({ s: toMin(w.start), e: toMin(w.end), name: r.name, kind: 'routine', id: r.id, color: routineColor(r), moved: w.moved });
   });
+  data.habits.forEach(h => { if (h.start && h.end && toMin(h.end) > toMin(h.start) && habDue(h, ds) && !h.skips[ds]) blocks.push({ s: toMin(h.start), e: toMin(h.end), name: h.emoji + ' ' + h.name, kind: 'habit', id: h.id, color: h.color }); });
   data.events.forEach(ev => {
     if (ev.date !== ds) return;
     if (ev.allDay) { allDay.push(ev); return; }
@@ -40,8 +41,8 @@ function laneLayout(blocks) { // bloques que se solapan van en carriles lado a l
 function gridBlock(x, ds, lo) {
   const top = (x.s - lo * 60) * GRID_PX, h = Math.max(16, (x.e - x.s) * GRID_PX), w = 100 / x.lanes;
   const pp = x.kind === 'plan' ? byId(data.plan, x.id) : null;
-  const st = `top:${top}px;height:${h}px;left:calc(${x.lane * w}% + 1px);width:calc(${w}% - 2px)${x.kind === 'routine' ? ';--rc:' + x.color : ''}${planColor(pp) ? ';--pc:' + planColor(pp) : ''}`;
-  const act = x.kind === 'plan' ? ` data-act="cal-edit" data-id="${esc(x.id)}" role="button" tabindex="0"` : x.kind === 'routine' ? ` data-act="cal-routine" data-id="${esc(x.id)}" data-ds="${ds}" role="button" tabindex="0"` : '';
+  const st = `top:${top}px;height:${h}px;left:calc(${x.lane * w}% + 1px);width:calc(${w}% - 2px)${x.kind === 'routine' || x.kind === 'habit' ? ';--rc:' + x.color : ''}${planColor(pp) ? ';--pc:' + planColor(pp) : ''}`;
+  const act = x.kind === 'plan' ? ` data-act="cal-edit" data-id="${esc(x.id)}" role="button" tabindex="0"` : x.kind === 'habit' ? ` data-act="hab-go" role="button" tabindex="0"` : x.kind === 'routine' ? ` data-act="cal-routine" data-id="${esc(x.id)}" data-ds="${ds}" role="button" tabindex="0"` : '';
   const del = x.kind === 'event' ? `<button class="icon-btn" data-act="del-event" data-id="${esc(x.id)}" aria-label="Eliminar plan">×</button>` : '';
   return `<div class="slot gb ${x.kind}${x.done ? ' done-slot' : ''}${act ? ' tap' : ''}" style="${st}"${act} title="${esc(x.name)} · ${fmtMin(x.s)}–${fmtMin(x.e)}"><span>${x.done ? '✓ ' : ''}${esc(x.name)}</span>${act && h >= 34 ? '<i class="gb-pen" aria-hidden="true">✎</i>' : ''}${h >= 34 ? `<small>${fmtMin(x.s)}–${fmtMin(x.e)}</small>` : ''}${del}</div>`;
 }
