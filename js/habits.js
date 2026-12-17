@@ -1,15 +1,18 @@
 'use strict';
 /* ---------- Hábitos: casillas como en una agenda a mano ---------- */
 const HAB_COLORS = ['#E8C9BB', '#9289B5', '#A8C8B4', '#9BB8D6', '#EBD9A0', '#D9A0B4', '#F0A98C', '#7FA8A0'];
-const HAB_EMOJIS = ['🏋️', '🧘', '🏃', '💧', '📖', '💊', '🛏️', '🥗', '🚶', '🎸', '🧹', '🌿'];
+const HAB_EMOJIS = [['🏋️', 'Gym'],['🧘', 'Yoga'],['🏃', 'Correr'],['🚶', 'Caminar'],['🚴', 'Bici'],['🏊', 'Natación'],['🤸', 'Pilates'],['💃', 'Baile'],['🥊', 'Boxeo'],['⚽', 'Fútbol'],['🎾', 'Pádel'],['🧗', 'Escalada'],['💧', 'Beber agua'],['🥗', 'Comer sano'],['🍎', 'Fruta'],['💊', 'Vitaminas'],['🦷', 'Dientes'],['🧴', 'Cuidado de la piel'],['🛏️', 'Dormir'],['☀️', 'Madrugar'],['📖', 'Leer'],['✍️', 'Escribir'],['📓', 'Diario'],['🧠', 'Estudiar'],['🌐', 'Idiomas'],['🎸', 'Guitarra'],['🎹', 'Piano'],['🎨', 'Pintar'],['🧶', 'Tejer'],['🧹', 'Limpiar'],['🧺', 'Colada'],['🌿', 'Plantas'],['🐕', 'Pasear al perro'],['🪷', 'Meditar'],['🙏', 'Gratitud'],['💰', 'Ahorrar'],['📵', 'Sin móvil'],['📞', 'Llamar a alguien'],['🎯', 'Objetivo'],['✨', 'Autocuidado']];
 const HAB_DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
 const habById = id => data.habits.find(h => same(h.id, id));
 const habDow = ds => parseYmd(ds).getDay();
-const habDue = (h, ds) => h.mode === 'auto' && h.days.includes(habDow(ds)) && ds >= h.created;
+const habBase = (h, ds) => h.mode === 'auto' && h.days.includes(habDow(ds)) && ds >= h.created;
+const habDue = (h, ds) => h.mode === 'auto' && ((habBase(h, ds) && (!h.moves[ds] || h.moves[ds].to === ds)) || Object.values(h.moves).some(m => m.to === ds));
+const habTime = (h, ds) => { const m = Object.values(h.moves).find(x => x.to === ds); return m && m.start ? [m.start, m.end] : [h.start, h.end]; };
 /* estado de una casilla: done | skip | plan | none */
 function habState(h, ds) {
   const t = today();
   if (h.ticks[ds]) return 'done';
+  if (h.moves[ds] && h.moves[ds].to !== ds) return 'moved';
   if (habDue(h, ds)) return h.skips[ds] ? 'skip' : ds < t ? 'done' : 'plan';
   return 'none';
 }
@@ -61,13 +64,13 @@ const mondayStr = ds => ymd(mondayOf(parseYmd(ds)));
 const HAB_MARK = {
   done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5q2.2 1.2 5 5.6Q12.5 9.5 20.5 4.2"/></svg>',
   skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5q6.5 6.5 13 14M18.5 5.2Q12 11.7 5.3 18.8"/></svg>',
-  plan: '', none: ''
+  moved: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5q7-1 13 0M13 6.5l5.5 6-5.5 5.5"/></svg>', plan: '', none: ''
 };
-const HAB_LABEL = { done: 'Hecho', skip: 'No lo hice', plan: 'Previsto', none: 'Sin marcar' };
+const HAB_LABEL = { done: 'Hecho', skip: 'No lo hice', plan: 'Previsto', none: 'Sin marcar', moved: 'Movido' };
 function habCell(h, ds, { num = true } = {}) {
   const st = habState(h, ds), fut = ds > today();
-  const due = habDue(h, ds);
-  return `<button type="button" class="hcell st-${st}${due ? ' due' : ''}${ds === today() ? ' now' : ''}${fut ? ' fut' : ''}" data-act="hab-cell" data-id="${esc(h.id)}|${ds}" aria-label="${HAB_LABEL[st]}" aria-pressed="${st === 'done'}"${fut ? ' disabled' : ''}>${num ? `<small>${+ds.slice(8)}</small>` : ''}${HAB_MARK[st]}</button>`;
+  const due = habDue(h, ds), mv = Object.entries(h.moves).some(([f, m]) => m.to === ds && f !== ds);
+  return `<button type="button" class="hcell st-${st}${due ? ' due' : ''}${mv ? ' moved-in' : ''}${ds === today() ? ' now' : ''}${fut ? ' fut' : ''}" data-act="hab-cell" data-id="${esc(h.id)}|${ds}" aria-label="${HAB_LABEL[st]}" aria-pressed="${st === 'done'}"${fut ? ' disabled' : ''}>${num ? `<small>${+ds.slice(8)}</small>` : ''}${HAB_MARK[st]}</button>`;
 }
 function habCard(h, y, m) {
   const s = habStats(h, y, m), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = habMonthDays(y, m);
@@ -79,16 +82,32 @@ function habCard(h, y, m) {
       ${h.mode === 'manual' ? `<div class="hab-big"><b>${s.week}</b><small>de ${h.target} esta semana</small></div>` : ''}
       ${s.streak > 1 ? `<div class="hab-big streak"><b>${s.streak}</b><small>${h.mode === 'auto' ? 'seguidas' : 'semanas seguidas'}</small></div>` : ''}</div>
     <div class="hab-grid" role="group" aria-label="Casillas del mes">${HAB_DOW.map(([, l]) => `<span class="hdow">${l}</span>`).join('')}${'<i></i>'.repeat(lead)}${days.map(d => habCell(h, d)).join('')}</div>
+    ${habMovesList(h, y, m)}
     <p class="hab-legend tiny"><span class="lg st-done">${HAB_MARK.done}</span> Hecho <span class="lg st-skip">${HAB_MARK.skip}</span> No lo hice <span class="lg st-plan"></span> Previsto</p>
   </article>`;
 }
+const habShort = ds => parseYmd(ds).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+function habMovesList(h, y, mo) {
+  const pre = `${y}-${pad(mo + 1)}`, ms = Object.entries(h.moves).filter(([f, m]) => f.startsWith(pre) || m.to.startsWith(pre)).sort();
+  return h.mode !== 'auto' ? '' : `<div class="hab-moves">${ms.map(([f, m]) => `<span class="hab-mv">${esc(habShort(f))} → ${esc(habShort(m.to))}${m.start ? ' ' + esc(m.start) : ''}<button type="button" class="icon-btn" data-act="hab-move-del" data-id="${esc(h.id)}|${f}" aria-label="Volver al día original">×</button></span>`).join('')}<button type="button" class="text-button" data-act="hab-move" data-id="${esc(h.id)}">↔ Cambiar un día</button></div>`;
+}
+function habMoveForm(h) {
+  const t = today(), opts = [], d = parseYmd(t); d.setDate(d.getDate() - 60);
+  for (let i = 0; i < 102; i++) { const ds = ymd(d); if (habBase(h, ds)) opts.push(ds); d.setDate(d.getDate() + 1); }
+  const first = opts.find(o => o >= t) || opts[opts.length - 1] || t;
+  return `<form data-form="hab-move-form" data-id="${esc(h.id)}" class="hab-form panel"><h3>Cambiar un día</h3><p class="hab-who">${esc(h.emoji)} ${esc(h.name)}</p><p class="tiny">Solo cambia esa vez. El resto del hábito sigue igual.</p>
+    <label class="fld"><span>¿Qué día toca?</span><select class="field" name="from">${opts.map(o => `<option value="${o}"${o === first ? ' selected' : ''}>${esc(habShort(o))}</option>`).join('')}</select></label>
+    <label class="fld"><span>Pasarlo al día</span><input class="field" type="date" name="to" value="${first}" required></label>
+    <div class="form-row"><label class="fld"><span>Hora de inicio</span><input class="field" type="time" name="start" value="${esc(h.start || '')}"></label><label class="fld"><span>Hora de fin</span><input class="field" type="time" name="end" value="${esc(h.end || '')}"></label></div>
+    <div class="form-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="hab-cancel">Cancelar</button></div></form>`;
+}
 function habForm(h) {
-  const n = h || { name: '', emoji: HAB_EMOJIS[0], color: HAB_COLORS[2], mode: 'auto', days: [1, 3, 5], start: '', end: '', target: 3 };
+  const n = h || { name: '', emoji: HAB_EMOJIS[0][0], color: HAB_COLORS[2], mode: 'auto', days: [1, 3, 5], start: '', end: '', target: 3 };
   const mode = ui.habMode || n.mode; if (ui.habName != null) n.name = ui.habName;
   return `<form data-form="hab-form" data-id="${esc(n.id || '')}" class="hab-form panel">
     <h3>${h ? 'Editar hábito' : 'Nuevo hábito'}</h3>
     <div class="form-row"><input class="field" name="name" value="${esc(n.name)}" placeholder="Nombre (Ej. Gym)" maxlength="40" required aria-label="Nombre del hábito"></div>
-    <div class="hab-emos" role="radiogroup" aria-label="Icono">${HAB_EMOJIS.map(e => `<label class="chip"><input type="radio" name="emoji" value="${e}"${e === n.emoji ? ' checked' : ''}><span aria-hidden="true">${e}</span></label>`).join('')}</div>
+    <div class="hab-emos" role="radiogroup" aria-label="Icono">${HAB_EMOJIS.map(([e, nm]) => `<label class="chip" title="${esc(nm)}"><input type="radio" name="emoji" value="${e}"${e === n.emoji ? ' checked' : ''} aria-label="${esc(nm)}"><span aria-hidden="true">${e}</span></label>`).join('')}</div>
     <div class="hab-colors" role="radiogroup" aria-label="Color">${HAB_COLORS.map(c => `<label class="nc" style="background:${c}"><input type="radio" name="color" value="${c}"${c === n.color ? ' checked' : ''} aria-label="${esc((OBJ_COLORS.find(o => o[0] === c) || [0, 'Color'])[1])}"></label>`).join('')}</div>
     <div class="hab-modes" role="radiogroup" aria-label="Modo"><label class="chip${mode === 'auto' ? ' active' : ''}"><input type="radio" name="mode" value="auto"${mode === 'auto' ? ' checked' : ''} data-habmode> Automático: días fijos</label><label class="chip${mode === 'manual' ? ' active' : ''}"><input type="radio" name="mode" value="manual"${mode === 'manual' ? ' checked' : ''} data-habmode> Manual: veces por semana</label></div>
     ${mode === 'auto' ? `<p class="tiny">Cada día previsto cuenta como hecho. Solo marca ✕ los que no hagas.</p>
@@ -108,6 +127,7 @@ function habitsView() {
   const off = ui.habMonth || 0, base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + off);
   const y = base.getFullYear(), m = base.getMonth(), ms = habReviewWeek();
   const title = base.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  if (ui.habMove) { const hm = habById(ui.habMove); if (hm) return habMoveForm(hm); }
   if (ui.habForm != null) return habForm(ui.habForm === 'new' ? null : habById(ui.habForm));
   return `${ms ? habReviewCard(ms) : ''}
     <section class="panel hab-head"><div class="section-head"><div><h2>Mis hábitos</h2></div><button type="button" class="primary small" data-act="hab-add">＋ Nuevo hábito</button></div>

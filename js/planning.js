@@ -7,7 +7,7 @@ function dayInfo(ds) {
     const w = routineOn(r, ds);
     if (w) blocks.push({ s: toMin(w.start), e: toMin(w.end), name: r.name, kind: 'routine', id: r.id, color: routineColor(r), moved: w.moved });
   });
-  data.habits.forEach(h => { if (h.start && h.end && toMin(h.end) > toMin(h.start) && habDue(h, ds) && !h.skips[ds]) blocks.push({ s: toMin(h.start), e: toMin(h.end), name: h.emoji + ' ' + h.name, kind: 'habit', id: h.id, color: h.color }); });
+  data.habits.forEach(h => { if (habDue(h, ds) && !h.skips[ds]) { const [hs, he] = habTime(h, ds); if (hs && he && toMin(he) > toMin(hs)) blocks.push({ s: toMin(hs), e: toMin(he), name: h.emoji + ' ' + h.name, kind: 'habit', id: h.id, color: h.color }); } });
   data.events.forEach(ev => {
     if (ev.date !== ds) return;
     if (ev.allDay) { allDay.push(ev); return; }

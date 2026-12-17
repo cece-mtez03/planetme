@@ -111,8 +111,15 @@ const forms = {
     const start = String(fd.get('start') || ''), end = String(fd.get('end') || '');
     const vals = { name, emoji: fd.get('emoji') || '🌿', color: fd.get('color') || HAB_COLORS[2], mode, days: mode === 'auto' ? days : [], start: mode === 'auto' ? start : '', end: mode === 'auto' && start ? end : '', target: Math.min(7, Math.max(1, +fd.get('target') || 3)) };
     const h = f.dataset.id ? habById(f.dataset.id) : null;
-    if (h) Object.assign(h, vals); else data.habits.push({ id: uid(), ...vals, created: today(), skips: {}, ticks: {}, reviewed: '' });
+    if (h) Object.assign(h, vals); else data.habits.push({ id: uid(), ...vals, created: today(), skips: {}, ticks: {}, reviewed: '', moves: {} });
     ui.habForm = null; ui.habMode = null; ui.habName = null; save(); render();
+  },
+  'hab-move-form': f => {
+    const h = habById(f.dataset.id); if (!h) return; const fd = new FormData(f), from = String(fd.get('from') || ''), to = String(fd.get('to') || '');
+    if (!from || !to) { toast('Elige un día'); return; }
+    const start = String(fd.get('start') || ''), end = String(fd.get('end') || ''), same0 = start === (h.start || '') && end === (h.end || '');
+    if (to === from && same0) delete h.moves[from]; else h.moves[from] = { to, start: same0 ? '' : start, end: same0 ? '' : (end > start ? end : '') };
+    ui.habMove = null; save(); render(); toast('Cambio guardado ✓');
   },
   'note-form': f => { const text = f.text.value.trim(); if (!text) return; ui.noteColor = f.color.value; data.notes.push({ id: uid(), text, color: f.color.value, cat: (f.cat.value || '').trim(), pinned: false, created: Date.now() }); save(); render(); },
   'note-edit-form': f => { const n = byId(data.notes, f.dataset.id); if (n && f.text.value.trim()) { n.text = f.text.value.trim(); n.cat = (f.cat.value || '').trim(); } ui.editNote = null; save(); render(); },

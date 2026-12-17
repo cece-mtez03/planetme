@@ -1124,3 +1124,10 @@ button,.nav,[data-act],label.chip,.hseg button{touch-action:manipulation;-webkit
 .hr-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.hr-d{display:flex;flex-direction:column;align-items:center;gap:2px;font:400 14px var(--hand)}.hr-d .hcell{width:100%}
 .hab-nudge{display:flex;align-items:center;gap:12px}.hab-nudge>span{font-size:28px}.hab-nudge>div{flex:1}.hab-nudge p{margin:0}
 .slot.habit{background:color-mix(in srgb,var(--rc,#A8C8B4) 40%,var(--paper));color:var(--ink);border-left:4px dashed color-mix(in srgb,var(--rc,#A8C8B4) 80%,#343044)}
+.hcell.st-moved{border-style:dotted;background:transparent}.hcell.st-moved svg{stroke:#9289B5;opacity:.7}
+.hcell.moved-in::after{content:'↪';position:absolute;right:3px;bottom:0;font-size:12px;color:#5b5670}
+.hab-moves{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.hab-mv{display:inline-flex;align-items:center;gap:2px;font:400 15px var(--hand);background:color-mix(in srgb,var(--hc) 30%,#fff);border-radius:999px;padding:2px 4px 2px 10px}
+.hab-mv .icon-btn{width:24px;height:24px;min-height:0}
+.hab-card .hab-moves .text-button{color:#5b5670;font:400 16px var(--hand);padding:2px 4px}
+.hab-who{margin:0 0 4px;font:400 20px var(--hand)}
