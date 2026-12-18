@@ -1193,3 +1193,14 @@ body::after{content:'';position:fixed;top:0;bottom:0;right:7px;width:7px;border-
   .welcome h1{font-size:38px}.welcome .day-line{font-size:19px}
   .welcome.compact .eyebrow{max-width:calc(100% - 70px)}
 }
+/* v80: hábitos más robustos en Safari/iPhone */
+.hcell{-webkit-appearance:none;appearance:none;min-height:38px;line-height:1;font-size:16px;box-sizing:border-box;-webkit-text-size-adjust:100%}
+.hcell small{pointer-events:none}
+.hcell svg{pointer-events:none;display:block;flex:none;max-width:100%}
+@supports not (aspect-ratio:1/1){.hcell{height:calc((100vw - 110px)/7)}.hr-d .hcell{height:calc((100vw - 110px)/7)}}
+.hab-grid{width:100%}
+.hab-card{overflow:visible;-webkit-text-size-adjust:100%}
+.hab-grid>i{display:block}
+.hab-emos .chip,.hab-days .chip,.hab-modes .chip{-webkit-appearance:none}
+.hab-emos .chip.active,.hab-days .chip.active,.hab-modes .chip.active{background:var(--accent);color:#fff}
+.hab-emos .chip.active{outline:2px solid var(--forest);outline-offset:1px}

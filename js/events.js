@@ -30,6 +30,9 @@ app.addEventListener('change', async e => {
   } else if (t.dataset.sub !== undefined) {
     const [tid, sid] = t.dataset.sub.split('|'), tk = byId(data.tasks, tid), s0 = tk && (tk.subs || []).find(x => same(x.id, sid));
     if (s0) { s0.done = t.checked; save(); render(); }
+  } else if (t.closest && t.closest('.hab-emos,.hab-days')) {
+    const grp = t.closest('.hab-emos,.hab-days');
+    grp.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', !!c.querySelector('input').checked));
   } else if (t.dataset.habmode !== undefined) {
     const f = t.closest('form'); ui.habMode = t.value; ui.habName = f.name.value; render();
   } else if (t.dataset.listlink !== undefined) {
