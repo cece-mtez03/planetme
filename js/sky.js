@@ -16,8 +16,13 @@ function burst(r) {
     document.body.appendChild(el); setTimeout(() => el.remove(), 900);
   }
 }
+const STAMPS = ['¡Hecho!', '¡Bien!', '¡Genial!', '¡Lo logré!'];
+function stamp(text) {
+  const el = document.createElement('div'); el.className = 'stamp'; el.setAttribute('aria-hidden', 'true'); el.textContent = text || STAMPS[Math.floor(Math.random() * STAMPS.length)];
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1600);
+}
 function cheer(kind, rect, newStar) {
-  burst(rect);
+  burst(rect); stamp();
   if (!newStar) {
     const sk = streak(), l = sk >= 3 && Math.random() < .3 ? STREAK_CHEERS(sk) : (CHEERS[kind] || CHEERS.task);
     toast(l[Math.floor(Math.random() * l.length)]);

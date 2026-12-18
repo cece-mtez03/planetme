@@ -1131,3 +1131,65 @@ button,.nav,[data-act],label.chip,.hseg button{touch-action:manipulation;-webkit
 .hab-mv .icon-btn{width:24px;height:24px;min-height:0}
 .hab-card .hab-moves .text-button{color:#5b5670;font:400 16px var(--hand);padding:2px 4px}
 .hab-who{margin:0 0 4px;font:400 20px var(--hand)}
+/* ========== v79: estilo journal ========== */
+:root{--tape1:#E8C9BB;--tape2:#9289B5;--tape3:#A8C8B4;--tape4:#EBD9A0;--rule:color-mix(in srgb,var(--line2) 55%,transparent);--dot:color-mix(in srgb,var(--ink) 11%,transparent)}
+/* 1 papel */
+body{background-image:radial-gradient(var(--dot) 1.1px,transparent 1.3px),radial-gradient(color-mix(in srgb,var(--ink) 4%,transparent) 1px,transparent 1.4px);background-size:22px 22px,7px 7px;background-position:0 0,3px 3px}
+.panel,.stat,.stack-card{position:relative;background-image:radial-gradient(color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1.3px);background-size:20px 20px;background-color:var(--paper);border-radius:10px 22px 12px 20px/20px 10px 22px 12px}
+.panel{border:1px solid color-mix(in srgb,var(--line2) 50%,transparent)}
+.stack-card.list-card,.stack-card.hb-card{background-image:repeating-linear-gradient(transparent 0 25px,var(--rule) 25px 26px)}
+.postit-wall,.note-add{background-image:none}
+/* 2 washi tape */
+.panel::before{content:'';position:absolute;top:-10px;left:28px;width:76px;height:20px;border-radius:2px;transform:rotate(-3deg);background:color-mix(in srgb,var(--tape1) 80%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.12);pointer-events:none;z-index:1;}
+.panel:nth-of-type(3n+2)::before{left:auto;right:30px;transform:rotate(2.5deg);background:color-mix(in srgb,var(--tape2) 55%,transparent);width:64px}
+.panel:nth-of-type(3n+3)::before{left:46%;transform:rotate(-1deg);background:color-mix(in srgb,var(--tape3) 70%,transparent);width:70px}
+.panel:nth-of-type(4n)::before{background:color-mix(in srgb,var(--tape4) 75%,transparent)}
+.panel.hab-form::before,.panel.hab-nudge::before{display:none}
+.hab-card::before{z-index:1}
+/* 3 títulos a mano */
+h1,h2,h3,.view-title{font-family:var(--hand);font-weight:400;letter-spacing:.2px}
+.welcome h1{font-size:44px;line-height:1.05}
+.view-title{font-size:42px;text-decoration:underline wavy color-mix(in srgb,var(--accent) 80%,transparent) 2.5px;text-underline-offset:9px}
+.section-head h2,.panel h2{font-size:30px;line-height:1.1}
+.panel h3,.stack-head h3,.stack-card h3{font-size:24px;font-weight:400}
+.panel .section-head h2{background:linear-gradient(transparent 64%,color-mix(in srgb,var(--tape1) 70%,transparent) 64% 92%,transparent 92%);display:inline;padding:0 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.eyebrow{font-family:var(--hand);font-size:17px;letter-spacing:.6px}
+/* 4 pestañas de separador + marcadores */
+.seg{background:transparent;padding:0;gap:3px;border-radius:0;border-bottom:3px solid color-mix(in srgb,var(--accent) 60%,transparent);margin-bottom:18px;display:flex}
+.seg button{flex:1;border-radius:14px 14px 0 0;background:color-mix(in srgb,var(--accent) 22%,var(--paper));font:400 18px var(--hand);color:var(--muted);padding:8px 14px 6px;position:relative;top:0;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-bottom:0}
+.seg button.on,.seg button[aria-selected=true]{background:var(--paper);color:var(--ink);top:3px;padding-bottom:9px;box-shadow:0 -3px 0 var(--accent) inset}
+.tabbar .nav{position:relative}
+.tabbar .nav.active::before{content:'';position:absolute;top:-7px;left:50%;width:20px;height:14px;transform:translateX(-50%);background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 68%,0 100%)}
+/* 5 sellos y pegatinas */
+.stamp{position:fixed;left:50%;top:38%;z-index:200;pointer-events:none;transform:translate(-50%,-50%) rotate(-9deg);font:400 52px var(--hand);color:#C0705F;border:5px double #C0705F;border-radius:14px;padding:4px 22px;background:rgba(255,255,255,.2);animation:stampIn 1.5s ease-out forwards;mix-blend-mode:multiply}
+html[data-phase=noche] .stamp{color:#F0A98C;border-color:#F0A98C;mix-blend-mode:normal}
+@keyframes stampIn{0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.2)}18%{opacity:.95;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}75%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.stamp{animation:stampFade 1.5s forwards}@keyframes stampFade{0%,70%{opacity:.9}100%{opacity:0}}}
+.star-chip{border:2px dashed rgba(255,255,255,.55);transform:rotate(-2deg);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+/* 6 casillas a mano */
+input[type=checkbox]{border-radius:7px 10px 8px 11px/10px 7px 11px 8px;border-width:2px}
+input[type=checkbox]:checked{background:color-mix(in srgb,var(--accent) 30%,var(--field));border-color:var(--forest)}
+input[type=checkbox]:checked::after{content:'';width:100%;height:100%;font-size:0;background:var(--forest);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5q2.2 1.2 5 5.6Q12.5 9.5 20.5 4.2' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/84% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5q2.2 1.2 5 5.6Q12.5 9.5 20.5 4.2' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/84% no-repeat}
+.done{text-decoration:line-through;text-decoration-thickness:2.5px;text-decoration-color:color-mix(in srgb,var(--accent) 85%,transparent)}
+/* 7 Mi día como página de diario */
+.diary-date{flex:none;width:74px;margin-right:16px;text-align:center;border-radius:8px;background:var(--paper);box-shadow:0 3px 0 var(--lift,rgba(0,0,0,.1)),0 8px 16px -10px var(--shadow);overflow:hidden;transform:rotate(-2deg);border:1px solid color-mix(in srgb,var(--line2) 60%,transparent)}
+.diary-date::before{content:'';display:block;height:16px;background:radial-gradient(circle at 12px 8px,var(--paper) 3px,transparent 3.5px) 0 0/24px 16px repeat-x,#C0705F}
+.diary-date b{display:block;font:400 42px/1.1 var(--hand);color:var(--ink);padding:2px 0 6px}
+.welcome.compact{align-items:flex-start}
+.welcome.compact>div:not(.diary-date){flex:1;min-width:0}
+.welcome .day-line{font:400 21px var(--hand);color:var(--ink)}
+.timeline li,.timeline .tl{background-image:linear-gradient(transparent calc(100% - 1px),var(--rule) 0)}
+/* 8 encuadernación */
+body::after{content:'';position:fixed;top:0;bottom:0;right:7px;width:7px;border-radius:6px;background:color-mix(in srgb,var(--accent) 55%,transparent);pointer-events:none;z-index:2}
+@media (min-width:900px){body::before{content:'';position:fixed;left:6px;top:0;bottom:0;width:26px;pointer-events:none;z-index:2;background:radial-gradient(ellipse 9px 5px at 13px 12px,color-mix(in srgb,var(--ink) 55%,transparent) 0 4px,transparent 5px) 0 0/26px 34px repeat-y,linear-gradient(90deg,transparent 12px,color-mix(in srgb,var(--ink) 25%,transparent) 12px 14px,transparent 14px)}}
+/* 9 rotulador */
+.day.today,.gweek .day.today{border-radius:48% 52% 46% 54%/55% 45% 55% 45%;border:2.5px solid #C0705F;background:color-mix(in srgb,#C0705F 8%,var(--paper))}
+.hab-big b,.stat b,.stat strong{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--tape4) 65%,transparent) 62% 90%,transparent 90%);padding:0 3px}
+@media (max-width:640px){
+  .welcome.compact{flex-wrap:nowrap;padding:22px 16px 20px}
+  .diary-date{width:56px;margin-right:12px}.diary-date b{font-size:32px}
+  .welcome.compact .welcome-act{position:absolute;top:14px;right:14px;z-index:3}
+  .welcome.compact>div:not(.diary-date){padding-right:0}
+  .welcome h1{font-size:38px}.welcome .day-line{font-size:19px}
+  .welcome.compact .eyebrow{max-width:calc(100% - 70px)}
+}

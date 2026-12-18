@@ -175,7 +175,7 @@ const actions = {
   'hab-prev': () => { ui.habMonth = (ui.habMonth || 0) - 1; render(); },
   'hab-next': () => { ui.habMonth = Math.min(0, (ui.habMonth || 0) + 1); render(); },
   'hab-cell': id => { const [hid, ds] = String(id).split('|'), h = habById(hid); if (!h) return; habToggle(h, ds); save(); render(); },
-  'hab-review-ok': ms => { data.habits.forEach(h => { if (ms >= mondayStr(h.created)) h.reviewed = ms; }); save(); render(); toast('Semana repasada ✓'); },
+  'hab-review-ok': ms => { data.habits.forEach(h => { if (ms >= mondayStr(h.created)) h.reviewed = ms; }); save(); render(); toast('Semana repasada ✓'); stamp('¡Repasado!'); },
   'hab-go': () => { ui.calTab = 'habitos'; ui.habForm = null; ui.habMove = null; page('calendar'); },
   'note-cat': id => { ui.noteCat = id || ''; render(); },
   'note-color': id => { const n = byId(data.notes, id); if (n) { n.color = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]; save(); render(); } },
