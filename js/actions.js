@@ -166,6 +166,10 @@ const actions = {
   'shelf-close': () => { ui.shelfSel = null; ui.hobbyPlan = null; ui.editActivity = null; render(); },
   'item-swap': id => { ui.catMenu = null; ui.shuffle[id] = (ui.shuffle[id] || 0) + 1; render(); },
   'note-pin': id => { const n = byId(data.notes, id); if (n) { n.pinned = !n.pinned; save(); render(); } },
+  'snap-restore': id => {
+    const s = snapList().find(x => String(x.t) === String(id)); if (!s || !confirm('Vas a restaurar esta copia. Lo que tienes ahora se guardará antes como copia, por si quieres volver.')) return;
+    takeSnap('Antes de restaurar'); data = normalize(JSON.parse(s.json)); save(); render(); toast('Copia restaurada ✓');
+  },
   'hab-add': () => { ui.habForm = 'new'; ui.habMode = null; ui.habName = null; render(); },
   'hab-edit': id => { ui.habForm = id; ui.habMode = null; ui.habName = null; render(); },
   'hab-move': id => { ui.habMove = id; render(); },

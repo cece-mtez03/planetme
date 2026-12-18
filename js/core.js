@@ -63,9 +63,22 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
   if (window.LifeSync) window.LifeSync.push();
 }
+/* Copias automáticas locales: una al día y otra antes de cada fusión con la nube */
+const SNAP_KEY = 'planetme-snaps';
+const snapList = () => { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch { return []; } };
+function takeSnap(why) {
+  const json = JSON.stringify(data); if (json.length > 300000 || !(data.meta && data.meta.updatedAt)) return;
+  const day = ymd(new Date()); let l = snapList();
+  if (why === 'Copia diaria') l = l.filter(x => !(x.why === why && x.day === day));
+  l.push({ t: Date.now(), day, why, json });
+  const dia = l.filter(x => x.why === 'Copia diaria').slice(-7), oth = l.filter(x => x.why !== 'Copia diaria').slice(-5);
+  l = [...dia, ...oth].sort((a, b) => a.t - b.t);
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(l)); } catch { try { localStorage.setItem(SNAP_KEY, JSON.stringify(l.slice(-3))); } catch { /* sin espacio */ } }
+}
 /* Puente con sync.js (inicio de sesión y sincronización) */
 window.LifeApp = {
   get: () => data,
+  snap: why => takeSnap(why),
   pristine: () => !(data.meta && data.meta.updatedAt),
   apply(raw) { // sustituye los datos locales sin volver a subirlos
     data = normalize(raw); ui.onb = null;

@@ -34,12 +34,42 @@ function friendlyDb(e) {
   if (c === 'unavailable') return 'Sin conexión con el servidor de Google.';
   return `Error al sincronizar${c ? ' (' + c + ')' : ''}.`;
 }
-function merge(local, cloud) { // une por id; si un elemento está en ambos, gana el de la nube
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const BASE_KEY = 'planetme-sync-base'; // copia de lo último que este dispositivo y la nube tenían en común
+const readBase = () => { try { return JSON.parse(localStorage.getItem(BASE_KEY)) || null; } catch { return null; } };
+const writeBase = d => { try { localStorage.setItem(BASE_KEY, JSON.stringify(d)); } catch { /* sin espacio */ } };
+function mergeHabit(l, c, preferLocal) { // dos dispositivos marcaron días distintos: se suman
+  const [win, other] = preferLocal ? [l, c] : [c, l];
+  return { ...win, skips: { ...(other.skips || {}), ...(win.skips || {}) }, ticks: { ...(other.ticks || {}), ...(win.ticks || {}) }, moves: { ...(other.moves || {}), ...(win.moves || {}) } };
+}
+function pick(k, b, l, c, preferLocal) { // un mismo elemento en ambos lados
+  if (eq(l, c)) return l;
+  if (b && eq(l, b)) return c; // solo cambió en la nube
+  if (b && eq(c, b)) return l; // solo cambió aquí
+  if (k === 'habits') return mergeHabit(l, c, preferLocal);
+  return preferLocal ? l : c;
+}
+/* Fusión de tres vías por elemento: base = último estado común. Nada añadido en ningún dispositivo se pierde. */
+function merge3(base, local, cloud) {
+  base = base || {};
+  const preferLocal = stamp(local) >= stamp(cloud);
   const out = JSON.parse(JSON.stringify(cloud));
   for (const k of LISTS) {
-    out[k] = Array.isArray(out[k]) ? out[k] : [];
-    const seen = new Set(out[k].map(x => String(x.id)));
-    for (const x of local[k] || []) if (!seen.has(String(x.id))) out[k].push(x);
+    const mp = arr => new Map((Array.isArray(arr) ? arr : []).filter(x => x && x.id != null).map(x => [String(x.id), x]));
+    const bl = mp(base[k]), ll = mp(local[k]), cl = mp(cloud[k]), res = [];
+    for (const [id, c] of cl) {
+      const l = ll.get(id), b = bl.get(id);
+      if (l) res.push(pick(k, b, l, c, preferLocal));
+      else if (!b || !eq(c, b)) res.push(c); // borrado aquí solo si la nube no lo había cambiado
+    }
+    for (const [id, l] of ll) if (!cl.has(id)) { const b = bl.get(id); if (!b || !eq(l, b)) res.push(l); } // borrado en la nube solo si aquí no lo habías cambiado
+    out[k] = res;
+  }
+  for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+    if (k === 'meta' || k === 'sky' || k === 'taskArchive' || LISTS.includes(k)) continue;
+    const l = local[k], c = cloud[k], b = base[k];
+    out[k] = eq(l, c) ? l : (b !== undefined && eq(l, b)) ? c : (b !== undefined && eq(c, b)) ? l : (preferLocal ? l : c);
+    if (out[k] === undefined) delete out[k];
   }
   const best = { ...((local.sky && local.sky.best) || {}) }; // las estrellas ganadas se conservan: gana el máximo de cada tipo
   for (const [wk, b] of Object.entries((cloud.sky && cloud.sky.best) || {})) { const o = best[wk] || {}; best[wk] = {}; for (const x of ['t', 'h', 'r', 'b']) best[wk][x] = Math.max(+o[x] || 0, +b[x] || 0); }
@@ -47,8 +77,10 @@ function merge(local, cloud) { // une por id; si un elemento está en ambos, gan
   const arch = { ...((local.taskArchive) || {}) }; // tareas limpiadas: gana el mayor de cada semana
   for (const [wk, a] of Object.entries(cloud.taskArchive || {})) { const o = arch[wk] || {}; arch[wk] = { tp: Math.max(+o.tp || 0, +a.tp || 0), n: Math.max(+o.n || 0, +a.n || 0) }; }
   out.taskArchive = arch;
+  out.meta = { updatedAt: Math.max(stamp(local), stamp(cloud)) };
   return out;
 }
+window.__merge3 = merge3;
 
 async function main() {
   let cfg = null;
@@ -69,21 +101,33 @@ async function main() {
   }
   state.ready = true;
 
-  let ref = null, unsub = null, timer = null, dirty = false;
+  let ref = null, unsub = null, timer = null, dirty = false, cloudStamp = 0; // cloudStamp: sello de la nube que este dispositivo vio por última vez
+  const adopt = d => { cloudStamp = stamp(d); writeBase(d); };
+  const bumped = (merged, cloud) => { const same = eq(noMeta(merged), noMeta(cloud)); merged.meta = { updatedAt: same ? stamp(cloud) : Math.max(Date.now(), stamp(cloud) + 1) }; return same; };
   const parse = d => {
     try { const o = JSON.parse(d.json); o.meta = { updatedAt: d.updatedAt || stamp(o) }; return o; } catch { return null; }
   };
   const stopListening = () => { if (unsub) { unsub(); unsub = null; } };
 
-  async function upload() {
+  async function upload(force) {
     if (!ref || state.conflict) return;
     timer = null;
     if (!navigator.onLine) { dirty = true; state.status = 'offline'; emit(); return; }
-    const d = app().get();
-    const updatedAt = stamp(d) || Date.now();
+    let d = app().get();
     try {
+      if (!force) { // antes de subir, mira si otro dispositivo cambió la nube: se fusiona en vez de pisar
+        const snap = await F.getDoc(ref), cur = snap.exists() ? parse(snap.data()) : null;
+        if (cur && stamp(cur) > cloudStamp && !eq(noMeta(cur), noMeta(d))) {
+          backupLocal('Antes de fusionar con la nube');
+          const merged = merge3(readBase(), d, cur); bumped(merged, cur);
+          app().apply(merged); d = app().get(); adopt(cur);
+        } else if (cur && stamp(cur) >= stamp(d) && !eq(noMeta(cur), noMeta(d))) { // reloj atrasado: el cambio es nuestro y debe ser el más nuevo
+          d.meta = { updatedAt: stamp(cur) + 1 }; app().apply(d); d = app().get();
+        } else if (cur && eq(noMeta(cur), noMeta(d))) { adopt(cur); dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = ''; emit(); return; }
+      }
+      const updatedAt = stamp(d) || Date.now();
       await F.setDoc(ref, { json: JSON.stringify(d), updatedAt, v: 1 });
-      dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = '';
+      adopt(d); dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = '';
     } catch (e) { state.status = 'error'; state.error = friendlyDb(e); }
     emit();
   }
@@ -99,13 +143,17 @@ async function main() {
     unsub = F.onSnapshot(ref, snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists() || state.conflict) return;
       const cloud = parse(snap.data());
-      if (cloud && stamp(cloud) > stamp(app().get())) {
-        app().apply(cloud); state.status = 'ok'; state.lastSync = Date.now(); state.error = ''; emit();
-      }
+      if (!cloud || stamp(cloud) <= cloudStamp) return; // ya lo conocemos (también nuestras propias subidas)
+      const local = app().get();
+      if (eq(noMeta(local), noMeta(cloud))) { adopt(cloud); return; }
+      const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
+      adopt(cloud); app().apply(merged); state.lastSync = Date.now(); state.error = '';
+      if (same) state.status = 'ok'; else { state.status = 'syncing'; clearTimeout(timer); timer = setTimeout(upload, 800); }
+      emit();
     }, e => { state.status = 'error'; state.error = friendlyDb(e); emit(); });
   }
 
-  const backupLocal = () => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(app().get())); } catch { /* sin espacio */ } };
+  const backupLocal = why => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(app().get())); } catch { /* sin espacio */ } if (app().snap) app().snap(why || 'Antes de sincronizar'); };
 
   async function start(uid) {
     state.status = 'syncing'; state.error = ''; state.conflict = false; emit();
@@ -120,12 +168,14 @@ async function main() {
     if (!snap.exists() || (snap.exists() && !cloud)) {
       await upload();
     } else if (app().pristine()) {
-      app().apply(cloud); state.status = 'ok'; state.lastSync = Date.now();
+      app().apply(cloud); adopt(cloud); state.status = 'ok'; state.lastSync = Date.now();
     } else if (noMeta(local) === noMeta(cloud)) {
-      state.status = 'ok'; state.lastSync = Date.now();
-    } else if (knownDevice) { // este dispositivo ya estaba sincronizado con esta cuenta: gana lo más reciente
-      if (stamp(cloud) > stamp(local)) { backupLocal(); app().apply(cloud); state.status = 'ok'; state.lastSync = Date.now(); }
-      else await upload();
+      adopt(cloud); state.status = 'ok'; state.lastSync = Date.now();
+    } else if (knownDevice) { // este dispositivo ya estaba sincronizado con esta cuenta: se fusiona lo de ambos lados
+      backupLocal('Antes de sincronizar');
+      const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
+      adopt(cloud); app().apply(merged);
+      if (same) { state.status = 'ok'; state.lastSync = Date.now(); } else await upload();
     } else {
       state.conflict = true; state.status = 'idle';
     }
@@ -170,13 +220,13 @@ async function main() {
     let cloud;
     try { cloud = parse((await F.getDoc(ref)).data()); } catch (e) { state.error = friendlyDb(e); emit(); return; }
     if (!cloud) { state.error = 'No se han podido leer los datos de la nube.'; emit(); return; }
-    backupLocal();
+    backupLocal('Antes de resolver el conflicto');
     const local = JSON.parse(JSON.stringify(app().get()));
-    const next = choice === 'cloud' ? cloud : choice === 'local' ? local : merge(local, cloud);
+    const next = choice === 'cloud' ? cloud : choice === 'local' ? local : merge3(null, local, cloud);
     if (choice !== 'cloud') next.meta = { updatedAt: Math.max(Date.now(), stamp(cloud) + 1) };
     state.conflict = false;
     app().apply(next);
-    if (choice !== 'cloud') await upload(); else { state.status = 'ok'; state.lastSync = Date.now(); }
+    if (choice !== 'cloud') { cloudStamp = stamp(cloud); await upload(true); } else { adopt(cloud); state.status = 'ok'; state.lastSync = Date.now(); }
     emit();
   };
 

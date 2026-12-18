@@ -174,6 +174,8 @@ function settingsSection(k) {
     <section class="panel"><h2>Copia de seguridad</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
+    <section class="panel"><h2>Copias automáticas</h2><p class="muted tiny">Este dispositivo guarda una copia al día y otra antes de cada fusión con la nube. Si algo desaparece, restaura una.</p>
+      ${snapList().length ? `<ul class="snap-list">${[...snapList()].reverse().map(x => { let n = 0; try { const o = JSON.parse(x.json); n = (o.tasks || []).length; } catch { /* ignorar */ } return `<li><div><b>${new Date(x.t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><small><span>${esc(x.why)}</span> · <span>${n} tareas</span></small></div><button type="button" class="text-button" data-act="snap-restore" data-id="${x.t}">Restaurar</button></li>`; }).join('')}</ul>` : '<p class="empty">Aún no hay copias.</p>'}</section>
     <section class="panel"><h2>Tus datos son tuyos</h2>
       <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
   if (k === 'look') return `<section class="panel"><h2>${LANG === 'en' ? 'Language' : 'Idioma'} · ${LANG === 'en' ? 'Idioma' : 'Language'}</h2>

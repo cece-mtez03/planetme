@@ -201,6 +201,7 @@ $('#top-account').addEventListener('click', () => {
 if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSeen = today(); save(); } // solo usuarios ya existentes: no marcar como «usada» la app de quien llega por primera vez
 applyTheme();
 render();
+try { if (!snapList().some(x => x.why === 'Copia diaria' && x.day === ymd(new Date()))) takeSnap('Copia diaria'); } catch { /* ignorar */ }
 document.documentElement.classList.remove('boot');
 setInterval(applyTheme, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
