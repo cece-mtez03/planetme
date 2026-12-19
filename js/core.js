@@ -290,7 +290,7 @@ function applyTheme() {
 }
 
 /* ---------- Estado de interfaz ---------- */
-const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: 'spaces', onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null, taskMenu: null, hobbyMenu: null, newSpace: false };
+const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: (() => { try { return localStorage.getItem('planetme-tview') === 'days' ? 'days' : 'spaces'; } catch (e) { return 'spaces'; } })(), onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null, taskMenu: null, hobbyMenu: null, newSpace: false };
 
 function page(view) {
   ui.view = view; ui.newStack = null; ui.hobbyPlan = null;

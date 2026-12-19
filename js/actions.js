@@ -16,7 +16,7 @@ const actions = {
   'onb-back': () => { onbPrev(); render(); window.scrollTo({ top: 0 }); },
   'onb-restart': () => { ui.onb = { step: 0, rerun: true }; page('today'); window.scrollTo({ top: 0 }); },
   'onb-finish': () => finishOnboarding(),
-  'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; render(); },
+  'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; try { localStorage.setItem('planetme-tview', ui.taskView); } catch (e) {} render(); },
   'capture-open': () => openCapture(),
   'cal-day': id => { ui.calDay = +id; render(); },
   'day-off': (id, b) => { const l = data.settings.daysOff || (data.settings.daysOff = []), d = b.dataset.ds, i = l.indexOf(d); if (i >= 0) l.splice(i, 1); else l.push(d); save(); render(); toast(i >= 0 ? 'Día normal otra vez' : 'Día libre: ese día no cuenta tu trabajo ✓'); },

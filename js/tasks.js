@@ -83,7 +83,7 @@ function renderTaskDays() {
     <section class="panel" id="task-form-panel">${taskAddForm()}</section>`;
 }
 function renderTasks() {
-  const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Ver por categoría</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Ver por día</button></div>`;
+  const seg = '';
   if (ui.taskView === 'days') { $('#app').innerHTML = head('Mis tareas') + seg + renderTaskDays(); return; }
   const loose = data.tasks.some(t => !t.spaceId || !byId(data.spaces, t.spaceId));
   const cards = orderedSpaces().filter(sp => !taskCatHidden(sp.id)).map(spaceCard).join('') + ((loose || !data.spaces.length) && !taskCatHidden('') ? spaceCard(null) : '');
