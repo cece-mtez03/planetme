@@ -177,7 +177,7 @@ function renderBrain() {
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
   const shelf = hobbyView() === 'shelf';
   const groups = shelf ? '' : stacks.map(c => hobbyBlock(c, edit)).join('');
-  $('#app').innerHTML = head('Mis hobbies') + viewToggle() + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
+  $('#app').innerHTML = head('Mis hobbies') + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
     ${sortNote && !shelf ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
     ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}
     <section class="panel" id="activity-form-panel">
