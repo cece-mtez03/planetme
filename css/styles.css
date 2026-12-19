@@ -1258,7 +1258,6 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .welcome .muted{font-size:18px;opacity:.8}
 .welcome .day-line{font-size:24px;margin-top:6px}
 @media (min-width:821px){
-  .hero-planet{display:none}
   .welcome.compact .welcome-act{gap:14px}
   .timeline li,.timeline .tl{background-image:none;border-bottom:1px dashed color-mix(in srgb,var(--line2) 55%,transparent)}
   #app>.panel+.panel{margin-top:22px}
@@ -1271,3 +1270,10 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .now-strip span{background:transparent;border:0;border-left:3px solid var(--accent);border-radius:0;padding:2px 12px}
 .now-strip small{font:400 15px var(--hand);color:var(--muted)}
 .now-strip b{font:400 21px var(--hand)}
+/* v87 */
+.welcome.compact{background-image:radial-gradient(color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 1.3px);background-size:20px 20px}
+.welcome.compact .hero-planet{display:block;right:34px;bottom:22px;width:130px;height:130px;opacity:.3}
+.welcome .day-line,.welcome.compact .day-line{font-size:18px;margin-top:6px;max-width:none}
+.welcome.compact>div:not(.diary-date):not(.welcome-act){flex:1 1 auto;min-width:0;max-width:none;padding-right:170px}
+@media (max-width:820px){.welcome.compact .hero-planet{width:72px;height:72px;right:14px;bottom:10px}.welcome.compact>div:not(.diary-date):not(.welcome-act){padding-right:0}}
+@media (min-width:821px){.welcome.compact .welcome-act{position:absolute;top:24px;right:30px;left:auto}}

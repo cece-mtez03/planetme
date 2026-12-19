@@ -311,6 +311,6 @@ function render() {
   if (autoDonePlans()) save();
   $$('.nav').forEach(b => b.classList.toggle('active', !!(b.dataset.view === ui.view || (NAV_GROUPS[ui.view] && b.dataset.view === NAV_GROUPS[ui.view]))));
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, lists: renderLists, tracker: renderTracker, sky: renderSky, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
-  if (NAV_GROUPS[ui.view]) $('#app').insertAdjacentHTML('afterbegin', groupSeg());
+  if (NAV_GROUPS[ui.view]) { const h = $('#app > .view-title'); h ? h.insertAdjacentHTML('afterend', groupSeg()) : $('#app').insertAdjacentHTML('afterbegin', groupSeg()); }
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;
