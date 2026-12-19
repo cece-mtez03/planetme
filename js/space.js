@@ -27,7 +27,10 @@ function accountInner() {
   if (!S.user) return top + `<p class="muted">Entra con tu cuenta para tener tus tareas, hobbies y calendario en todos tus dispositivos.</p>
     <div class="signin-choices"><button class="primary" data-act="sync-signin">Entrar con Google</button>${emailAuthHtml()}</div>${ui.emailForm ? '' : err}`;
   if (S.user.verified === false) return top + verifyHtml();
-  const stat = S.status === 'syncing' ? 'Sincronizando…' : S.status === 'offline' ? 'Sin conexión: los cambios se subirán al volver.'
+  const g = S.guard, guard = g ? `<div class="note warn"><b>Sincronización en pausa para proteger tus datos.</b> ${g.dir === 'up' ? `<span>Este dispositivo tiene</span> <b>${g.local}</b> <span>elementos y en la nube hay</span> <b>${g.cloud}</b>. <span>Si lo subes, desaparecerá mucho de lo que hay en la nube.</span>` : `<span>La nube tiene</span> <b>${g.cloud}</b> <span>elementos y este dispositivo</span> <b>${g.local}</b>. <span>Si lo aceptas, este dispositivo perderá mucho de lo que tiene.</span>`} <span>Se guarda antes una copia.</span></div>
+    <div class="conflict-actions">${g.dir === 'up' ? `<button class="primary" data-act="sync-guard" data-id="keep">Mantener lo de la nube</button><button class="text-button" data-act="sync-guard" data-id="accept">Subir igualmente</button>` : `<button class="primary" data-act="sync-guard" data-id="keep">Mantener lo de este dispositivo</button><button class="text-button" data-act="sync-guard" data-id="accept">Aceptar lo de la nube</button>`}</div>` : '';
+  const bk = S.backups === null && ui.bkOpen ? '<p class="muted tiny">Buscando copias…</p>' : S.backups ? (S.backups.length ? `<ul class="snap-list">${S.backups.map(x => `<li><div><b>${esc(new Date(x.updatedAt || 0).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</b><small>${x.id.includes('-previo') ? 'Antes de un cambio grande' : 'Copia diaria'}</small></div><button type="button" class="text-button" data-act="sync-restore" data-id="${esc(x.id)}">Restaurar</button></li>`).join('')}</ul>` : `<p class="muted tiny">${S.backupsOk ? 'Aún no hay copias en la nube.' : 'Las copias en la nube no están activadas: pega las reglas nuevas de Firestore (ver README).'}</p>`) : '';
+  const stat = S.status === 'guard' ? 'En pausa: revisa el aviso.' : S.status === 'syncing' ? 'Sincronizando…' : S.status === 'offline' ? 'Sin conexión: los cambios se subirán al volver.'
     : S.status === 'error' ? 'No se ha podido sincronizar.' : S.lastSync ? `Sincronizado a las ${hm(new Date(S.lastSync))}` : 'Conectado';
   const conflict = S.conflict ? `<div class="note"><b>Hay datos distintos en la nube y en este dispositivo.</b> ¿Qué quieres hacer? (Se guarda antes una copia de seguridad de lo de este dispositivo.)</div>
     <div class="conflict-actions"><button class="primary" data-act="sync-resolve" data-id="merge">Combinar ambos</button>
@@ -35,11 +38,13 @@ function accountInner() {
     <button class="text-button" data-act="sync-resolve" data-id="local">Usar los de este dispositivo</button></div>` : '';
   return top + `<div class="account-user">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="" referrerpolicy="no-referrer">` : ''}
       <div><b>${esc(S.user.name || (S.user.email ? 'Cuenta con correo' : 'Tu cuenta'))}</b><small>${esc(S.user.email)}</small></div></div>
-    <p class="muted">${stat}</p>${conflict}${err}
+    <p class="muted">${stat}</p>${conflict}${guard}${err}
+    <div class="cloud-copies"><button class="text-button" data-act="sync-backups">Ver copias en la nube</button>${bk}</div>
     <div class="card-actions"><button class="text-button" data-act="sync-signout">Cerrar sesión</button>
       <button class="text-button danger" data-act="sync-delete">Borrar mis datos de la nube</button></div>`;
 }
 window.addEventListener('lifesync', () => {
+  const gs = window.LifeSync && window.LifeSync.state; if (gs && gs.guard && !ui.guardSeen) { ui.guardSeen = true; toast('La sincronización está en pausa: revisa Ajustes → Cuenta'); } if (gs && !gs.guard) ui.guardSeen = false;
   const el = $('#account-panel'); if (el) el.innerHTML = accountInner();
   renderTopAccount();
   if (ui.view === 'today') renderHome();

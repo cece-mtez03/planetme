@@ -31,3 +31,9 @@ Opcional. Sigue `docs/SINCRONIZACION.md` para activar «Entrar con Google» y te
 Esta versión no incluye cuentas ni sincronización entre dispositivos. Los datos se guardan en el navegador mediante localStorage. Usa la opción de exportar para crear copias de seguridad. No guardes datos privados en el repositorio de GitHub.
 
 El service worker habilita caché básica; para probar la instalación PWA y el modo sin conexión, publica primero el sitio mediante HTTPS.
+
+## Copias de seguridad en la nube (reglas de Firestore)
+Para que la app guarde una copia diaria en la nube (14 días) hay que pegar las reglas actualizadas:
+1. Firebase Console → Firestore Database → pestaña **Reglas**.
+2. Sustituye todo por el contenido de `firestore.rules` de este proyecto y pulsa **Publicar**.
+Sin este paso la sincronización funciona igual, pero no se crean las copias en la nube (en Ajustes → Cuenta → «Ver copias en la nube» lo avisa).

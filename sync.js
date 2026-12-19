@@ -5,7 +5,7 @@ const UID_KEY = 'lifeos-sync-uid';
 const BACKUP_KEY = 'lifeos-backup-before-sync';
 const LISTS = ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'notes', 'expenses', 'habits'];
 
-const state = { configured: false, ready: false, loading: true, user: null, status: 'idle', lastSync: 0, error: '', info: '', conflict: false };
+const state = { guard: null, backups: null, backupsOk: true, configured: false, ready: false, loading: true, user: null, status: 'idle', lastSync: 0, error: '', info: '', conflict: false };
 const emit = () => window.dispatchEvent(new Event('lifesync'));
 const Sync = { state, push() {}, async signIn() {}, async signInEmail() {}, async resetPassword() {}, async resendVerification() {}, async checkVerified() {}, async signOut() {}, async resolve() {}, async deleteCloud() {} };
 window.LifeSync = Sync;
@@ -81,6 +81,10 @@ function merge3(base, local, cloud) {
   return out;
 }
 window.__merge3 = merge3;
+const weight = d => LISTS.reduce((n, k) => n + (Array.isArray(d && d[k]) ? d[k].length : 0), 0);
+/* freno: una bajada grande de golpe (más del 40 % de los elementos) nunca se aplica ni se sube sin confirmar */
+const shrinks = (next, ref) => { const w = weight(ref); return w >= 12 && weight(next) < w * 0.6; };
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 async function main() {
   let cfg = null;
@@ -109,30 +113,46 @@ async function main() {
   };
   const stopListening = () => { if (unsub) { unsub(); unsub = null; } };
 
+  let backupDay = '';
+  async function cloudBackup(cur, tag) { // una copia por día de lo que había en la nube antes de tocarlo
+    if (!cur || !ref || (tag ? false : backupDay === dayKey()) || weight(cur) < 1) return;
+    try {
+      await F.setDoc(F.doc(db, 'users', state.user.uid, 'backups', tag ? dayKey() + '-' + tag : dayKey()), { json: JSON.stringify(cur), updatedAt: stamp(cur), v: 1 });
+      if (!tag) backupDay = dayKey();
+      state.backupsOk = true;
+      const all = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups'));
+      const ids = all.docs.map(x => x.id).sort();
+      for (const id of ids.slice(0, Math.max(0, ids.length - 14))) await F.deleteDoc(F.doc(db, 'users', state.user.uid, 'backups', id));
+    } catch { state.backupsOk = false; /* sin reglas para copias: la sincronización sigue igual */ }
+  }
   async function upload(force) {
-    if (!ref || state.conflict) return;
+    if (!ref || state.conflict || (state.guard && !force)) return;
     timer = null;
     if (!navigator.onLine) { dirty = true; state.status = 'offline'; emit(); return; }
     let d = app().get();
     try {
+      let cur = null;
       if (!force) { // antes de subir, mira si otro dispositivo cambió la nube: se fusiona en vez de pisar
-        const snap = await F.getDoc(ref), cur = snap.exists() ? parse(snap.data()) : null;
+        const snap = await F.getDoc(ref); cur = snap.exists() ? parse(snap.data()) : null;
         if (cur && stamp(cur) > cloudStamp && !eq(noMeta(cur), noMeta(d))) {
           backupLocal('Antes de fusionar con la nube');
           const merged = merge3(readBase(), d, cur); bumped(merged, cur);
+          if (shrinks(merged, cur)) { state.guard = { dir: 'up', local: weight(merged), cloud: weight(cur), doc: merged, cur }; state.status = 'guard'; await cloudBackup(cur, 'previo'); emit(); return; }
           app().apply(merged); d = app().get(); adopt(cur);
         } else if (cur && stamp(cur) >= stamp(d) && !eq(noMeta(cur), noMeta(d))) { // reloj atrasado: el cambio es nuestro y debe ser el más nuevo
           d.meta = { updatedAt: stamp(cur) + 1 }; app().apply(d); d = app().get();
         } else if (cur && eq(noMeta(cur), noMeta(d))) { adopt(cur); dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = ''; emit(); return; }
+        if (cur && shrinks(d, cur)) { state.guard = { dir: 'up', local: weight(d), cloud: weight(cur), doc: d, cur }; state.status = 'guard'; await cloudBackup(cur, 'previo'); emit(); return; }
+        await cloudBackup(cur);
       }
       const updatedAt = stamp(d) || Date.now();
       await F.setDoc(ref, { json: JSON.stringify(d), updatedAt, v: 1 });
-      adopt(d); dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = '';
+      adopt(d); dirty = false; state.guard = null; state.status = 'ok'; state.lastSync = Date.now(); state.error = '';
     } catch (e) { state.status = 'error'; state.error = friendlyDb(e); }
     emit();
   }
   Sync.push = () => {
-    if (!ref || state.conflict) return;
+    if (!ref || state.conflict || state.guard) return;
     clearTimeout(timer); state.status = 'syncing'; emit();
     timer = setTimeout(upload, 800);
   };
@@ -147,6 +167,7 @@ async function main() {
       const local = app().get();
       if (eq(noMeta(local), noMeta(cloud))) { adopt(cloud); return; }
       const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
+      if (shrinks(merged, local)) { state.guard = { dir: 'down', local: weight(local), cloud: weight(merged), doc: merged, cur: cloud }; state.status = 'guard'; cloudStamp = stamp(cloud); emit(); return; }
       adopt(cloud); app().apply(merged); state.lastSync = Date.now(); state.error = '';
       if (same) state.status = 'ok'; else { state.status = 'syncing'; clearTimeout(timer); timer = setTimeout(upload, 800); }
       emit();
@@ -174,8 +195,9 @@ async function main() {
     } else if (knownDevice) { // este dispositivo ya estaba sincronizado con esta cuenta: se fusiona lo de ambos lados
       backupLocal('Antes de sincronizar');
       const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
-      adopt(cloud); app().apply(merged);
-      if (same) { state.status = 'ok'; state.lastSync = Date.now(); } else await upload();
+      if (shrinks(merged, local)) { state.guard = { dir: 'down', local: weight(local), cloud: weight(merged), doc: merged, cur: cloud }; state.status = 'guard'; cloudStamp = stamp(cloud); }
+      else { adopt(cloud); app().apply(merged);
+      if (same) { state.status = 'ok'; state.lastSync = Date.now(); } else await upload(); }
     } else {
       state.conflict = true; state.status = 'idle';
     }
@@ -230,6 +252,34 @@ async function main() {
     emit();
   };
 
+  Sync.resolveGuard = async choice => { // 'accept': se acepta el cambio grande · 'keep': se descarta
+    const g = state.guard; if (!g || !ref) return;
+    backupLocal('Antes de resolver el aviso de pérdida de datos');
+    if (g.dir === 'up') {
+      if (choice === 'accept') { state.guard = null; app().apply(g.doc); await upload(true); }
+      else { state.guard = null; const c = JSON.parse(JSON.stringify(g.cur)); c.meta = { updatedAt: Math.max(Date.now(), stamp(g.cur) + 1) }; app().apply(c); adopt(g.cur); state.status = 'ok'; state.lastSync = Date.now(); }
+    } else if (choice === 'accept') { state.guard = null; adopt(g.cur); app().apply(g.doc); state.status = 'ok'; state.lastSync = Date.now(); }
+    else { state.guard = null; const l = JSON.parse(JSON.stringify(app().get())); l.meta = { updatedAt: Math.max(Date.now(), stamp(g.cur) + 1) }; app().apply(l); cloudStamp = stamp(g.cur); await cloudBackup(g.cur, 'previo'); await upload(true); }
+    emit();
+  };
+  Sync.listBackups = async () => {
+    if (!ref) return; state.backups = null; emit();
+    try { const all = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); state.backups = all.docs.map(x => ({ id: x.id, updatedAt: (x.data() || {}).updatedAt || 0 })).sort((a, b) => b.id.localeCompare(a.id)); state.backupsOk = true; }
+    catch { state.backups = []; state.backupsOk = false; }
+    emit();
+  };
+  Sync.restoreBackup = async id => {
+    if (!ref) return;
+    try {
+      const snap = await F.getDoc(F.doc(db, 'users', state.user.uid, 'backups', id)), old = snap.exists() ? parse(snap.data()) : null;
+      if (!old) { state.error = 'No se ha podido leer esa copia.'; emit(); return; }
+      backupLocal('Antes de restaurar una copia de la nube');
+      const cur = await F.getDoc(ref); const cd = cur.exists() ? parse(cur.data()) : null;
+      if (cd) await cloudBackup(cd, 'previo');
+      old.meta = { updatedAt: Math.max(Date.now(), stamp(cd) + 1) };
+      state.guard = null; app().apply(old); cloudStamp = stamp(cd); await upload(true);
+    } catch (e) { state.error = friendlyDb(e); emit(); }
+  };
   Sync.signOut = async clearLocal => {
     if (ref && !state.conflict && timer) { clearTimeout(timer); await upload(); }
     if (clearLocal && (state.conflict || state.status !== 'ok')) {

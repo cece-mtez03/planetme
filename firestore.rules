@@ -9,6 +9,13 @@ service cloud.firestore {
         && request.resource.data.json is string
         && request.resource.data.json.size() < 900000;
     }
+    // Copias diarias de seguridad (14 días) de cada persona, con las mismas condiciones.
+    match /users/{userId}/backups/{day} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+      allow create, update: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 900000;
+    }
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

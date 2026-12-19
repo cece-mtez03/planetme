@@ -137,6 +137,9 @@ const actions = {
     const clear = confirm('¿Quieres borrar también los datos de este dispositivo? Seguirán guardados en tu cuenta.\n\nAceptar: borrarlos de aquí.\nCancelar: conservarlos en este dispositivo.');
     window.LifeSync.signOut(clear);
   },
+  'sync-guard': id => { if (window.LifeSync) window.LifeSync.resolveGuard(id); },
+  'sync-backups': () => { ui.bkOpen = true; if (window.LifeSync) window.LifeSync.listBackups(); },
+  'sync-restore': id => { if (confirm('Vas a restaurar esta copia de la nube en todos tus dispositivos. Lo que hay ahora se guarda antes como copia.') && window.LifeSync) window.LifeSync.restoreBackup(id); },
   'sync-resolve': id => window.LifeSync && window.LifeSync.resolve(id),
   'sync-delete': () => {
     if (window.LifeSync && confirm('¿Borrar tus datos de la nube y cerrar sesión? Los datos de este dispositivo no se tocan.')) window.LifeSync.deleteCloud();
