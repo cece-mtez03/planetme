@@ -84,10 +84,10 @@ function renderTaskDays() {
 }
 function renderTasks() {
   const seg = `<div class="seg" role="tablist" aria-label="Cómo ver tus tareas"><button type="button" role="tab" class="${ui.taskView === 'spaces' ? 'on' : ''}" data-act="task-view" data-id="spaces">Ver por categoría</button><button type="button" role="tab" class="${ui.taskView === 'days' ? 'on' : ''}" data-act="task-view" data-id="days">Ver por día</button></div>`;
-  if (ui.taskView === 'days') { $('#app').innerHTML = seg + head('Mis tareas') + renderTaskDays(); return; }
+  if (ui.taskView === 'days') { $('#app').innerHTML = head('Mis tareas') + seg + renderTaskDays(); return; }
   const loose = data.tasks.some(t => !t.spaceId || !byId(data.spaces, t.spaceId));
   const cards = orderedSpaces().filter(sp => !taskCatHidden(sp.id)).map(spaceCard).join('') + ((loose || !data.spaces.length) && !taskCatHidden('') ? spaceCard(null) : '');
-  $('#app').innerHTML = seg + head('Mis tareas') + taskTools() + `
+  $('#app').innerHTML = head('Mis tareas') + seg + taskTools() + `
     ${data.settings.spaceCustom ? '<p class="muted tiny sort-note"><button class="text-button" data-act="space-az">Volver al orden A–Z</button></p>' : ''}
     ${cards ? `<div class="stack-grid" data-ro="spaces">${cards}</div>` : '<section class="panel"><p class="empty">No hay tareas que coincidan.</p></section>'}
     <section class="panel" id="task-form-panel">${taskAddForm(ui.newTaskSpace)}</section>`;

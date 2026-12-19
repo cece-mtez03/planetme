@@ -117,14 +117,15 @@ function renderHome() {
   const todays = data.tasks.filter(t => !planned.has(String(t.id)) && (t.date === ts || (!t.date && !t.done)))
     .sort((a, b) => (a.done - b.done) || ((b.date === ts) - (a.date === ts)) || PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]);
   const pendingAll = data.tasks.filter(t => !t.done).length;
-  const pendingToday = todays.filter(t => !t.done).length + data.plan.filter(p => p.date === ts && p.kind === 'task' && !p.done).length;
+  const looseToday = todays.filter(t => !t.done && !t.date).length;
+  const pendingToday = todays.filter(t => !t.done && !!t.date).length + data.plan.filter(p => p.date === ts && p.kind === 'task' && !p.done).length;
   const doneToday = data.tasks.filter(t => t.done && t.doneAt === ts).length + data.plan.filter(p => p.date === ts && p.done && p.kind !== 'task').length;
   const work = workMinutes(ts), heavy = work >= workLimitMin();
   const gaps = suggestionsForToday(info, nowMin), first = gaps[0], rest = gaps.slice(1);
   const slots = info.slots.filter(x => x.kind !== 'free' || x.e > nowMin);
   const total = skyList().length;
   $('#app').innerHTML = `
-    <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div class="diary-date" aria-hidden="true"><b>${d.getDate()}</b></div><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche'))}</p></div>
+    <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div class="diary-date" aria-hidden="true"><b>${d.getDate()}</b></div><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche', looseToday))}</p></div>
       <div class="welcome-act"><button type="button" class="primary small apuntar" data-act="capture-open">＋ Apuntar</button><span class="star-chip" role="img" aria-label="${total} estrellas">✦ <b>${total}</b></span></div></section>
     ${windDownCard(nowMin, ts)}${habReviewNudge()}${backupCard()}
     ${nowStrip(info, nowMin)}
@@ -139,7 +140,7 @@ function renderHome() {
       ${todays.some(t => t.done) ? `<details class="sugg-more done-fold"><summary>Hechas hoy (${todays.filter(t => t.done).length})</summary>${todays.filter(t => t.done).map(t => taskRow(t)).join('')}</details>` : ''}
     </section>
     <section class="panel now-panel">
-      <h2>${first ? 'Tu próximo plan' : 'Sin huecos por hoy'}</h2>
+      <h2>${first ? 'Un rato para ti' : 'Sin huecos por hoy'}</h2>
       ${first ? gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
     </section>
     ${recapCard()}

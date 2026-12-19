@@ -202,11 +202,14 @@ const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo
   const d = new Date(), t = themeNow(), night = phaseOf(d, t.season) === 'noche', bank = SEASONS[t.season][night ? 'night' : 'day'];
   return bank[dayOfYear(d) % bank.length];
 };
-function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night) {
+function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night, loose) {
   const cosas = n => n === 1 ? '1 cosa' : n + ' cosas';
   if (isDayOff(today()) && !night) return 'Día libre: hoy toca reponer fuerzas.';
   if (night) return doneN ? (pendingN ? 'Hoy has avanzado en lo importante. Lo que queda puede esperar a mañana: ahora descansa.' : 'Hoy has logrado cumplir tus objetivos. Ahora descansa.') : 'Hoy has tenido un día más tranquilo. También está bien.';
   if (heavy) return `Día largo: ${dur(work)} de trabajo. Recuerda dejar tiempo para ti.`;
+  const slot = gap ? fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5) : '';
+  if (!pendingN && loose === 1) return gap ? `No tienes nada programado hoy. Hay 1 tarea sin fecha por si te apetece, y un hueco libre a las ${slot}.` : 'No tienes nada programado hoy. Hay 1 tarea sin fecha por si te apetece.';
+  if (!pendingN && loose) return gap ? `No tienes nada programado hoy. Hay ${loose} tareas sin fecha por si te apetece, y un hueco libre a las ${slot}.` : `No tienes nada programado hoy. Hay ${loose} tareas sin fecha por si te apetece.`;
   if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Disfruta de un día para ti.';
   return `Hoy tienes ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
 }
