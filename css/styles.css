@@ -904,7 +904,7 @@ html[data-phase="noche"] .topbar{background-color:var(--tn0,#1b1829);background-
 .cat-new{align-items:center;flex-wrap:wrap}
 .zona-cuenta{--zbg:var(--tb2,#343044);background:var(--zbg);border-radius:20px;padding:6px 18px 18px;margin-top:22px;color:#f7f3ef}
 .zona-cuenta .set-sub{color:#cfc6e6;margin-left:0}
-.zona-cuenta .set-block{background:color-mix(in srgb,#fff 10%,var(--zbg));border-color:color-mix(in srgb,#fff 18%,var(--zbg));color:#f7f3ef;box-shadow:none}}
+.zona-cuenta .set-block{background:color-mix(in srgb,#fff 10%,var(--zbg));border-color:color-mix(in srgb,#fff 18%,var(--zbg));color:#f7f3ef;box-shadow:none}
 .zona-cuenta .set-block b{color:#f7f3ef}
 .zona-cuenta .set-block small{color:#d6cde8}
 .zona-cuenta .set-block.danger b{color:#ffb4a8}
@@ -1072,7 +1072,7 @@ html[lang="en"] .welcome .eyebrow{text-transform:capitalize}
 .hb-card .task-menu,.hb-card .mini-list,.hb-card .ml-title,.hb-card .plan-form{grid-column:1/-1}
 .hb-card .ml-title{margin:6px 0 0;font-weight:700;color:var(--muted)}
 /* v72: hover no se confunde con seleccionado */
-@media (hover:hover){.nav:hover:not(.active){background:color-mix(in srgb,var(--butter) 35%,transparent);box-shadow:none}
+@media (hover:hover){.nav:hover:not(.active){background:color-mix(in srgb,var(--butter) 35%,transparent);box-shadow:none}}
 
 .nav.active{background:var(--butter);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--butter) 55%,var(--forest))}
 
