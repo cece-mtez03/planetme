@@ -179,6 +179,8 @@ const actions = {
   'hab-move-del': id => { const [hid, from] = String(id).split('|'), h = habById(hid); if (h) { delete h.moves[from]; save(); render(); } },
   'hab-cancel': () => { ui.habMove = null; ui.habForm = null; ui.habMode = null; ui.habName = null; render(); },
   'hab-del': id => { const h = habById(id); if (!h || !confirm(`¿Eliminar «${h.name}» y todo su historial?`)) return; data.habits = data.habits.filter(x => x !== h); ui.habForm = null; save(); render(); },
+  'plan-prev': () => { ui.planMonth = (ui.planMonth || 0) - 1; render(); },
+  'plan-next': () => { ui.planMonth = (ui.planMonth || 0) + 1; render(); },
   'hab-prev': () => { ui.habMonth = (ui.habMonth || 0) - 1; render(); },
   'hab-next': () => { ui.habMonth = Math.min(0, (ui.habMonth || 0) + 1); render(); },
   'hab-cell': id => { const [hid, ds] = String(id).split('|'), h = habById(hid); if (!h) return; habToggle(h, ds); save(); render(); },

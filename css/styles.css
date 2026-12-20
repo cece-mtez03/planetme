@@ -1297,3 +1297,17 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .hp-top small{color:var(--muted)}
 .hp-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:420px}
 @media (max-width:820px){.pm-grid{grid-template-columns:62px repeat(7,1fr);gap:8px 4px}.pm-dot{width:30px;height:30px}.pm-name{font-size:17px}}
+/* v91 tarjetas de planes en 3 columnas */
+.calendar-list{display:grid;gap:10px;margin-top:14px}
+.plan-card.calendar-event{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px}
+.plan-card.past{opacity:.6}
+.pc-when{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.1;border-right:1px dashed color-mix(in srgb,var(--line2) 70%,transparent);padding-right:10px}
+.pc-when b{font:400 32px var(--hand);margin:0;color:var(--ink)}
+.pc-when small{font:400 16px var(--hand);color:var(--muted);text-transform:capitalize}
+.pc-when em{font-style:normal;font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.pc-main{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.pc-main strong{font:400 21px var(--hand);overflow-wrap:anywhere;flex-basis:100%}
+.pc-act{display:flex;gap:2px;align-items:center}
+.pc-act .icon-btn{margin:0;min-width:36px;min-height:36px;display:inline-grid;place-items:center;text-decoration:none;font-size:17px}
+@media (max-width:820px){.plan-card.calendar-event{grid-template-columns:68px minmax(0,1fr) auto;gap:8px;padding:8px 8px}.pc-when b{font-size:28px}.pc-when em{font-size:11px}.pc-act .icon-btn{min-width:32px;min-height:32px}}
+@media (min-width:1000px){.calendar-list{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-list>.empty{grid-column:1/-1}}

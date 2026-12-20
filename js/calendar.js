@@ -172,7 +172,9 @@ function renderCalendar() {
   const lo = Math.max(0, Math.min(Math.floor(toMin(data.settings.dayStart) / 60), ...allB.map(b => Math.floor(b.s / 60)))), hi = Math.min(24, Math.max(Math.ceil(toMin(data.settings.dayEnd) / 60), ...allB.map(b => Math.ceil(b.e / 60))));
   const todayIdx = days.findIndex(d => ymd(d) === ts), sel = ui.calDay != null ? ui.calDay : (todayIdx >= 0 ? todayIdx : 0);
   const range = `${days[0].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
-  const upcoming = [...data.events.filter(e => e.date >= ts), ...data.plan.filter(p => p.kind === 'custom' && p.date >= ts).map(p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end: p.end, isPlan: true, cat: p.cat, cost: p.cost }))].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 12);
+  const pBase = new Date(); pBase.setDate(1); pBase.setMonth(pBase.getMonth() + (ui.planMonth || 0));
+  const pMonth = ymd(pBase).slice(0, 7), pTitle = pBase.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  const upcoming = [...data.events.filter(e => e.date.startsWith(pMonth)), ...data.plan.filter(p => p.kind === 'custom' && p.date.startsWith(pMonth)).map(p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end: p.end, isPlan: true, cat: p.cat, cost: p.cost }))].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const weekHtml = `
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">SEMANA</p><h2>${esc(range)}</h2></div>
@@ -203,9 +205,11 @@ function renderCalendar() {
         <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">
         <button class="primary">Añadir</button>
       </form>
-      <div class="calendar-list">${upcoming.map(e => `<div class="calendar-event"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}><b>${fmtDate(e.date)} · ${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</b>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span> ` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small> ` : ''}${esc(e.name)}
-        <a class="text-button" href="${esc(gcalLink(e))}" target="_blank" rel="noopener">+ Google</a>
-        ${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">No tienes planes próximos. Pulsa en un hueco libre para añadir uno.</p>'}</div>
+      <div class="week-nav hab-nav"><button class="icon-btn" data-act="plan-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(pTitle)}</strong><button class="icon-btn" data-act="plan-next" aria-label="Mes siguiente">›</button></div>
+      <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
+        <div class="pc-when"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('es-ES', { weekday: 'short' }))}</small><em>${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</em></div>
+        <div class="pc-main"><strong>${esc(e.name)}</strong>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span>` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small>` : ''}</div>
+        <div class="pc-act"><a class="icon-btn" href="${esc(gcalLink(e))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
     </section>`;
   const tab = ['planes', 'habitos'].includes(ui.calTab) ? ui.calTab : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Agenda">${[['semana', 'Calendario'], ['planes', 'Planes'], ['habitos', 'Hábitos']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
