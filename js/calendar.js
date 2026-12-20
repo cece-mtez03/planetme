@@ -208,8 +208,8 @@ function renderCalendar() {
         ${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan">×</button></div>`).join('') || '<p class="empty">No tienes planes próximos. Pulsa en un hueco libre para añadir uno.</p>'}</div>
     </section>`;
   const tab = ['planes', 'habitos'].includes(ui.calTab) ? ui.calTab : 'semana';
-  const seg = `<div class="seg hseg" role="tablist" aria-label="Calendario">${[['semana', 'Calendario'], ['habitos', 'Hábitos'], ['planes', 'Mis planes']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
-  $('#app').innerHTML = head('Mi calendario') + seg + (tab === 'habitos' ? habitsView() : tab === 'planes' ? plansHtml + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
+  const seg = `<div class="seg hseg" role="tablist" aria-label="Agenda">${[['semana', 'Calendario'], ['planes', 'Planes'], ['habitos', 'Hábitos']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
+  $('#app').innerHTML = head('Mi agenda') + seg + (tab === 'habitos' ? habitsView() : tab === 'planes' ? plansHtml + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
 }
 
 /* ---------- Importar .ics ---------- */

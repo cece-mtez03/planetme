@@ -147,7 +147,7 @@ function recapCard() { // toda la semana en curso, día a día, con enlace al tr
   return `<section class="panel recap-card week-card"><div class="section-head"><div><h2>Tu semana</h2><p class="muted tiny">${esc(fmtDate(wk))} – ${esc(fmtDate(addToYmd(wk, 6)))}</p></div><button class="text-button" data-act="go" data-id="tracker">Ver tracker →</button></div>
     ${strip}${recapBody(r)}</section>`;
 }
-function renderSky() {
+function skyHtml() {
   const list = skyList(), total = list.length, level = levelOf(total), seen = data.sky.seen || 0;
   const into = total % STARS_PER_LEVEL, pct = Math.round(into / STARS_PER_LEVEL * 100);
   const cur = weekStats()[weekStartYmd()] || { tp: 0, h: 0, r: 0 };
@@ -161,7 +161,7 @@ function renderSky() {
   }).join('');
   const nextTxt = (v, n, noun) => `${v % n} de ${n} ${noun}`;
   const bal = [['tarea', cur.tp >= 1], ['hobby', cur.h >= 1], ['descanso', cur.r >= 1]];
-  $('#app').innerHTML = head('Mi cielo') + `
+  return `
     <section class="panel sky-hero">
       <div class="sky-top"><div><p class="eyebrow">NIVEL ${level}</p><h2>${esc(LEVELS[Math.min(level - 1, LEVELS.length - 1)])}</h2></div><div class="sky-total"><strong>${total}</strong><small>${total === 1 ? 'estrella' : 'estrellas'}</small></div></div>
       <div class="sky-stage">${skySvg(chunk, done * STARS_PER_LEVEL, seen, false)}${total ? '' : '<p class="sky-empty">✦ Tu cielo está esperando su primera estrella ✦</p>'}</div>
@@ -174,7 +174,6 @@ function renderSky() {
       <div class="trk-row"><div class="trk-top"><b><i style="color:${STAR_KINDS.h.color}">★</i> Hobbies</b><small>${nextTxt(cur.h, 5, 'sesiones')}</small></div><div class="bar"><i style="width:${(cur.h % 5) / 5 * 100}%"></i></div></div>
       <div class="trk-row"><div class="trk-top"><b><i style="color:${STAR_KINDS.r.color}">★</i> Descansos</b><small>${nextTxt(cur.r, 3, 'descansos de tu día')}</small></div><div class="bar"><i style="width:${(cur.r % 3) / 3 * 100}%"></i></div></div>
       <div class="trk-row"><div class="trk-top"><b><i style="color:${STAR_KINDS.b.color}">★</i> Equilibrio</b><small>${bal.map(([n, ok]) => (ok ? '✓ ' : '○ ') + n).join(' · ')}</small></div></div>
-      <p><button class="text-button" data-act="go" data-id="tracker">Ver mis estadísticas de hobbies →</button></p>
       <details class="sugg-more"><summary>¿Cómo se ganan las estrellas?</summary>
         <p class="muted">★ Una por cada 3 puntos de tareas (1 punto por tarea, 2 si es de prioridad alta).<br>★ Una por cada 5 sesiones de hobby.<br>★ Una por cada 3 descansos que añadas a tu día y marques como hechos.<br>★ Una extra si en la misma semana haces una tarea, un hobby y un descanso.<br>Las semanas empiezan el lunes. Las estrellas ganadas nunca se pierden.</p></details>
     </section>
@@ -188,5 +187,16 @@ function renderSky() {
     </section>
     ${done ? `<section class="panel"><p class="eyebrow">CONSTELACIONES COMPLETADAS</p><h2>Tu mapa del cielo</h2><div class="minis">${minis}</div></section>` : ''}
     ${weeks ? `<section class="panel"><p class="eyebrow">HISTORIAL</p><h2>Últimas semanas</h2>${weeks}</section>` : ''}`;
+}
+
+
+function renderProgress() {
+  const sk = skyHtml().split(/(?=<section)/).filter(x => x.trim()), tr = trackerHtml().split(/(?=<section)/).filter(x => x.trim());
+  const pick = (arr, key) => arr.find(x => x.includes(key)) || '';
+  const hero = pick(sk, 'sky-hero'), next = pick(sk, 'Tu próxima estrella'), weekly = weeklyPanel();
+  const chart = pick(tr, 'Últimas 8 semanas'), per = pick(tr, 'Tus hobbies en números');
+  const more = [pick(tr, 'stats4'), pick(tr, 'class="panel tracker"'), pick(tr, 'Dónde pones tu tiempo'), pick(tr, 'Tus sesiones'), pick(sk, 'Planetas desbloqueados'), pick(sk, 'Tu mapa del cielo'), pick(sk, 'Últimas semanas')].join('');
+  $('#app').innerHTML = head('Mi progreso') + hero + weekly + next + chart + per + `<details class="more-stats"${ui.moreOpen ? ' open' : ''}><summary>Más estadísticas y registro</summary>${more}</details>`;
+  const total = skyList().length;
   if (data.sky.seen !== total) { data.sky.seen = total; save(); }
 }

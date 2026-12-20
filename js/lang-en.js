@@ -322,7 +322,7 @@ i18nAdd({
   'Subtareas': 'Subtasks', '☑ Subtareas': '☑ Subtasks', 'Añadir subtarea…': 'Add a subtask…', 'Nueva subtarea': 'New subtask', 'Añadir subtarea': 'Add subtask', 'Quitar subtarea': 'Remove subtask',
   '🎲 Otra de «{0}»': '🎲 Another from “{0}”', 'De tu lista «{0}»': 'From your list “{0}”',
   'Películas por ver, regalos, sitios que visitar… Si la lista va con un hobby, vincúlala en ✎ Editar del hobby y la verás en su tarjeta, y «Tu próximo plan» te propondrá algo de ella.': 'Movies to watch, gifts, places to visit… If a list goes with a hobby, link it in the hobby’s ✎ Edit: you’ll see it on its card and “Your next plan” will suggest something from it.',
-  'Las listas están en Mi espacio → Listas y son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.': 'Lists live in My space → Lists and are for things that aren’t tasks: movies, gifts, places… Each list remembers what you jot down and you can save it as a template.',
+  'Las listas están en Mis notas → Listas y son para lo que no es una tarea: películas, regalos, sitios… Cada lista recuerda lo que apuntas y puedes guardarla como plantilla.': 'Lists live in My space → Lists and are for things that aren’t tasks: movies, gifts, places… Each list remembers what you jot down and you can save it as a template.',
   'Vincula una lista a un hobby (✎ Editar en el hobby, o el desplegable de la lista): «Tu próximo plan» te propondrá algo al azar de esa lista, por ejemplo «Ver una película: Matilda», y al terminar el plan se tacha.': 'Link a list to a hobby (✎ Edit on the hobby, or the list’s dropdown): “Your next plan” will suggest something random from that list, e.g. “Watch a movie: Matilda”, and it gets ticked off when the plan ends.',
   'Tus notas, como post-its: apunta lo que no quieras olvidar, ponle color y fija con ☆ las importantes.': 'Your notes, like sticky notes: jot down what you don’t want to forget, give it a colour and pin the important ones with ☆.'
 });
@@ -354,3 +354,5 @@ i18nAdd({'Un rato para ti':'Some time for you','No tienes nada programado hoy. H
 
 i18nAdd({'Cómo ver mis hobbies':'How to view my hobbies'});
 i18nAdd({'Cómo ver mis tareas':'How to view my tasks','Por categoría':'By category','Por día':'By day'});
+i18nAdd({'Mi agenda':'My agenda','Mis notas':'My notes','Agenda':'Agenda','Post-its':'Sticky notes','Planes':'Plans'});
+i18nAdd({'Más estadísticas y registro':'More stats and log','Mi progreso':'My progress'});

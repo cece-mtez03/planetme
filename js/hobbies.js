@@ -66,7 +66,7 @@ function bestStreak() {
   return best;
 }
 const bars = (rows, unit) => { const mx = Math.max(1, ...rows.map(r => r.v)); return rows.map(r => `<div class="hbar"><span class="hb-l">${esc(r.l)}</span><div class="hb-t"><i style="width:${Math.round(r.v / mx * 100)}%"></i></div><b>${r.v}${unit || ''}</b></div>`).join(''); };
-function renderTracker() {
+function trackerHtml() {
   const ws = weekStartYmd(), mon = mondayOf(new Date());
   const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(mon); x.setDate(x.getDate() + i); return x; });
   const wl = data.log.filter(l => l.date >= ws && l.date <= ymd(days[6]));
@@ -102,7 +102,7 @@ function renderTracker() {
     return `<div class="item"><span>✓ ${esc(a ? a.name : 'Hobby eliminado')}</span><small>${+l.minutes ? l.minutes + ' min · ' : ''}<input type="date" class="date-edit" data-logdate="${esc(l.id)}" value="${esc(l.date)}" max="${today()}" aria-label="Fecha en la que lo hiciste"></small><button class="icon-btn" data-act="del-log" data-id="${esc(l.id)}" aria-label="Borrar sesión">×</button></div>`;
   }).join('');
   const empty = !data.log.length;
-  $('#app').innerHTML = head('Tracker') + `
+  return `
     <section class="stats stats4">
       <article class="stat"><span class="eyebrow">SESIONES ESTA SEMANA</span><strong>${wl.length}</strong><small>${dur(mins) === '0 min' ? ['Aún nada, y está bien', 'Todavía en blanco', 'Cuando te apetezca'][new Date().getDay() % 3] : dur(mins) + ' en total'}</small></article>
       <article class="stat"><span class="eyebrow">RACHA ACTUAL</span><strong>${st}</strong><small>${st === 1 ? 'día' : 'días'} seguidos</small></article>
@@ -111,7 +111,7 @@ function renderTracker() {
     </section>
     ${weeklyPanel()}
     <section class="panel tracker"><p class="eyebrow">ESTA SEMANA</p><h2>Tus días</h2>
-      <p class="muted">Cada 5 sesiones de hobby te dan una estrella. <button class="text-button" data-act="go" data-id="sky">Ver mi cielo ✦ →</button></p>
+      <p class="muted">Cada 5 sesiones de hobby te dan una estrella.</p>
       <div class="week-strip" aria-label="Días de esta semana con algún hobby">${strip}</div>
       <p class="muted">${wl.length ? `${wl.length} ${wl.length === 1 ? 'sesión' : 'sesiones'} · ${dur(mins)}` : 'Todavía no has registrado nada esta semana.'}</p>
       ${empty ? '<p class="empty small">Pulsa «✓ Hecho hoy» en un hobby, o márcalo como hecho en tu día, y aquí empezarán a salir tus estadísticas.</p>' : ''}
