@@ -356,3 +356,4 @@ i18nAdd({'Cómo ver mis hobbies':'How to view my hobbies'});
 i18nAdd({'Cómo ver mis tareas':'How to view my tasks','Por categoría':'By category','Por día':'By day'});
 i18nAdd({'Mi agenda':'My agenda','Mis notas':'My notes','Agenda':'Agenda','Post-its':'Sticky notes','Planes':'Plans'});
 i18nAdd({'Más estadísticas y registro':'More stats and log','Mi progreso':'My progress'});
+i18nAdd({'Tu semana de un vistazo':'Your week at a glance','Descansos':'Rests','Racha: 1 día':'Streak: 1 day','Racha: {0} días':'Streak: {0} days','Este mes: {0} de {1}':'This month: {0} of {1}','Este mes: {0}':'This month: {0}','Ver en la agenda →':'See in the agenda →','Aún no tienes hábitos. Crea el primero en la agenda y aquí verás cómo vas.':'You have no habits yet. Create the first one in the agenda and you will see how you are doing here.'});

@@ -190,13 +190,35 @@ function skyHtml() {
 }
 
 
+function weekMatrix() { // semana en curso: una fila por tipo, una columna por día
+  const wk = weekStartYmd(), ts = today(), days = habWeekDays(wk);
+  const rows = [
+    ['Tareas', 'var(--accent)', d => data.tasks.filter(t => t.done && t.doneAt === d).length],
+    ['Hobbies', '#9289B5', d => data.log.filter(l => l.date === d).length],
+    ['Hábitos', '#A8C8B4', d => data.habits.filter(h => habState(h, d) === 'done').length],
+    ['Descansos', '#9BB8D6', d => data.plan.filter(p => p.kind === 'rest' && p.done && p.date === d).length]];
+  const head = `<span></span>${days.map((d, i) => `<b class="${d === ts ? 'today' : ''}">${['L', 'M', 'X', 'J', 'V', 'S', 'D'][i]}</b>`).join('')}`;
+  const body = rows.map(([n, c, f]) => `<span class="pm-name">${n}</span>${days.map(d => { const v = d > ts ? 0 : f(d); return `<i class="pm-dot${v ? ' on' : ''}${d > ts ? ' fut' : ''}" style="--pc:${c}">${v || ''}</i>`; }).join('')}`).join('');
+  return `<section class="panel"><div class="section-head"><div><h2>Tu semana de un vistazo</h2><p class="muted tiny">${esc(fmtDate(wk))} – ${esc(fmtDate(addToYmd(wk, 6)))}</p></div></div><div class="pm-grid">${head}${body}</div></section>`;
+}
+function habitsProgress() {
+  const wk = habWeekDays(weekStartYmd()), n = new Date();
+  const rows = data.habits.map(h => {
+    const st = habStats(h, n.getFullYear(), n.getMonth());
+    return `<div class="hp-row" style="--hc:${esc(h.color)}"><div class="hp-top"><b><span aria-hidden="true">${esc(h.emoji)}</span> ${esc(h.name)}</b>
+      <small>${st.streak === 1 ? 'Racha: 1 día' : `Racha: ${st.streak} días`} · ${st.planned ? `Este mes: ${st.done} de ${st.planned}` : `Este mes: ${st.done}`}</small></div>
+      <div class="hp-week">${wk.map(d => habCell(h, d, { num: false })).join('')}</div></div>`;
+  }).join('');
+  return `<section class="panel"><div class="section-head"><div><h2>Mis hábitos</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver en la agenda →</button></div>
+    ${rows || '<p class="empty small">Aún no tienes hábitos. Crea el primero en la agenda y aquí verás cómo vas.</p>'}</section>`;
+}
 function renderProgress() {
   const sk = skyHtml().split(/(?=<section)/).filter(x => x.trim()), tr = trackerHtml().split(/(?=<section)/).filter(x => x.trim());
   const pick = (arr, key) => arr.find(x => x.includes(key)) || '';
-  const hero = pick(sk, 'sky-hero'), next = pick(sk, 'Tu próxima estrella'), weekly = weeklyPanel();
+  const hero = pick(sk, 'sky-hero'), next = pick(sk, 'Tu próxima estrella');
   const chart = pick(tr, 'Últimas 8 semanas'), per = pick(tr, 'Tus hobbies en números');
-  const more = [pick(tr, 'stats4'), pick(tr, 'class="panel tracker"'), pick(tr, 'Dónde pones tu tiempo'), pick(tr, 'Tus sesiones'), pick(sk, 'Planetas desbloqueados'), pick(sk, 'Tu mapa del cielo'), pick(sk, 'Últimas semanas')].join('');
-  $('#app').innerHTML = head('Mi progreso') + hero + weekly + next + chart + per + `<details class="more-stats"${ui.moreOpen ? ' open' : ''}><summary>Más estadísticas y registro</summary>${more}</details>`;
+  const more = [weeklyPanel(), pick(tr, 'stats4'), pick(tr, 'class="panel tracker"'), pick(tr, 'Dónde pones tu tiempo'), pick(tr, 'Tus sesiones'), pick(sk, 'Planetas desbloqueados'), pick(sk, 'Tu mapa del cielo'), pick(sk, 'Últimas semanas')].join('');
+  $('#app').innerHTML = head('Mi progreso') + hero + weekMatrix() + next + habitsProgress() + chart + per + `<details class="more-stats"${ui.moreOpen ? ' open' : ''}><summary>Más estadísticas y registro</summary>${more}</details>`;
   const total = skyList().length;
   if (data.sky.seen !== total) { data.sky.seen = total; save(); }
 }

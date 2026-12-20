@@ -1282,3 +1282,18 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .more-stats>summary{cursor:pointer;font:400 24px var(--hand);padding:10px 4px;color:var(--ink)}
 .more-stats>section{margin-top:14px}
 @media (max-width:820px){.tabbar .nav{font-size:9.5px;padding:6px 0}}
+/* v90 progreso: matriz semanal y hábitos */
+.pm-grid{display:grid;grid-template-columns:minmax(78px,auto) repeat(7,1fr);gap:10px 8px;align-items:center;margin-top:8px}
+.pm-grid>b{text-align:center;font:400 18px var(--hand);color:var(--muted)}
+.pm-grid>b.today{color:var(--accent);text-decoration:underline wavy 2px;text-underline-offset:5px}
+.pm-name{font:400 20px var(--hand)}
+.pm-dot{justify-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--pc) 45%,transparent);font:400 18px var(--hand);font-style:normal;color:var(--ink)}
+.pm-dot.on{background:color-mix(in srgb,var(--pc) 70%,var(--paper));border:2px solid color-mix(in srgb,var(--pc) 90%,#343044)}
+.pm-dot.fut{opacity:.35}
+.hp-row{padding:12px 0;border-top:1px dashed color-mix(in srgb,var(--line2) 60%,transparent)}
+.hp-row:first-of-type{border-top:0}
+.hp-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hp-top b{font:400 22px var(--hand)}
+.hp-top small{color:var(--muted)}
+.hp-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:420px}
+@media (max-width:820px){.pm-grid{grid-template-columns:62px repeat(7,1fr);gap:8px 4px}.pm-dot{width:30px;height:30px}.pm-name{font-size:17px}}
