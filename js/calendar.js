@@ -128,7 +128,7 @@ function calPanel() {
     return `<section class="panel cal-panel" id="cal-panel"><p class="eyebrow">AÑADIR EN ${esc(parseYmd(ds).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase())}</p>
       <h2>Hueco libre ${fmtMin(ss)}–${fmtMin(ee)}</h2>
       <form data-form="slot-form" class="form-grid">
-        <label class="fld span2"><span>¿Qué quieres poner?</span><input class="field" name="name" placeholder="Ej. Dentista, comer con mamá…" required></label>
+        <label class="fld span2"><span>¿Qué quieres poner?</span><input class="field" name="name" placeholder="Ej. Dentista, comer con mamá…" list="plan-names" autocomplete="off" required>${planNamesList()}</label>
         <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(ss)}" required></label>
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(end)}" required></label>
         <label class="fld span2"><span>Tipo</span><select name="kind"><option value="plan">Plan solo este día</option><option value="routine">Rutina que se repite (comida, gimnasio…)</option><option value="work">Trabajo que se repite</option></select></label>
@@ -198,8 +198,8 @@ function renderCalendar() {
     <section class="panel">
       <h2>Añadir un plan</h2>
       <form id="event-form" class="form-row">
-        <input class="field" name="name" placeholder="Nombre del plan" required>
-        ${catSelect('', 'Sin categoría', true)}
+        <input class="field" name="name" placeholder="Nombre del plan" list="plan-names" autocomplete="off" required>${planNamesList()}
+        ${costFields({})}
         <input class="field" name="date" type="date" value="${ts}" required>
         <input class="field" name="time" type="time" value="17:00" required aria-label="Desde">
         <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">

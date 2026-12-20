@@ -79,6 +79,19 @@ app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar�
       el.innerHTML = `${esc(histText(h))}. <button type="button" class="text-button" data-act="use-est" data-min="${opt}">Usar ${dur(opt)}</button>`;
     }
   }
+  if (f && t.name === 'name' && (f.id === 'event-form' || f.dataset.form === 'slot-form')) { // «Fisio»: recuerda cuánto dura, cuánto cuesta y su categoría
+    const m = planMemory(t.value), old = f.querySelector('.mem-hint'); if (old) old.remove();
+    if (m) {
+      const st = f.start || f.time, HM = /^\d\d:\d\d$/;
+      if (m.len > 0 && st && HM.test(st.value) && !f.dataset.manual) { const e = toMin(st.value) + m.len; if (e <= 1439) { f.end.value = fmtMin(e); f.dataset.len = m.len; } }
+      if (f.cost && !f.cost.dataset.touched && m.cost) f.cost.value = String(m.cost).replace('.', ',');
+      if (f.cat && !f.cat.dataset.touched && m.cat) f.cat.value = m.cat;
+      const h = document.createElement('p'); h.className = 'mem-hint span-all muted tiny';
+      h.innerHTML = `<span>Como la última vez:</span> <b>${dur(m.len)}</b>${m.cost ? ` · <b>${eur(m.cost)}</b>` : ''}${m.cat ? ` · <b>${esc(m.cat)}</b>` : ''}`;
+      f.appendChild(h);
+    }
+  }
+  if (f && (t.name === 'cost' || t.name === 'cat') && (f.id === 'event-form' || f.dataset.form === 'slot-form')) t.dataset.touched = '1';
   if (!f || f.id !== 'activity-form') return;
   if (t.name === 'name' && !ui.editActivity) applyHobbyHint(f);
   else if (['minutes', 'energy', 'stack', 'tags', 'goal'].includes(t.name)) f.dataset['t' + t.name] = '1';

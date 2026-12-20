@@ -1,5 +1,14 @@
 'use strict';
 /* ---------- Formularios ---------- */
+/* memoria de planes: lo último que pusiste con ese nombre (duración, precio, categoría) */
+const planNames = () => [...new Set(data.plan.filter(p => p.kind === 'custom' && p.text).map(p => p.text.trim()))].sort((a, b) => a.localeCompare(b, 'es'));
+function planMemory(name) {
+  const k = String(name || '').trim().toLowerCase(); if (k.length < 2) return null;
+  const hit = data.plan.filter(p => p.kind === 'custom' && String(p.text || '').trim().toLowerCase() === k && p.start && p.end).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))[0];
+  if (!hit) return null;
+  return { name: hit.text.trim(), len: toMin(hit.end) - toMin(hit.start), cost: hit.cost || 0, cat: hit.cat || '' };
+}
+const planNamesList = () => `<datalist id="plan-names">${planNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 const forms = {
   'email-auth-form': async f => {
     const L = window.LifeSync; if (!L) return;
@@ -167,7 +176,8 @@ const forms = {
   },
   'event-form': f => {
     if (toMin(f.end.value) <= toMin(f.time.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
-    data.plan.push({ id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false, ...(f.cat && f.cat.value ? { cat: f.cat.value } : {}) });
+    const np = { id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false };
+    applyCost(np, f); data.plan.push(np);
     save(); render();
   },
   'routine-form': f => {
