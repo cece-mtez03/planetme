@@ -281,7 +281,7 @@ function applyTheme() {
   const root = document.documentElement;
   if (!root) return;
   for (const k in v) root.style.setProperty(k, v[k]);
-  root.dataset.season = season; root.dataset.phase = phase;
+  root.dataset.season = season; root.dataset.phase = phase; root.dataset.font = (data.settings && data.settings.font) || 'patrick';
   const mt = $('#mode-toggle');
   if (mt) { const dk = phase === 'noche'; mt.setAttribute('aria-checked', dk ? 'true' : 'false'); mt.title = dk ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; }
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -315,5 +315,5 @@ function render() {
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;
 /* cabecera común: título, ＋ para añadir (abre el formulario justo debajo) y ⚙ con los ajustes de la pestaña */
-const headBar = (t, add, label, sec) => `<div class="title-row"><h1 class="view-title">${t}</h1><div class="page-bar">${add ? `<button type="button" class="primary small add-top" data-act="add-open" data-id="${add}">＋ ${label}</button>` : ''}${sec ? `<button type="button" class="icon-btn gear" data-act="tab-settings" data-id="${sec}" aria-label="Ajustes de esta pestaña" title="Ajustes de esta pestaña">⚙</button>` : ''}</div></div>`;
+const headBar = (t, add, label, sec, extra) => `<div class="title-row"><h1 class="view-title">${t}</h1><div class="page-bar">${extra || ''}${add ? `<button type="button" class="primary small add-top" data-act="add-open" data-id="${add}">＋ ${label}</button>` : ''}${sec ? `<button type="button" class="icon-btn gear" data-act="tab-settings" data-id="${sec}" aria-label="Ajustes de esta pestaña" title="Ajustes de esta pestaña">⚙</button>` : ''}</div></div>`;
 const addPanel = (id, inner) => ui.addOpen === id ? `<section class="panel add-panel" id="add-panel">${inner}<div class="form-actions"><button type="button" class="text-button" data-act="add-close">Cancelar</button></div></section>` : '';

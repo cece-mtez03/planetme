@@ -99,7 +99,7 @@ function listCard(l) {
     ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${id}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${id}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
     <form data-form="list-item-form" data-id="${id}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${id}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${id}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>${ideasHtml}</article>`;
 }
-function renderExpenses() { $('#app').innerHTML = headBar('Mis gastos', 'expenses', 'Nuevo gasto', '') + addPanel('expenses', expFormHtml()) + expensesPanel(); }
+function renderExpenses() { $('#app').innerHTML = headBar('Mis gastos', 'expenses', 'Nuevo gasto', '', '<button type="button" class="small add-top" data-act="add-open" data-id="income">＋ Nuevo ingreso</button>') + addPanel('expenses', expFormHtml()) + addPanel('income', incFormHtml()) + expensesPanel(); }
 function renderLists() {
   const cats = [...new Set(data.lists.map(listCatOf))].sort((a, b) => (!a - !b) || a.localeCompare(b));
   const named = cats.filter(Boolean);
@@ -187,6 +187,8 @@ function settingsSection(k) {
       <div class="theme-grid lang-grid">${[['es', 'Español'], ['en', 'English']].map(([id, n]) => `<button type="button" class="theme-card${LANG === id ? ' on' : ''}" data-act="set-lang" data-id="${id}" aria-pressed="${LANG === id}"><b>${n}</b></button>`).join('')}</div></section>
     <section class="panel"><h2>Tema</h2>
       <div class="theme-grid">${[...Object.keys(THEMES), 'auto'].map(id => { const cur = (data.settings.theme || 'galaxia') === id, tk = themeTokens(id === 'auto' ? seasonOf(new Date()) : id, false), th = THEMES[id] || { name: 'Según la estación', note: 'Cambia sola con el año' }; return `<button type="button" class="theme-card${cur ? ' on' : ''}" data-act="set-theme" data-id="${id}" aria-pressed="${cur}"><span class="theme-sw"><i style="background:${tk['--g1']}"></i><i style="background:${tk['--g3']}"></i><i style="background:${tk['--accent']}"></i><i style="background:${tk['--butter']}"></i></span><b>${th.name}</b><small>${th.note}</small></button>`; }).join('')}</div></section>
+    <section class="panel"><h2>Tipografía</h2>
+      <div class="theme-grid lang-grid">${[['patrick', 'Patrick Hand', "'PatrickHand'"], ['nunito', 'Nunito', "'Nunito'"], ['lora', 'Lora', "'Lora'"], ['caveat', 'Caveat', "'Caveat'"]].map(([id, n, ff]) => `<button type="button" class="theme-card font-card${(data.settings.font || 'patrick') === id ? ' on' : ''}" style="--fc:${ff}" data-act="set-font" data-id="${id}" aria-pressed="${(data.settings.font || 'patrick') === id}"><b>${n}</b><small>Tu vida. Tu universo.</small></button>`).join('')}</div></section>
     <section class="panel"><h2>Aspecto</h2>
       <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k2, n]) => `<option value="${k2}"${(data.settings.mode || 'auto') === k2 ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>`;
   if (k === 'prefs') return `<section class="panel"><h2>Aviso para descansar</h2>

@@ -11,6 +11,7 @@ app.addEventListener('submit', e => {
 });
 app.addEventListener('change', async e => {
   const t = e.target;
+  if (t.id === 'tk-file') { tkPicked(t.files[0]); return; }
   if (t.dataset.tr) { trChange(t); return; }
   if (t.dataset.task !== undefined) {
     const task = byId(data.tasks, t.dataset.task);
