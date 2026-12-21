@@ -81,6 +81,7 @@ const forms = {
   },
   'exp-form': f => {
     const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 2,50.'); return; }
+    if (f.dataset.id) { const o = byId(data.expenses, f.dataset.id); if (o) Object.assign(o, { amount, cat: f.cat.value, note: f.note.value.trim(), date: f.date.value || o.date }); ui.editExp = null; save(); render(); toast('Cambios guardados ✓'); return; }
     const x = { id: uid(), date: f.date.value || today(), amount, cat: f.cat.value, note: f.note.value.trim() }, keep = $('#tk-keep');
     if (pendingTicket && keep && keep.checked) { x.ticket = true; tkPut(x.id, pendingTicket.blob).catch(() => {}); }
     if (pendingTicket) { URL.revokeObjectURL(pendingTicket.url); pendingTicket = null; }
@@ -88,6 +89,7 @@ const forms = {
   },
   'inc-form': f => {
     const amount = parseAmount(f.amount.value); if (!amount) { alert('Escribe un importe mayor que 0, por ejemplo 1200.'); return; }
+    if (f.dataset.id) { const o = byId(data.expenses, f.dataset.id); if (o) Object.assign(o, { amount, note: f.note.value.trim(), date: f.date.value || o.date }); ui.editExp = null; save(); render(); toast('Cambios guardados ✓'); return; }
     data.expenses.push({ id: uid(), date: f.date.value || today(), amount, cat: 'Ingresos', inc: true, note: f.note.value.trim() });
     save(); render(); toast(`Ingreso apuntado: ${eur(amount)} ✓`);
   },

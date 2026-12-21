@@ -24,16 +24,18 @@ function expRows(ym) {
   return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 function expRow(r) {
-  if (same(ui.editExp, r.id)) return `<form class="exp-edit" data-form="exp-edit-form" data-id="${esc(r.id)}" data-src="${r.src}">
-    ${r.src === 'manual' ? `<input class="field" name="note" value="${esc(r.note)}" placeholder="En qué" aria-label="Concepto"><input class="field" name="date" type="date" value="${esc(r.date)}" required aria-label="Día">` : `<b class="exp-note">${esc(r.note)}</b>`}
-    ${r.inc ? '' : catSelect(r.cat)}<input class="field exp-amt" name="amount" type="text" inputmode="decimal" value="${String(r.amount).replace('.', ',')}" required aria-label="Importe en euros">
+  if (r.src === 'plan' && same(ui.editExp, r.id)) return `<form class="exp-edit" data-form="exp-edit-form" data-id="${esc(r.id)}" data-src="plan">
+    <b class="exp-note">${esc(r.note)}</b>${catSelect(r.cat)}<input class="field exp-amt" name="amount" type="text" inputmode="decimal" value="${String(r.amount).replace('.', ',')}" required aria-label="Importe en euros">
     <button class="primary small">Guardar</button><button type="button" class="text-button" data-act="exp-cancel">Cancelar</button></form>`;
-  const sp = isSpent(r);
-  return `<div class="exp-row${sp ? '' : ' planned'}${r.inc ? ' inc' : ''}"><time>${esc(fmtDate(r.date))}</time><span class="exp-note">${esc(r.note || r.cat)}${r.src === 'plan' ? ' <small class="muted">· de tu agenda</small>' : ''}${sp ? '' : ' <small class="muted">· previsto</small>'}</span><span class="chip exp-cat" style="--bc:${expColor(r.cat)}">${esc(r.cat)}</span><b class="exp-amt">${eur(r.amount)}</b>
-    ${r.ticket ? `<button class="icon-btn" data-act="ticket-view" data-id="${esc(r.id)}" aria-label="Ver ticket" title="Ver ticket">🧾</button>` : ''}<button class="icon-btn" data-act="edit-exp" data-id="${esc(r.id)}" aria-label="Editar gasto">✎</button><button class="icon-btn" data-act="${r.src === 'manual' ? 'del-exp' : 'exp-clear-plan'}" data-id="${esc(r.id)}" aria-label="${r.src === 'manual' ? 'Borrar gasto' : 'Quitar el gasto de este plan'}">×</button></div>`;
+  const sp = isSpent(r), col = r.inc ? '#8fd0a0' : expColor(r.cat);
+  return `<div class="exp-row mv-row${sp ? '' : ' planned'}${r.inc ? ' inc' : ''}" style="--bc:${col}"><i class="mv-dot"></i>
+    <span class="exp-note mv-main"><b>${esc(r.note || r.cat)}</b><small>${r.inc ? '<span>Ingreso</span>' : esc(r.cat)}${r.src === 'plan' ? '<span> · de tu agenda</span>' : ''}${sp ? '' : '<span> · previsto</span>'}</small></span>
+    <b class="exp-amt mv-amt">${r.inc ? '+' : '−'}${eur(r.amount)}</b>
+    <span class="mv-act">${r.ticket ? `<button class="icon-btn" data-act="ticket-view" data-id="${esc(r.id)}" aria-label="Ver ticket" title="Ver ticket">🧾</button>` : ''}<button class="icon-btn" data-act="edit-exp" data-id="${esc(r.id)}" aria-label="${r.inc ? 'Editar ingreso' : 'Editar gasto'}" title="Editar">✎</button><button class="icon-btn" data-act="${r.src === 'manual' ? 'del-exp' : 'exp-clear-plan'}" data-id="${esc(r.id)}" aria-label="${r.src === 'manual' ? 'Borrar' : 'Quitar el gasto de este plan'}" title="Borrar">×</button></span></div>`;
 }
-const expFormHtml = () => `<form id="exp-form" class="exp-form"><div class="ticket-box"><label class="text-button file-btn tk-btn">📷 Foto o PDF del ticket<input type="file" id="tk-file" accept="image/*,application/pdf" hidden></label><span id="tk-prev"></span><span class="tk-status" id="tk-status"></span></div><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>`;
-const incFormHtml = () => `<form id="inc-form" class="exp-form"><input class="field" name="note" placeholder="De dónde (nómina, regalo…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros"><input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar ingreso</button></form>`;
+const editing = () => ui.editExp ? byId(data.expenses, ui.editExp) : null;
+const expFormHtml = x => `<form id="exp-form" class="exp-form"${x ? ` data-id="${esc(x.id)}"` : ''}>${x ? '' : '<div class="ticket-box"><label class="text-button file-btn tk-btn">📷 Foto o PDF del ticket<input type="file" id="tk-file" accept="image/*,application/pdf" hidden></label><span id="tk-prev"></span><span class="tk-status" id="tk-status"></span></div>'}<input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto" value="${x ? esc(x.note || '') : ''}"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros" value="${x ? String(x.amount).replace('.', ',') : ''}">${catSelect(x ? x.cat : '')}<input class="field" name="date" type="date" value="${x ? esc(x.date) : today()}" required aria-label="Día"><button class="primary small">${x ? 'Guardar cambios' : '＋ Apuntar gasto'}</button></form>`;
+const incFormHtml = x => `<form id="inc-form" class="exp-form"${x ? ` data-id="${esc(x.id)}"` : ''}><input class="field" name="note" placeholder="De dónde (nómina, regalo…)" aria-label="Concepto" value="${x ? esc(x.note || '') : ''}"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros" value="${x ? String(x.amount).replace('.', ',') : ''}"><input class="field" name="date" type="date" value="${x ? esc(x.date) : today()}" required aria-label="Día"><button class="primary small">${x ? 'Guardar cambios' : '＋ Apuntar ingreso'}</button></form>`;
 /* Objetivo de ahorro mensual */
 const saveGoal = () => +data.settings.saveGoal || 0;
 function incomeOf(ym) { return data.expenses.filter(x => x.inc && String(x.date).startsWith(ym)).reduce((a, x) => a + x.amount, 0); }
@@ -42,15 +44,18 @@ function suggestGoal() { // el 10 % de tus ingresos medios de los últimos meses
   for (let i = 0; i < 3; i++) { const ym = ymd(m).slice(0, 7), n = incomeOf(ym); if (n > 0) v.push(n); m.setMonth(m.getMonth() - 1); }
   return v.length ? Math.max(5, Math.round(v.reduce((a, b) => a + b, 0) / v.length * 0.1 / 5) * 5) : 0;
 }
-function saveCard(income, spent, isNow) {
+function saveCard(income, spent, isNow, planned, title) {
   const saved = income - spent, goal = saveGoal(), sug = suggestGoal();
   const pct = goal ? Math.max(0, Math.min(100, Math.round(saved / goal * 100))) : 0;
   const msg = !goal ? '' : saved >= goal ? '¡Objetivo cumplido este mes! 🎉' : saved > 0 ? (isNow ? `<span>Te faltan</span> ${eur(goal - saved)} <span>para tu objetivo.</span>` : `<span>Te faltaron</span> ${eur(goal - saved)} <span>para el objetivo.</span>`) : (isNow ? 'Aún no has ahorrado este mes. Cada euro cuenta.' : 'Este mes no llegaste a ahorrar.');
-  const editing = ui.goalEdit || !goal;
-  return `<div class="panel save-card" id="save-card"><h3>Lo que ahorras</h3>
-    <div class="sv-big" style="color:${saved < 0 ? 'var(--danger)' : '#3f8a5a'}">${saved < 0 ? '−' : ''}${eur(Math.abs(saved))}</div>
-    <small class="muted">${eur(income)} ingresados − ${eur(spent)} gastados</small>
-    ${goal ? `<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><small>${pct}% de tu objetivo de ${eur(goal)}${msg ? ' · ' + msg : ''}</small>` : '<small class="muted">Pon un objetivo de ahorro al mes y verás cuánto te falta.</small>'}
+  const editing = ui.goalEdit || !goal, spPct = income > 0 ? Math.min(100, Math.round(spent / income * 100)) : (spent > 0 ? 100 : 0);
+  return `<div class="bal-card save-card" id="save-card">
+    <div class="week-nav hab-nav"><button class="icon-btn" data-act="exp-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(title)}</strong><button class="icon-btn" data-act="exp-next" aria-label="Mes siguiente">›</button></div>
+    <div class="bal-top"><div><small class="muted">Lo que ahorras</small><div class="sv-big" style="color:${saved < 0 ? 'var(--danger)' : '#3f8a5a'}">${saved < 0 ? '−' : ''}${eur(Math.abs(saved))}</div></div>
+      <div class="recap-grid exp-totals"><div class="stat"><b class="pos">+${eur(income)}</b><span>ingresado</span></div><div class="stat"><b>−${eur(spent)}</b><span>gastado</span></div>${planned ? `<div class="stat"><b>${eur(planned)}</b><span>previsto</span></div>` : ''}</div></div>
+    <div class="bal-bar" title="Parte de tus ingresos que has gastado"><i class="${spPct >= 100 ? 'over' : ''}" style="width:${spPct}%"></i></div>
+    <small class="muted">${income > 0 ? `<span>Has gastado el</span> ${spPct} % <span>de lo que ingresaste</span>` : `<span>Apunta un ingreso para ver cuánto te queda</span>`}</small>
+    ${goal ? `<div class="goal-line"><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><small>${pct}% de tu objetivo de ${eur(goal)}${msg ? ' · ' + msg : ''}</small></div>` : '<small class="muted">Pon un objetivo de ahorro al mes y verás cuánto te falta.</small>'}
     ${editing ? `<form data-form="goal-form"><input class="field exp-amt" name="goal" type="text" inputmode="decimal" placeholder="Objetivo al mes (€)" value="${goal ? String(goal).replace('.', ',') : ''}" aria-label="Objetivo de ahorro mensual"><button class="primary small">Guardar objetivo</button>${goal ? '<button type="button" class="text-button" data-act="goal-edit">Cancelar</button>' : ''}${sug && sug !== goal ? `<button type="button" class="sv-sug" data-act="goal-sug" data-id="${sug}"><span>Propuesta:</span> ${eur(sug)} <span>al mes (10 % de tus ingresos)</span></button>` : (!sug && !goal ? '<small class="muted">Apunta tus ingresos y te propongo una meta.</small>' : '')}</form>` : `<div class="card-actions"><button type="button" class="text-button" data-act="goal-edit">Cambiar objetivo</button></div>`}
   </div>`;
 }
@@ -62,14 +67,15 @@ function expensesPanel() {
   const by = {}; outs.forEach(r => { by[r.cat] = (by[r.cat] || 0) + r.amount; });
   const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
   const title = m.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  return `<section class="panel exp-panel" id="exp-panel"><div class="section-head"><div><h2>Gastos</h2></div>
-</div>
-    <div class="week-nav hab-nav"><button class="icon-btn" data-act="exp-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(title)}</strong><button class="icon-btn" data-act="exp-next" aria-label="Mes siguiente">›</button></div>
-    <div class="recap-grid exp-totals"><div class="stat"><b>${eur(income)}</b><span>ingresado</span></div><div class="stat"><b>${eur(spent)}</b><span>gastado</span></div>${planned ? `<div class="stat"><b>${eur(planned)}</b><span>previsto</span></div>` : ''}</div>
-    ${saveCard(income, spent, !(ui.expMonth || 0) || (ui.expMonth || 0) >= 0)}
-    ${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
-    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Todavía no has apuntado nada este mes. Pulsa ＋ Nuevo gasto o ＋ Nuevo ingreso, o añade un precio a un plan de tu agenda.</p>'}</div>
-    <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p></section>`;
+  let last = '', list = '';
+  rows.forEach(r => { if (r.date !== last) { last = r.date; const d = parseYmd(r.date); list += `<h4 class="mv-day">${esc(d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}</h4>`; } list += expRow(r); });
+  return `<section class="panel exp-panel" id="exp-panel">
+    ${saveCard(income, spent, (ui.expMonth || 0) >= 0, planned, title)}
+    <div class="acc-grid">
+      <div class="acc-col"><h3>Dónde se va</h3>${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : '<p class="empty">Aún no hay gastos este mes.</p>'}
+        <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p></div>
+      <div class="acc-col"><h3>Movimientos</h3><div class="exp-list">${list || '<p class="empty">Todavía no has apuntado nada este mes. Pulsa ＋ Nuevo gasto o ＋ Nuevo ingreso, o añade un precio a un plan de tu agenda.</p>'}</div></div>
+    </div></section>`;
 }
 const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾' };
 function tlRow(x, nowMin) {

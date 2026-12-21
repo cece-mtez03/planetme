@@ -1333,8 +1333,6 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .icon-btn.gear{font-size:18px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card,transparent);color:var(--head);cursor:pointer}
 .add-panel{scroll-margin-top:12px}
 .fab[hidden]{display:none!important}
-.plans-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.plans-head h2{margin:0}
 .ord-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px dashed var(--line)}
 .ord-row b{flex:1;font-weight:400}
 .ord-row .cat-dot{width:12px;height:12px;border-radius:50%;background:var(--cc);flex:none}
@@ -1375,3 +1373,48 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 #ticket-view img{max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
 #ticket-view .tk-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .tk-btn{border:1px dashed var(--line2);border-radius:999px;padding:8px 14px;cursor:pointer}
+
+/* ===== v98: tarjetas de Mis tareas coloreadas con el color de su categoría ===== */
+.space-card{background:color-mix(in srgb,var(--cc,var(--accent)) 20%,var(--paper));border-color:color-mix(in srgb,var(--cc,var(--accent)) 45%,var(--line))}
+.space-card .task-item{background:color-mix(in srgb,var(--paper) 72%,transparent);border-radius:12px}
+
+/* ===== v98: Cuentas ===== */
+.bal-card{display:grid;gap:10px;background:color-mix(in srgb,#8fd0a0 14%,var(--paper));border:1px solid color-mix(in srgb,#8fd0a0 40%,var(--line));border-radius:var(--card-r,18px);padding:16px 18px;margin-bottom:16px}
+.bal-card .hab-nav{justify-content:center;margin:0}
+.bal-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.bal-top .sv-big{font-size:40px;line-height:1.1}
+.bal-top .exp-totals{display:flex;gap:10px;flex-wrap:wrap}
+.bal-top .stat{background:color-mix(in srgb,var(--paper) 70%,transparent);border-radius:12px;padding:8px 14px;min-width:96px}
+.bal-top .stat b.pos{color:#3f8a5a}
+.bal-bar{height:12px;border-radius:999px;background:color-mix(in srgb,#8fd0a0 45%,transparent);overflow:hidden}
+.bal-bar i{display:block;height:100%;background:var(--accent2,#e8b4a0);border-radius:999px;transition:width .3s}
+.bal-bar i.over{background:var(--danger,#d9776a)}
+.goal-line{display:grid;gap:6px}
+.bal-card form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acc-grid{display:grid;grid-template-columns:minmax(220px,2fr) 3fr;gap:22px;align-items:start}
+@media (max-width:760px){.acc-grid{grid-template-columns:1fr}.bal-top .sv-big{font-size:34px}}
+.acc-col h3{margin:0 0 10px}
+.mv-day{margin:14px 0 4px;font:600 15px var(--hand);color:var(--muted);text-transform:capitalize}
+.mv-day:first-child{margin-top:0}
+.exp-row.mv-row{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin-bottom:6px}
+.exp-row.mv-row.planned{opacity:.7;border-style:dashed}
+.mv-dot{width:12px;height:12px;border-radius:50%;background:var(--bc)}
+.mv-main{display:grid;min-width:0}
+.mv-main small{color:var(--muted);font-size:12px}
+.mv-amt{font-variant-numeric:tabular-nums}
+.exp-row.inc .mv-amt{color:#3f8a5a}
+.mv-act{display:flex;gap:2px}
+@media (max-width:640px){.exp-row.mv-row{grid-template-columns:12px 1fr auto}.mv-act{grid-column:2/4;justify-content:flex-end}}
+.exp-row.mv-row{grid-template-areas:none}
+.exp-row.mv-row>*{grid-area:auto}
+@media (max-width:640px){
+  .exp-row.mv-row{grid-template-columns:12px 1fr auto;grid-template-areas:none}
+  .exp-row.mv-row .mv-dot{grid-column:1;grid-row:1}
+  .exp-row.mv-row .mv-main{grid-column:2;grid-row:1}
+  .exp-row.mv-row .mv-amt{grid-column:3;grid-row:1;justify-self:end}
+  .exp-row.mv-row .mv-act{grid-column:2/4;grid-row:2;justify-content:flex-end;flex-direction:row;margin-top:-4px}
+  .title-row{flex-wrap:wrap}
+  .page-bar{flex-wrap:wrap;justify-content:flex-end}
+  .bal-top .stat{flex:1}
+  .bal-top .exp-totals{width:100%}
+}
