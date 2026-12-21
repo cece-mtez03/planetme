@@ -18,6 +18,10 @@ const actions = {
   'onb-finish': () => finishOnboarding(),
   'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; try { localStorage.setItem('planetme-tview', ui.taskView); } catch (e) {} render(); },
   'capture-open': () => openCapture(),
+  'add-open': id => { ui.addOpen = same(ui.addOpen, id) ? null : id; if (ui.addOpen === 'tasks' && !ui.keepNewSpace) ui.newTaskSpace = ''; ui.keepNewSpace = false; render(); const p = $('#add-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('input:not([type=hidden])'); if (i) i.focus({ preventScroll: true }); } },
+  'plan-dup': id => { const p = byId(data.plan, id); if (!p) return; const c = { ...p, id: uid(), done: false }; delete c.realMin; delete c.planMin; data.plan.push(c); ui.calEdit = c.id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; save(); render(); toast('Plan duplicado: cambia la fecha y guarda'); const q = $('#cal-panel'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'add-close': () => { ui.addOpen = null; render(); },
+  'tab-settings': id => { ui.prev = ui.view; page('settings'); ui.settingsSec = id; render(); window.scrollTo({ top: 0 }); },
   'cal-day': id => { ui.calDay = +id; render(); },
   'day-off': (id, b) => { const l = data.settings.daysOff || (data.settings.daysOff = []), d = b.dataset.ds, i = l.indexOf(d); if (i >= 0) l.splice(i, 1); else l.push(d); save(); render(); toast(i >= 0 ? 'Día normal otra vez' : 'Día libre: ese día no cuenta tu trabajo ✓'); },
   'dayoff-del': (id, b) => { const f = b.dataset.from, t = b.dataset.to; data.settings.daysOff = (data.settings.daysOff || []).filter(d => d < f || d > t); save(); render(); },
@@ -31,8 +35,8 @@ const actions = {
   },
   'tr-del': (id, b) => { const k = b.dataset.k, map = typeMap(k), meta = typeMeta(k); if (!meta) return; map[+b.dataset.dow].splice(+b.dataset.i, 1); typeSave(k, map, meta); if (!typeRoutines(k).length) ui.rtOpen = null; save(); render(); },
   'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
-  'exp-prev': () => { ui.expMonth = Math.min(0, ui.expMonth || 0) - 1; render(); },
-  'exp-next': () => { ui.expMonth = Math.min(0, (ui.expMonth || 0) + 1); render(); },
+  'exp-prev': () => { ui.expMonth = (ui.expMonth || 0) - 1; render(); },
+  'exp-next': () => { ui.expMonth = (ui.expMonth || 0) + 1; render(); },
   'exp-now': () => { ui.expMonth = 0; render(); },
   'edit-exp': id => { ui.editExp = same(ui.editExp, id) ? null : id; render(); },
   'exp-cancel': () => { ui.editExp = null; render(); },
@@ -114,7 +118,7 @@ const actions = {
   'hcat-merge': name => { const to = $('#cat-merge-to'); if (!to || !to.value) return; if (!confirm(`¿Unir «${name}» con «${to.value}»? Sus hobbies pasarán a «${to.value}».`)) return; mergeHobbyCat(name, to.value); ui.catEdit = null; save(); render(); },
   'hcat-del': name => { const n = data.activities.filter(a => a.stack === name).length; if (!confirm(`¿Eliminar la categoría «${name}»${n ? ` y sus ${n} hobbies` : ''}? Para conservar los hobbies, únela antes con otra.`)) return; const ids = data.activities.filter(a => a.stack === name).map(a => a.id); data.activities = data.activities.filter(a => a.stack !== name); data.plan = data.plan.filter(p => !(p.kind === 'hobby' && ids.some(i => same(i, p.refId)))); const st = data.settings; st.catOrder = (st.catOrder || []).filter(x => x !== name); st.hideCats = (st.hideCats || []).filter(x => x !== name); if (st.catColors) delete st.catColors[name]; ui.catEdit = null; save(); render(); },
   'space-edit': id => { ui.editSpace = same(ui.editSpace, id) ? null : id; render(); },
-  'add-to-space': id => { ui.newTaskSpace = id; render(); const p = $('#task-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'add-to-space': id => { ui.newTaskSpace = id; ui.addOpen = 'tasks'; render(); const p = $('#add-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'del-space': id => {
     const s = byId(data.spaces, id); if (!s) return;
     if (!confirm(`¿Eliminar la categoría «${s.name}»? Sus tareas se mantienen, pero sin categoría.`)) return;
@@ -216,8 +220,10 @@ const actions = {
       save(); render();
     }
   },
-  'add-to-cat': name => { ui.newStack = name; ui.editActivity = null; render(); const p = $('#activity-form-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
+  'add-to-cat': name => { ui.newStack = name; ui.editActivity = null; ui.addOpen = 'hobbies'; render(); const p = $('#add-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'cat-az': () => { data.settings.catCustom = false; data.settings.catOrder = []; save(); render(); },
+  'snap-now': () => { takeSnap('Copia manual'); toast('Copia guardada'); render(); },
+  'prog-top': id => { const o = data.settings.progTop = data.settings.progTop || {}; o[id] = !progTop(id); save(); render(); },
   'space-az': () => { data.settings.spaceCustom = false; data.settings.spaceOrder = []; save(); render(); },
   'slot-add': (id, b) => { ui.slot = { ds: b.dataset.ds, s: +b.dataset.s, e: +b.dataset.e }; ui.calEdit = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[name=name]'); if (i) i.focus({ preventScroll: true }); } },
   'cal-routine': (id, b) => { ui.calRoutine = { id, ds: b.dataset.ds }; ui.calEdit = null; ui.slot = null; ui.editRoutine = null; render(); const p = $('#cal-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },

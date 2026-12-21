@@ -6,6 +6,7 @@ app.addEventListener('click', e => {
 app.addEventListener('submit', e => {
   e.preventDefault();
   const fn = forms[e.target.dataset.form || e.target.id];
+  if (e.target.closest('#add-panel')) ui.addOpen = null;
   if (fn) fn(e.target);
 });
 app.addEventListener('change', async e => {
@@ -79,19 +80,27 @@ app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar�
       el.innerHTML = `${esc(histText(h))}. <button type="button" class="text-button" data-act="use-est" data-min="${opt}">Usar ${dur(opt)}</button>`;
     }
   }
-  if (f && t.name === 'name' && (f.id === 'event-form' || f.dataset.form === 'slot-form')) { // «Fisio»: recuerda cuánto dura, cuánto cuesta y su categoría
+  if (f && t.name === 'name' && (f.id === 'event-form' || f.dataset.form === 'slot-form')) { // «Fi…» → «Fisio»: se completa solo y recuerda duración, precio y categoría
+    const typed = t.value;
+    if (typed.length >= 2 && !/^delete/.test(e.inputType || '') && t.selectionStart === typed.length) {
+      const k = typed.toLowerCase(), cand = planNames().find(n => n.length > typed.length && n.toLowerCase().startsWith(k));
+      if (cand) { t.value = typed + cand.slice(typed.length); try { t.setSelectionRange(typed.length, cand.length); } catch { /* ignorar */ } }
+    }
     const m = planMemory(t.value), old = f.querySelector('.mem-hint'); if (old) old.remove();
     if (m) {
       const st = f.start || f.time, HM = /^\d\d:\d\d$/;
-      if (m.len > 0 && st && HM.test(st.value) && !f.dataset.manual) { const e = toMin(st.value) + m.len; if (e <= 1439) { f.end.value = fmtMin(e); f.dataset.len = m.len; } }
-      if (f.cost && !f.cost.dataset.touched && m.cost) f.cost.value = String(m.cost).replace('.', ',');
-      if (f.cat && !f.cat.dataset.touched && m.cat) f.cat.value = m.cat;
+      if (m.len > 0 && st && HM.test(st.value) && !f.dataset.manual) { const e2 = toMin(st.value) + m.len; if (e2 <= 1439) { f.end.value = fmtMin(e2); f.dataset.len = m.len; } }
+      if (f.cost && !f.cost.dataset.touched && m.cost) { f.cost.value = String(m.cost).replace('.', ','); f.cost.dataset.auto = '1'; }
+      if (f.cat && !f.cat.dataset.touched && m.cat) { f.cat.value = m.cat; f.cat.dataset.auto = '1'; }
       const h = document.createElement('p'); h.className = 'mem-hint span-all muted tiny';
       h.innerHTML = `<span>Como la última vez:</span> <b>${dur(m.len)}</b>${m.cost ? ` · <b>${eur(m.cost)}</b>` : ''}${m.cat ? ` · <b>${esc(m.cat)}</b>` : ''}`;
       f.appendChild(h);
+    } else {
+      if (f.cost && f.cost.dataset.auto) { f.cost.value = ''; delete f.cost.dataset.auto; }
+      if (f.cat && f.cat.dataset.auto) { f.cat.value = ''; delete f.cat.dataset.auto; }
     }
   }
-  if (f && (t.name === 'cost' || t.name === 'cat') && (f.id === 'event-form' || f.dataset.form === 'slot-form')) t.dataset.touched = '1';
+  if (f && (t.name === 'cost' || t.name === 'cat') && (f.id === 'event-form' || f.dataset.form === 'slot-form')) t.dataset.touched = '1'; delete t.dataset.auto;
   if (!f || f.id !== 'activity-form') return;
   if (t.name === 'name' && !ui.editActivity) applyHobbyHint(f);
   else if (['minutes', 'energy', 'stack', 'tags', 'goal'].includes(t.name)) f.dataset['t' + t.name] = '1';
@@ -113,7 +122,7 @@ function openCapture() {
   el.innerHTML = `<div class="capture-card" role="dialog" aria-modal="true" aria-label="Apuntar"><form id="capture-form">
     <h2>Apuntar</h2>
     <textarea class="field" name="text" rows="4" placeholder="Una cosa por línea" required aria-label="Qué quieres apuntar"></textarea>
-    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="task" checked> Tarea</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label><label class="chip"><input type="radio" name="kind" value="note"> Post-it</label><label class="chip"><input type="radio" name="kind" value="list"> Lista</label></div>
+    <div class="cap-kind" role="radiogroup" aria-label="Qué es"><label class="chip active"><input type="radio" name="kind" value="task" checked> Tarea</label><label class="chip"><input type="radio" name="kind" value="note"> Post-it</label><label class="chip"><input type="radio" name="kind" value="list"> Lista</label><label class="chip"><input type="radio" name="kind" value="exp"> Gasto</label></div>
     <div class="cap-space"><label class="fld"><span>Categoría</span><select name="space" aria-label="Categoría de la tarea">${taskSpaceOptions()}</select></label></div>
     <div class="cap-cat" hidden><label class="fld"><span>Categoría</span>${catSelect('')}</label><small class="muted">Una línea por gasto, con el importe al final: «café 2,50».</small></div>
     <div class="cap-color" hidden><label class="fld"><span>Color</span><select name="ncolor" aria-label="Color del post-it">${NOTE_COLORS.map(c => `<option value="${c}">${NOTE_NAMES[c]}</option>`).join('')}</select></label><label class="fld"><span>Categoría</span><input class="field" name="ncat" list="cap-note-cats" maxlength="30" placeholder="Opcional" autocomplete="off"><datalist id="cap-note-cats">${noteCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label></div>

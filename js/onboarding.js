@@ -143,7 +143,6 @@ function renderHome() {
       <h2>${first ? 'Un rato para ti' : 'Sin huecos por hoy'}</h2>
       ${first ? gapHtml(first) + (rest.length ? `<details class="sugg-more other-gaps"><summary>Otros huecos de hoy (${rest.length})</summary>${rest.map(gapHtml).join('')}</details>` : '') : '<div class="empty">No quedan huecos libres hoy. Disfruta lo que ya tienes en la agenda.</div>'}
     </section>
-    ${recapCard()}
     ${showSignin() ? `<section class="panel suggestion signin-card">
       <div><p class="eyebrow">TUS DATOS, EN TODAS PARTES</p><h2>Entra para no perder nada</h2>
         <p class="muted">Con tu cuenta (Google o correo), tus tareas y planes se guardan y se sincronizan entre tu móvil y tu ordenador.</p></div>

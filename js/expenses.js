@@ -21,7 +21,7 @@ function expRows(ym) {
   const rows = [];
   data.plan.forEach(p => { if (p.cost > 0 && String(p.date).startsWith(ym)) rows.push({ src: 'plan', id: p.id, date: p.date, amount: p.cost, cat: p.cat || 'Otros', note: p.text, done: !!p.done }); });
   data.expenses.forEach(x => { if (String(x.date).startsWith(ym)) rows.push({ src: 'manual', id: x.id, date: x.date, amount: x.amount, cat: x.cat || 'Otros', note: x.note || '' }); });
-  return rows.sort((a, b) => b.date.localeCompare(a.date));
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 function expRow(r) {
   if (same(ui.editExp, r.id)) return `<form class="exp-edit" data-form="exp-edit-form" data-id="${esc(r.id)}" data-src="${r.src}">
@@ -32,19 +32,20 @@ function expRow(r) {
   return `<div class="exp-row${sp ? '' : ' planned'}"><time>${esc(fmtDate(r.date))}</time><span class="exp-note">${esc(r.note || r.cat)}${r.src === 'plan' ? ' <small class="muted">· de tu agenda</small>' : ''}${sp ? '' : ' <small class="muted">· previsto</small>'}</span><span class="chip exp-cat" style="--bc:${expColor(r.cat)}">${esc(r.cat)}</span><b class="exp-amt">${eur(r.amount)}</b>
     <button class="icon-btn" data-act="edit-exp" data-id="${esc(r.id)}" aria-label="Editar gasto">✎</button><button class="icon-btn" data-act="${r.src === 'manual' ? 'del-exp' : 'exp-clear-plan'}" data-id="${esc(r.id)}" aria-label="${r.src === 'manual' ? 'Borrar gasto' : 'Quitar el gasto de este plan'}">×</button></div>`;
 }
+const expFormHtml = () => `<form id="exp-form" class="exp-form"><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>`;
 function expensesPanel() {
-  const m = new Date(); m.setDate(1); m.setMonth(m.getMonth() + Math.min(0, ui.expMonth || 0));
+  const m = new Date(); m.setDate(1); m.setMonth(m.getMonth() + (ui.expMonth || 0));
   const ym = ymd(m).slice(0, 7), rows = expRows(ym);
   const spent = rows.filter(isSpent).reduce((a, r) => a + r.amount, 0), planned = rows.filter(r => !isSpent(r)).reduce((a, r) => a + r.amount, 0);
   const by = {}; rows.forEach(r => { by[r.cat] = (by[r.cat] || 0) + r.amount; });
   const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
   const title = m.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  return `<section class="panel exp-panel" id="exp-panel"><div class="section-head"><div><h2>Gastos</h2><p class="muted tiny">${esc(title)}</p></div>
-      <div class="week-nav"><button class="icon-btn" data-act="exp-prev" aria-label="Mes anterior">‹</button><button class="text-button" data-act="exp-now">Este mes</button><button class="icon-btn" data-act="exp-next" aria-label="Mes siguiente"${(ui.expMonth || 0) >= 0 ? ' disabled' : ''}>›</button></div></div>
+  return `<section class="panel exp-panel" id="exp-panel"><div class="section-head"><div><h2>Gastos</h2></div>
+</div>
+    <div class="week-nav hab-nav"><button class="icon-btn" data-act="exp-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(title)}</strong><button class="icon-btn" data-act="exp-next" aria-label="Mes siguiente">›</button></div>
     <div class="recap-grid exp-totals"><div class="stat"><b>${eur(spent)}</b><span>gastado</span></div>${planned ? `<div class="stat"><b>${eur(planned)}</b><span>previsto</span></div>` : ''}</div>
     ${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : ''}
-    <form id="exp-form" class="exp-form"><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>
-    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Todavía no has apuntado nada este mes. Apunta un gasto aquí, con ＋, o añade un precio a un plan de tu agenda.</p>'}</div>
+    <div class="exp-list">${rows.map(expRow).join('') || '<p class="empty">Todavía no has apuntado nada este mes. Pulsa ＋ Nuevo gasto, o añade un precio a un plan de tu agenda.</p>'}</div>
     <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p></section>`;
 }
 const PLAN_ICON = { task: '☷', hobby: '✧', rest: '☾' };

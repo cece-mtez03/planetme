@@ -128,7 +128,7 @@ function calPanel() {
     return `<section class="panel cal-panel" id="cal-panel"><p class="eyebrow">AÑADIR EN ${esc(parseYmd(ds).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase())}</p>
       <h2>Hueco libre ${fmtMin(ss)}–${fmtMin(ee)}</h2>
       <form data-form="slot-form" class="form-grid">
-        <label class="fld span2"><span>¿Qué quieres poner?</span><input class="field" name="name" placeholder="Ej. Dentista, comer con mamá…" list="plan-names" autocomplete="off" required>${planNamesList()}</label>
+        <label class="fld span2"><span>¿Qué quieres poner?</span><input class="field" name="name" placeholder="Ej. Dentista, comer con mamá…" autocomplete="off" required></label>
         <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${fmtMin(ss)}" required></label>
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${fmtMin(end)}" required></label>
         <label class="fld span2"><span>Tipo</span><select name="kind"><option value="plan">Plan solo este día</option><option value="routine">Rutina que se repite (comida, gimnasio…)</option><option value="work">Trabajo que se repite</option></select></label>
@@ -163,6 +163,15 @@ function calPanel() {
   }
   return '';
 }
+const PLAN_FORM = () => `
+<form id="event-form" class="form-row">
+        <input class="field" name="name" placeholder="Nombre del plan" autocomplete="off" required>
+        ${costFields({})}
+        <input class="field" name="date" type="date" value="${today()}" required>
+        <input class="field" name="time" type="time" value="17:00" required aria-label="Desde">
+        <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">
+        <button class="primary">Añadir</button>
+      </form>`;
 function renderCalendar() {
   const ts = today();
   const monday = mondayOf(new Date()); monday.setDate(monday.getDate() + ui.weekOffset * 7);
@@ -195,25 +204,17 @@ function renderCalendar() {
       </div>
     </section>`;
   const plansHtml = `
-    <section class="panel">
-      <h2>Añadir un plan</h2>
-      <form id="event-form" class="form-row">
-        <input class="field" name="name" placeholder="Nombre del plan" list="plan-names" autocomplete="off" required>${planNamesList()}
-        ${costFields({})}
-        <input class="field" name="date" type="date" value="${ts}" required>
-        <input class="field" name="time" type="time" value="17:00" required aria-label="Desde">
-        <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">
-        <button class="primary">Añadir</button>
-      </form>
+    <section class="panel plans-head">
+      <div class="section-head"><div><h2>Mis planes</h2></div><button type="button" class="primary small" data-act="add-open" data-id="plans">＋ Nuevo plan</button></div>
       <div class="week-nav hab-nav"><button class="icon-btn" data-act="plan-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(pTitle)}</strong><button class="icon-btn" data-act="plan-next" aria-label="Mes siguiente">›</button></div>
       <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
         <div class="pc-when"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('es-ES', { weekday: 'short' }))}</small><em>${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</em></div>
         <div class="pc-main"><strong>${esc(e.name)}</strong>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span>` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small>` : ''}</div>
-        <div class="pc-act"><a class="icon-btn" href="${esc(gcalLink(e))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
+        <div class="pc-act"><a class="icon-btn" href="${esc(gcalLink(e))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>${e.isPlan ? `<button class="icon-btn" data-act="plan-dup" data-id="${esc(e.id)}" aria-label="Duplicar plan" title="Duplicar plan">⧉</button><button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
     </section>`;
   const tab = ['planes', 'habitos'].includes(ui.calTab) ? ui.calTab : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Agenda">${[['semana', 'Calendario'], ['planes', 'Planes'], ['habitos', 'Hábitos']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
-  $('#app').innerHTML = head('Mi agenda') + seg + (tab === 'habitos' ? habitsView() : tab === 'planes' ? plansHtml + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
+  $('#app').innerHTML = head('Mi agenda') + seg + (tab === 'habitos' ? habitsView() : tab === 'planes' ? plansHtml + addPanel('plans', PLAN_FORM()) + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
 }
 
 /* ---------- Importar .ics ---------- */

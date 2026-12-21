@@ -8,7 +8,6 @@ function planMemory(name) {
   if (!hit) return null;
   return { name: hit.text.trim(), len: toMin(hit.end) - toMin(hit.start), cost: hit.cost || 0, cat: hit.cat || '' };
 }
-const planNamesList = () => `<datalist id="plan-names">${planNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 const forms = {
   'email-auth-form': async f => {
     const L = window.LifeSync; if (!L) return;
@@ -63,8 +62,9 @@ const forms = {
     const sn = f.space.value.trim(); let sp = sn && data.spaces.find(x => norm(x.name) === norm(sn));
     if ((sp && taskCatHidden(sp.id)) || (!sp && (!sn || norm(sn) === norm(generalName())) && taskCatHidden(''))) { alert('Esa categoría está oculta en Mis tareas. Elige otra, o vuelve a mostrarla en Ajustes → Categorías.'); return; }
     if (sn && !sp && norm(sn) !== norm(generalName())) { sp = { id: uid(), name: sn, work: WORK_RE.test(sn) }; data.spaces.push(sp); }
-    data.tasks.push({ id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: sp ? sp.id : '', minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' });
-    save(); render();
+    const nt = { id: uid(), name: f.name.value.trim(), date: f.date.value, spaceId: sp ? sp.id : '', minutes: +f.minutes.value || 0, priority: f.priority.value, done: false, repeat: f.repeat ? f.repeat.value : '' };
+    if (f.withsubs && f.withsubs.checked) { nt.withSubs = true; ui.taskSubs = nt.id; }
+    data.tasks.push(nt); save(); render();
   },
   'purge-form': f => { data.settings.purgeDays = +f.days.value || 0; ui.purged = ''; save(); render(); toast(data.settings.purgeDays ? 'Las completadas antiguas se borrarán solas ✓' : 'No se borrará nada ✓'); },
   'dayoff-form': f => {
@@ -139,6 +139,8 @@ const forms = {
   'task-edit-form': f => {
     const t = byId(data.tasks, f.dataset.id); if (!t) return;
     Object.assign(t, { name: f.name.value.trim(), date: f.nodate.checked ? '' : f.date.value, spaceId: f.space.value, minutes: +f.minutes.value || 0, priority: f.priority.value, repeat: f.repeat ? f.repeat.value : '' });
+    if (f.withsubs && f.withsubs.checked) { if (!t.withSubs && !(t.subs || []).length) ui.taskSubs = t.id; t.withSubs = true; }
+    else if (f.withsubs) { if ((t.subs || []).length && !confirm('Se borrarán las subtareas de esta tarea. ¿Seguir?')) return; delete t.withSubs; t.subs = []; if (same(ui.taskSubs, t.id)) ui.taskSubs = null; }
     ui.editTask = null; save(); render();
   },
   'space-edit-form': f => {

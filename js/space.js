@@ -99,7 +99,7 @@ function listCard(l) {
     ${l.items.map(i => `<div class="list-item${i.done ? ' done' : ''}"><input type="checkbox" data-listitem="${id}|${esc(i.id)}"${i.done ? ' checked' : ''} aria-label="${esc(i.text)}"><span>${esc(i.text)}</span><button class="icon-btn" data-act="list-item-del" data-id="${id}|${esc(i.id)}" aria-label="Quitar">×</button></div>`).join('')}
     <form data-form="list-item-form" data-id="${id}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${id}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${id}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small">＋</button></form>${ideasHtml}</article>`;
 }
-function renderExpenses() { $('#app').innerHTML = head('Mis gastos') + expensesPanel(); }
+function renderExpenses() { $('#app').innerHTML = headBar('Mis gastos', 'expenses', 'Nuevo gasto', '') + addPanel('expenses', expFormHtml()) + expensesPanel(); }
 function renderLists() {
   const cats = [...new Set(data.lists.map(listCatOf))].sort((a, b) => (!a - !b) || a.localeCompare(b));
   const named = cats.filter(Boolean);
@@ -145,7 +145,7 @@ const HELP = [
   ['Ajustes y datos', ['Categorías: edítalas, únelas, elimínalas y elige su color en Ajustes → Categorías. Son las mismas en toda la app.', 'Exporta o importa una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.', 'A la hora que elijas, Mi día te invita a descansar (Ajustes → Preferencias).']]
 ];
 const helpPanel = () => `<section class="panel"><h2>Cómo funciona Planet Me</h2><p class="muted tiny">Toca un apartado para ver lo esencial.</p><div class="help-list">${HELP.map(([t, l], i) => `<details${i === 0 ? ' open' : ''}><summary>${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div></section>`;
-const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['cats', 'Categorías', 'Tareas, planes, gastos y hobbies'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
+const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['tasks', 'Mis tareas', 'Cómo verlas y en qué orden'], ['hobbies', 'Mis hobbies', 'Cómo verlos y sus categorías'], ['progress', 'Mi progreso', 'Qué secciones ves arriba'], ['cats', 'Categorías', 'Tareas, planes, gastos y hobbies'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
 function dayCatsPanel() {
   const cats = orderedCats(), hid = data.settings.hideCats || [];
   if (cats.length < 2) return '';
@@ -179,7 +179,7 @@ function settingsSection(k) {
     <section class="panel"><h2>Copia de seguridad</h2>
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
-    <section class="panel"><h2>Copias automáticas</h2><p class="muted tiny">Este dispositivo guarda una copia al día y otra antes de cada fusión con la nube. Si algo desaparece, restaura una.</p>
+    <section class="panel"><h2>Copias automáticas</h2><div class="card-actions"><button type="button" class="primary small" data-act="snap-now">Hacer copia ahora</button></div><p class="muted tiny">Este dispositivo guarda una copia al día y otra antes de cada fusión con la nube. Si algo desaparece, restaura una.</p>
       ${snapList().length ? `<ul class="snap-list">${[...snapList()].reverse().map(x => { let n = 0; try { const o = JSON.parse(x.json); n = (o.tasks || []).length; } catch { /* ignorar */ } return `<li><div><b>${new Date(x.t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><small><span>${esc(x.why)}</span> · <span>${n} tareas</span></small></div><button type="button" class="text-button" data-act="snap-restore" data-id="${x.t}">Restaurar</button></li>`; }).join('')}</ul>` : '<p class="empty">Aún no hay copias.</p>'}</section>
     <section class="panel"><h2>Tus datos son tuyos</h2>
       <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
@@ -187,10 +187,6 @@ function settingsSection(k) {
       <div class="theme-grid lang-grid">${[['es', 'Español'], ['en', 'English']].map(([id, n]) => `<button type="button" class="theme-card${LANG === id ? ' on' : ''}" data-act="set-lang" data-id="${id}" aria-pressed="${LANG === id}"><b>${n}</b></button>`).join('')}</div></section>
     <section class="panel"><h2>Tema</h2>
       <div class="theme-grid">${[...Object.keys(THEMES), 'auto'].map(id => { const cur = (data.settings.theme || 'galaxia') === id, tk = themeTokens(id === 'auto' ? seasonOf(new Date()) : id, false), th = THEMES[id] || { name: 'Según la estación', note: 'Cambia sola con el año' }; return `<button type="button" class="theme-card${cur ? ' on' : ''}" data-act="set-theme" data-id="${id}" aria-pressed="${cur}"><span class="theme-sw"><i style="background:${tk['--g1']}"></i><i style="background:${tk['--g3']}"></i><i style="background:${tk['--accent']}"></i><i style="background:${tk['--butter']}"></i></span><b>${th.name}</b><small>${th.note}</small></button>`; }).join('')}</div></section>
-    <section class="panel"><h2>Cómo ver mis hobbies</h2>
-      <div class="theme-grid lang-grid">${[['shelf', 'Estantería'], ['list', 'Lista']].map(([id, n]) => `<button type="button" class="theme-card${hobbyView() === id ? ' on' : ''}" data-act="hview" data-id="${id}" aria-pressed="${hobbyView() === id}"><b>${n}</b></button>`).join('')}</div></section>
-    <section class="panel"><h2>Cómo ver mis tareas</h2>
-      <div class="theme-grid lang-grid">${[['spaces', 'Por categoría'], ['days', 'Por día']].map(([id, n]) => `<button type="button" class="theme-card${ui.taskView === id ? ' on' : ''}" data-act="task-view" data-id="${id}" aria-pressed="${ui.taskView === id}"><b>${n}</b></button>`).join('')}</div></section>
     <section class="panel"><h2>Aspecto</h2>
       <form id="theme-form" class="form-row"><select name="mode" aria-label="Aspecto">${[['auto', 'Automático (según la hora)'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k2, n]) => `<option value="${k2}"${(data.settings.mode || 'auto') === k2 ? ' selected' : ''}>${n}</option>`).join('')}</select></form></section>`;
   if (k === 'prefs') return `<section class="panel"><h2>Aviso para descansar</h2>
@@ -199,6 +195,16 @@ function settingsSection(k) {
       <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
     <section class="panel"><h2>Precios</h2>
       <form id="exp-settings-form" class="form-row"><label class="check"><input type="checkbox" name="prices"${showPrice() ? ' checked' : ''}> Mostrar el precio de los planes en Mi día y en Mis planes</label><button class="primary small">Guardar</button></form></section>`;
+  if (k === 'tasks') return `<section class="panel"><h2>Cómo ver mis tareas</h2>
+      <div class="theme-grid lang-grid">${[['spaces', 'Por categoría'], ['days', 'Por día']].map(([id, n]) => `<button type="button" class="theme-card${ui.taskView === id ? ' on' : ''}" data-act="task-view" data-id="${id}" aria-pressed="${ui.taskView === id}"><b>${n}</b></button>`).join('')}</div></section>
+    <section class="panel"><h2>Orden de las categorías</h2><p class="muted tiny">Arrastra ⋮⋮ para elegir en qué orden aparecen en Mis tareas. Para ocultar o cambiar colores, ve a <button type="button" class="text-button" data-act="open-cats">Categorías</button>.</p>
+      <div class="ord-list" data-ro="spaces">${orderedSpaces().map(sp => `<div class="ord-row" data-ro-item="${esc(sp.id)}" style="--cc:${spaceColor(sp)}"><span class="grip" data-ro-grip aria-label="Arrastrar">⋮⋮</span><i class="cat-dot"></i><b>${esc(sp.name)}</b>${moveBtns()}</div>`).join('')}</div>
+      <div class="card-actions"><button type="button" class="text-button" data-act="space-az">Orden A–Z</button></div></section>`;
+  if (k === 'hobbies') return `<section class="panel"><h2>Cómo ver mis hobbies</h2>
+      <div class="theme-grid lang-grid">${[['shelf', 'Estantería'], ['list', 'Lista']].map(([id, n]) => `<button type="button" class="theme-card${hobbyView() === id ? ' on' : ''}" data-act="hview" data-id="${id}" aria-pressed="${hobbyView() === id}"><b>${n}</b></button>`).join('')}</div></section>
+    <section class="panel"><h2>Categorías de hobbies</h2><p class="muted tiny">Orden, colores y categorías visibles.</p><div class="card-actions"><button type="button" class="primary small" data-act="open-cats">Gestionar categorías</button></div></section>`;
+  if (k === 'progress') return `<section class="panel"><h2>Qué ves arriba en Mi progreso</h2><p class="muted tiny">Lo que desmarques pasa a «Más estadísticas».</p>
+      <div class="theme-grid lang-grid">${PROG_SECS.map(([id, n]) => `<button type="button" class="theme-card${progTop(id) ? ' on' : ''}" data-act="prog-top" data-id="${id}" aria-pressed="${progTop(id)}"><b>${n}</b></button>`).join('')}</div></section>`;
   if (k === 'cats') return catsPanel();
   if (k === 'guide') return helpPanel();
   if (k === 'intro') return `<section class="panel"><h2>Repasar la configuración inicial</h2><p class="muted">Vuelve a elegir tu perfil, tu horario y tus categorías. No borra nada.</p>

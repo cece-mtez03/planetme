@@ -309,7 +309,11 @@ function render() {
   if (ui.purged !== today()) { ui.purged = today(); if (purgeDone()) save(); }
   if (autoDonePlans()) save();
   $$('.nav').forEach(b => b.classList.toggle('active', !!(b.dataset.view === ui.view || (NAV_GROUPS[ui.view] && b.dataset.view === NAV_GROUPS[ui.view]))));
+  const fb = $('#fab'); if (fb) fb.hidden = ui.view !== 'today';
   ({ today: renderHome, tasks: renderTasks, calendar: renderCalendar, brain: renderBrain, lists: renderLists, tracker: renderProgress, sky: renderProgress, space: renderSpace, expenses: renderExpenses, settings: renderSettings }[ui.view] || renderHome)();
   if (NAV_GROUPS[ui.view]) { const h = $('#app > .view-title'); h ? h.insertAdjacentHTML('afterend', groupSeg()) : $('#app').insertAdjacentHTML('afterbegin', groupSeg()); }
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;
+/* cabecera común: título, ＋ para añadir (abre el formulario justo debajo) y ⚙ con los ajustes de la pestaña */
+const headBar = (t, add, label, sec) => `<div class="title-row"><h1 class="view-title">${t}</h1><div class="page-bar">${add ? `<button type="button" class="primary small add-top" data-act="add-open" data-id="${add}">＋ ${label}</button>` : ''}${sec ? `<button type="button" class="icon-btn gear" data-act="tab-settings" data-id="${sec}" aria-label="Ajustes de esta pestaña" title="Ajustes de esta pestaña">⚙</button>` : ''}</div></div>`;
+const addPanel = (id, inner) => ui.addOpen === id ? `<section class="panel add-panel" id="add-panel">${inner}<div class="form-actions"><button type="button" class="text-button" data-act="add-close">Cancelar</button></div></section>` : '';

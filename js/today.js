@@ -21,6 +21,7 @@ function taskEditForm(t) {
       <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha" oninput="this.form.nodate.checked=!this.value">
       <label class="check"><input type="checkbox" name="nodate"${t.date ? '' : ' checked'} onchange="if(this.checked)this.form.date.value=''"> Sin fecha</label>
       ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}${repeatSelect(t.repeat)}
+      <label class="check"><input type="checkbox" name="withsubs"${(t.subs || []).length || t.withSubs ? ' checked' : ''}> Con subtareas</label>
     </div>
     <div class="card-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
   </form></div>`;
@@ -86,7 +87,7 @@ function taskRow(t, showSpace = true, mv = false) {
     + (t.done && +t.actual > 0 ? `<span class="meta-t work">Tardaste ${dur(t.actual)}</span>` : '')
     + (sp && showSpace ? `<span class="pill" style="background:${spaceColor(sp)}">${esc(sp.name)}</span>` : '')
     + (t.date ? `<span class="meta-t">${fmtDate(t.date)}</span>` : '')
-    + ((t.subs || []).length ? `<button type="button" class="meta-t sub-chip" data-act="task-subs" data-id="${esc(t.id)}" aria-expanded="${same(ui.taskSubs, t.id)}" aria-label="Subtareas">☑ ${t.subs.filter(x => x.done).length}/${t.subs.length}</button>` : '')
+    + ((t.subs || []).length || t.withSubs ? `<button type="button" class="meta-t sub-chip" data-act="task-subs" data-id="${esc(t.id)}" aria-expanded="${same(ui.taskSubs, t.id)}" aria-label="Subtareas">☑ ${(t.subs || []).filter(x => x.done).length}/${(t.subs || []).length}</button>` : '')
     + (t.repeat ? `<span class="meta-t" title="Se repite">↻ ${(REPEATS.find(r => r[0] === t.repeat) || [0, ''])[1].toLowerCase()}</span>` : '');
   const canPlan = !t.done && (ui.view === 'today' || ui.view === 'tasks'), open = same(ui.taskMenu, t.id);
   return `${taskRowMain(t, sp, meta, canPlan, open, mv)}${same(ui.taskSubs, t.id) ? subsPanel(t) : ''}`;
@@ -96,10 +97,12 @@ function subsPanel(t) {
     <form data-form="sub-form" data-id="${esc(t.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir subtarea…" required autocomplete="off" aria-label="Nueva subtarea"><button class="primary small" aria-label="Añadir subtarea">+</button></form></div>`;
 }
 function taskRowMain(t, sp, meta, canPlan, open, mv) {
-  return `<div class="item task-item"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
+  const tasksView = ui.view === 'tasks', g = t.date ? `<a class="icon-btn" href="${esc(gcalLink({ name: t.name, date: t.date, time: '', end: '', allDay: true }))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>` : '';
+  const acts = tasksView ? `${canPlan ? `<button class="icon-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦</button>` : ''}${g}<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea" title="Editar tarea">✎</button><button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea" title="Eliminar tarea">×</button>`
+    : (canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : '');
+  return `<div class="item task-item"${mv ? ` data-ro-item="${esc(t.id)}"` : ''}>${mv ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' : ''}<input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
-    <div class="task-acts">${mv ? '<span class="ro-btns tk-mv"><button type="button" class="ro-btn" data-act="task-move" data-dir="-1" data-id="' + esc(t.id) + '" aria-label="Subir tarea">▲</button><button type="button" class="ro-btn" data-act="task-move" data-dir="1" data-id="' + esc(t.id) + '" aria-label="Bajar tarea">▼</button></span>' : ''}${canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : ''}<button class="icon-btn more-btn" data-act="task-menu" data-id="${esc(t.id)}" aria-label="Más acciones" aria-expanded="${open}">⋯</button></div></div>
-    ${open ? `<div class="task-menu">${canPlan ? `<button class="text-button tp-slow" data-act="task-plan" data-id="${esc(t.id)}">▦ Agenda</button><button class="text-button" data-act="task-work" data-id="${esc(t.id)}">＋ Avancé</button>` : ''}${!t.done ? `<button class="text-button" data-act="task-subs" data-id="${esc(t.id)}">☑ Subtareas</button>` : ''}${ui.view === 'tasks' ? `<button class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>` : ''}<button class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>` : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
+    <div class="task-acts">${acts}</div></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
 const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -126,7 +129,8 @@ function unspawnRepeat(t) {
 const REST_STARTERS = [['Dar un paseo', 30], ['Escuchar música', 20], ['Ver una serie sin pensar', 45], ['Tomar un té con calma', 15], ['Siesta corta', 20]];
 const reorderApply = {
   cats: ids => { data.settings.catOrder = ids; data.settings.catCustom = true; },
-  spaces: ids => { data.settings.spaceOrder = ids; data.settings.spaceCustom = true; }
+  spaces: ids => { data.settings.spaceOrder = ids; data.settings.spaceCustom = true; },
+  tasks: ids => { ids.forEach((id, i) => { const t = byId(data.tasks, id); if (t) t.ord = i; }); }
 };
 const moveBtns = () => '<span class="ro-btns"><button type="button" class="ro-btn" data-act="ro-move" data-dir="-1" aria-label="Subir">▲</button><button type="button" class="ro-btn" data-act="ro-move" data-dir="1" aria-label="Bajar">▼</button></span>';
 const MAX_CARDS = 6; // tarjetas a la vista por hueco (descanso incluido)

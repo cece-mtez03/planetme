@@ -177,10 +177,11 @@ function renderBrain() {
   const sortNote = data.settings.catCustom ? '<button class="text-button" data-act="cat-az">Volver al orden A–Z</button>' : '';
   const shelf = hobbyView() === 'shelf';
   const groups = shelf ? '' : stacks.map(c => hobbyBlock(c, edit)).join('');
-  $('#app').innerHTML = head('Mis hobbies') + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
+  $('#app').innerHTML = headBar('Mis hobbies', 'hobbies', 'Nuevo hobby', 'hobbies') + addPanel('hobbies', `<div id="activity-form-panel">${hobbyAddForm(v, stacks)}</div>`) + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
     ${sortNote && !shelf ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
-    ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}
-    <section class="panel" id="activity-form-panel">
+    ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}`;
+}
+const hobbyAddForm = (v, stacks) => `
       <form id="activity-form" class="form-row mini hobby-add" autocomplete="off">
         <div class="add-line"><input class="field" name="name" placeholder="Nuevo hobby… (Ej. Hacer un puzzle)" value="${esc(v.name)}" required aria-label="Nuevo hobby"><button class="primary" aria-label="Añadir hobby">+</button></div>
         <div class="mini-row"><input class="field cat-in" name="stack" list="stack-list" placeholder="Categoría" value="${esc(v.stack)}" required aria-label="Categoría">
@@ -189,9 +190,8 @@ function renderBrain() {
           <select name="energy" aria-label="Energía">${ENERGY.map(x => `<option value="${esc(x)}"${x === v.energy ? ' selected' : ''}>Energía ${esc(x.toLowerCase())}</option>`).join('')}</select>
           <input class="field num" name="goal" type="number" min="0" max="14" placeholder="Veces/sem." value="${goalOf(v) || ''}" aria-label="Veces por semana (opcional)" title="Veces por semana (opcional)"></div>
         <p class="hint" id="hobby-hint" aria-live="polite"></p>
-      </form>
-    </section>`;
-}
+      </form>`;
+
 function autoSlot(len) { // primer rato de hoy, desde ahora, donde cabe sin pisar nada
   const n = new Date(); let c = Math.ceil(Math.max(n.getHours() * 60 + n.getMinutes(), toMin(data.settings.dayStart)) / 5) * 5; const end = toMin(data.settings.dayEnd);
   for (let i = 0; i < 60 && c + len <= end; i++) { const hit = dayInfo(today()).blocks.find(b => c < b.e && c + len > b.s); if (!hit) return c; c = Math.ceil(hit.e / 5) * 5; }
