@@ -16,6 +16,13 @@ service cloud.firestore {
         && request.resource.data.json is string
         && request.resource.data.json.size() < 900000;
     }
+    // Fotos de tickets (una por documento, ya comprimidas), con las mismas condiciones.
+    match /users/{userId}/tickets/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+      allow create, update: if request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true
+        && request.resource.data.img is string
+        && request.resource.data.img.size() < 700000;
+    }
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

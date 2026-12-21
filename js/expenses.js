@@ -173,9 +173,18 @@ const tkDB = () => new Promise((res, rej) => { const q = indexedDB.open('planetm
 const tkPut = (id, blob) => tkDB().then(db => new Promise((res, rej) => { const t = db.transaction('img', 'readwrite'); t.objectStore('img').put(blob, String(id)); t.oncomplete = res; t.onerror = () => rej(t.error); }));
 const tkGet = id => tkDB().then(db => new Promise(res => { const q = db.transaction('img').objectStore('img').get(String(id)); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null);
 const tkDel = id => tkDB().then(db => { db.transaction('img', 'readwrite').objectStore('img').delete(String(id)); }).catch(() => {});
-function tkShrink(file, max = 1280) { // reduce la foto para que ocupe poco (≈150–300 KB)
+const tkCloud = () => window.LifeSync && window.LifeSync.state && window.LifeSync.state.user ? window.LifeSync : null;
+const blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+const urlToBlob = u => fetch(u).then(r => r.blob());
+let tkBusy = false;
+async function tkSyncUp() { // sube a la nube los tickets guardados en este dispositivo que aún no están
+  const L = tkCloud(); if (!L || tkBusy) return; tkBusy = true;
+  try { for (const x of data.expenses.filter(e => e.ticket && !e.tkCloud)) { const b = await tkGet(x.id); if (!b) continue; if (await L.putTicket(x.id, await blobToUrl(b))) { x.tkCloud = true; save(); } } } finally { tkBusy = false; }
+}
+window.addEventListener('lifesync', () => { setTimeout(tkSyncUp, 600); });
+function tkShrink(file, max = 1100) { // reduce la foto para que ocupe poco (≈150–300 KB)
   return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', .8); };
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', .72); };
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; img.src = u; });
 }
 function parseTicket(text) { // importe total, fecha y comercio a partir del texto leído
@@ -214,9 +223,10 @@ async function tkPicked(file) {
   } catch (e) { st.textContent = pendingTicket ? 'No pude leer el ticket: escribe el importe.' : 'No se pudo usar esa foto.'; }
 }
 async function tkView(id) {
-  const blob = await tkGet(id), ov = document.createElement('div'); ov.id = 'ticket-view';
-  if (!blob) { ov.innerHTML = '<div class="tk-in"><p>Este ticket se guardó en otro dispositivo: las fotos no se sincronizan.</p><div class="tk-acts"><button class="primary small" data-tk="close">Cerrar</button></div></div>'; }
+  let blob = await tkGet(id); const L = tkCloud(), ov = document.createElement('div'); ov.id = 'ticket-view';
+  if (!blob && L) { const u = await L.getTicket(id); if (u) { blob = await urlToBlob(u); tkPut(id, blob).catch(() => {}); } }
+  if (!blob) { ov.innerHTML = '<div class="tk-in"><p>No encuentro la foto de este ticket en este dispositivo. Entra con tu cuenta (con internet) para descargarla de la nube.</p><div class="tk-acts"><button class="primary small" data-tk="close">Cerrar</button></div></div>'; }
   else { const u = URL.createObjectURL(blob); ov.dataset.url = u; ov.innerHTML = `<div class="tk-in"><img src="${u}" alt="Ticket"><div class="tk-acts"><a class="text-button" href="${u}" download="ticket.jpg">Descargar</a><button type="button" class="text-button" data-tk="del">Quitar foto</button><button class="primary small" data-tk="close">Cerrar</button></div></div>`; }
-  ov.addEventListener('click', e => { const k = e.target.closest('[data-tk]'); if (!k && e.target !== ov) return; if (k && k.dataset.tk === 'del') { if (!confirm('¿Quitar la foto de este ticket?')) return; tkDel(id); const x = byId(data.expenses, id); if (x) delete x.ticket; save(); render(); } if (ov.dataset.url) URL.revokeObjectURL(ov.dataset.url); ov.remove(); });
+  ov.addEventListener('click', e => { const k = e.target.closest('[data-tk]'); if (!k && e.target !== ov) return; if (k && k.dataset.tk === 'del') { if (!confirm('¿Quitar la foto de este ticket?')) return; tkDel(id); if (tkCloud()) tkCloud().delTicket(id); const x = byId(data.expenses, id); if (x) { delete x.ticket; delete x.tkCloud; } save(); render(); } if (ov.dataset.url) URL.revokeObjectURL(ov.dataset.url); ov.remove(); });
   document.body.appendChild(ov);
 }

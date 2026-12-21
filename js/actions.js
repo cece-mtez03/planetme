@@ -40,7 +40,7 @@ const actions = {
   'exp-now': () => { ui.expMonth = 0; render(); },
   'edit-exp': id => { ui.editExp = same(ui.editExp, id) ? null : id; render(); },
   'exp-cancel': () => { ui.editExp = null; render(); },
-  'del-exp': id => { tkDel(id); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
+  'del-exp': id => { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
   'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
   'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
   'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },

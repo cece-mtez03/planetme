@@ -7,7 +7,7 @@ const LISTS = ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'p
 
 const state = { guard: null, backups: null, backupsOk: true, configured: false, ready: false, loading: true, user: null, status: 'idle', lastSync: 0, error: '', info: '', conflict: false };
 const emit = () => window.dispatchEvent(new Event('lifesync'));
-const Sync = { state, push() {}, async signIn() {}, async signInEmail() {}, async resetPassword() {}, async resendVerification() {}, async checkVerified() {}, async signOut() {}, async resolve() {}, async deleteCloud() {} };
+const Sync = { state, push() {}, async putTicket() { return false; }, async getTicket() { return null; }, async delTicket() {}, async signIn() {}, async signInEmail() {}, async resetPassword() {}, async resendVerification() {}, async checkVerified() {}, async signOut() {}, async resolve() {}, async deleteCloud() {} };
 window.LifeSync = Sync;
 
 const app = () => window.LifeApp;
@@ -262,6 +262,11 @@ async function main() {
     else { state.guard = null; const l = JSON.parse(JSON.stringify(app().get())); l.meta = { updatedAt: Math.max(Date.now(), stamp(g.cur) + 1) }; app().apply(l); cloudStamp = stamp(g.cur); await cloudBackup(g.cur, 'previo'); await upload(true); }
     emit();
   };
+  /* Fotos de tickets: un documento por foto (JPEG ya comprimido en base64) en users/{uid}/tickets */
+  const tkRef = id => F.doc(db, 'users', state.user.uid, 'tickets', String(id));
+  Sync.putTicket = async (id, img) => { if (!ref || !state.user) return false; try { await F.setDoc(tkRef(id), { img, v: 1, updatedAt: Date.now() }); return true; } catch { return false; } };
+  Sync.getTicket = async id => { if (!ref || !state.user) return null; try { const s = await F.getDoc(tkRef(id)); return s.exists() ? (s.data().img || null) : null; } catch { return null; } };
+  Sync.delTicket = async id => { if (!ref || !state.user) return; try { await F.deleteDoc(tkRef(id)); } catch { /* sin conexión: se queda en la nube */ } };
   Sync.listBackups = async () => {
     if (!ref) return; state.backups = null; emit();
     try { const all = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); state.backups = all.docs.map(x => ({ id: x.id, updatedAt: (x.data() || {}).updatedAt || 0 })).sort((a, b) => b.id.localeCompare(a.id)); state.backupsOk = true; }
@@ -295,6 +300,7 @@ async function main() {
   Sync.deleteCloud = async () => {
     if (!ref) return;
     stopListening(); clearTimeout(timer);
+    try { const ts = await F.getDocs(F.collection(db, 'users', state.user.uid, 'tickets')); for (const d of ts.docs) await F.deleteDoc(d.ref); } catch { /* sin fotos o sin reglas */ }
     try { await F.deleteDoc(ref); } catch (e) { state.error = friendlyDb(e); emit(); listen(); return; }
     ref = null;
     try { localStorage.removeItem(UID_KEY); } catch { /* ignorar */ }
