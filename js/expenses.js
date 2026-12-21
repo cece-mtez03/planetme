@@ -32,7 +32,7 @@ function expRow(r) {
   return `<div class="exp-row${sp ? '' : ' planned'}${r.inc ? ' inc' : ''}"><time>${esc(fmtDate(r.date))}</time><span class="exp-note">${esc(r.note || r.cat)}${r.src === 'plan' ? ' <small class="muted">· de tu agenda</small>' : ''}${sp ? '' : ' <small class="muted">· previsto</small>'}</span><span class="chip exp-cat" style="--bc:${expColor(r.cat)}">${esc(r.cat)}</span><b class="exp-amt">${eur(r.amount)}</b>
     ${r.ticket ? `<button class="icon-btn" data-act="ticket-view" data-id="${esc(r.id)}" aria-label="Ver ticket" title="Ver ticket">🧾</button>` : ''}<button class="icon-btn" data-act="edit-exp" data-id="${esc(r.id)}" aria-label="Editar gasto">✎</button><button class="icon-btn" data-act="${r.src === 'manual' ? 'del-exp' : 'exp-clear-plan'}" data-id="${esc(r.id)}" aria-label="${r.src === 'manual' ? 'Borrar gasto' : 'Quitar el gasto de este plan'}">×</button></div>`;
 }
-const expFormHtml = () => `<form id="exp-form" class="exp-form"><div class="ticket-box"><label class="text-button file-btn tk-btn">📷 Foto del ticket<input type="file" id="tk-file" accept="image/*" capture="environment" hidden></label><span id="tk-prev"></span><span class="tk-status" id="tk-status"></span></div><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>`;
+const expFormHtml = () => `<form id="exp-form" class="exp-form"><div class="ticket-box"><label class="text-button file-btn tk-btn">📷 Foto o PDF del ticket<input type="file" id="tk-file" accept="image/*,application/pdf" hidden></label><span id="tk-prev"></span><span class="tk-status" id="tk-status"></span></div><input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros">${catSelect('')}<input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar gasto</button></form>`;
 const incFormHtml = () => `<form id="inc-form" class="exp-form"><input class="field" name="note" placeholder="De dónde (nómina, regalo…)" aria-label="Concepto"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros"><input class="field" name="date" type="date" value="${today()}" required aria-label="Día"><button class="primary small">＋ Apuntar ingreso</button></form>`;
 /* Objetivo de ahorro mensual */
 const saveGoal = () => +data.settings.saveGoal || 0;
@@ -207,15 +207,30 @@ async function tkRead(blob) {
   const T = await tkLoadOcr(), w = await T.createWorker('spa', 1, { workerPath: 'lib/tesseract/worker.min.js', corePath: 'lib/tesseract/', langPath: 'lib/tesseract/', gzip: true, workerBlobURL: false });
   try { const r = await w.recognize(blob); return parseTicket(r.data.text || ''); } finally { await w.terminate(); }
 }
+async function tkPdf(file) { // primera página como imagen + texto del PDF (si es digital)
+  const url = n => new URL('lib/pdfjs/' + n, document.baseURI).href, P = await import(url('pdf.min.mjs'));
+  P.GlobalWorkerOptions.workerSrc = url('pdf.worker.min.mjs');
+  const doc = await P.getDocument({ data: await file.arrayBuffer() }).promise;
+  let text = ''; for (let i = 1; i <= Math.min(3, doc.numPages); i++) { const tc = await (await doc.getPage(i)).getTextContent(); text += tc.items.map(t => t.str + (t.hasEOL ? '\n' : ' ')).join('') + '\n'; }
+  const pg = await doc.getPage(1), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(3, 1400 / Math.max(v0.width, v0.height)) });
+  const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: v }).promise;
+  const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', .72));
+  return { blob, text, pages: doc.numPages };
+}
 async function tkPicked(file) {
   const st = $('#tk-status'), pv = $('#tk-prev'); if (!file || !st) return;
   st.textContent = 'Preparando foto…';
   try {
-    const blob = await tkShrink(file); if (pendingTicket) URL.revokeObjectURL(pendingTicket.url);
+    let blob, txt = null, isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (isPdf) { const r = await tkPdf(file); blob = r.blob; txt = r.text; } else blob = await tkShrink(file);
+    if (pendingTicket) URL.revokeObjectURL(pendingTicket.url);
     pendingTicket = { blob, url: URL.createObjectURL(blob) };
     pv.innerHTML = `<img src="${pendingTicket.url}" alt="Ticket"><label class="check"><input type="checkbox" id="tk-keep" checked> Guardar el ticket</label>`;
     st.textContent = 'Leyendo el importe…';
-    const r = await tkRead(blob), f = $('#exp-form'); if (!f) return;
+    let r = txt && txt.trim() ? parseTicket(txt) : { total: 0 }; if (!r.total) r = await tkRead(blob);
+    const f = $('#exp-form'); if (!f) return;
     if (r.total && !f.amount.value) f.amount.value = String(r.total).replace('.', ',');
     if (r.date && r.date <= today()) f.date.value = r.date;
     if (r.shop && !f.note.value) f.note.value = r.shop;
