@@ -1391,7 +1391,7 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .bal-bar i.over{background:var(--danger,#d9776a)}
 .goal-line{display:grid;gap:6px}
 .bal-card form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.acc-grid{display:grid;grid-template-columns:minmax(220px,2fr) 3fr;gap:22px;align-items:start}
+.acc-grid{display:grid;grid-template-columns:1fr;gap:22px;align-items:start}
 @media (max-width:760px){.acc-grid{grid-template-columns:1fr}.bal-top .sv-big{font-size:34px}}
 .acc-col h3{margin:0 0 10px}
 .mv-day{margin:14px 0 4px;font:600 15px var(--hand);color:var(--muted);text-transform:capitalize}
