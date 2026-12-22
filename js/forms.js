@@ -189,8 +189,14 @@ const forms = {
   'event-form': f => {
     if (toMin(f.end.value) <= toMin(f.time.value)) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
     const np = { id: uid(), date: f.date.value, start: f.time.value, end: f.end.value, kind: 'custom', refId: '', text: f.name.value.trim(), done: false };
-    applyCost(np, f); data.plan.push(np);
-    save(); render();
+    applyCost(np, f);
+    const rep = f.rep && f.rep.value;
+    if (rep) {
+      const sid = uid(), until = f.until && f.until.value || '', horizon = until && until < addToYmd(np.date, 365) ? until : addToYmd(np.date, 365);
+      Object.assign(np, { series: sid, rep }); if (until) np.repEnd = until;
+      repDates(np.date, rep, until, horizon).forEach((d, i) => { data.plan.push(i ? { ...np, id: uid(), date: d } : np); });
+    } else data.plan.push(np);
+    ui.addOpen = null; save(); render();
   },
   'routine-form': f => {
     const days = [...f.querySelectorAll('input[name=day]:checked')].map(c => +c.value);
@@ -266,8 +272,10 @@ const forms = {
     const bad = planConflict(f.date.value, pl.id, st, en);
     if (bad) { alert(bad); return; }
     if (pl.kind === 'custom') pl.text = f.name.value.trim() || pl.text;
+    const oldDate = pl.date;
     pl.date = f.date.value; pl.start = f.start.value; pl.end = f.end.value; applyCost(pl, f);
     delete pl.realMin; delete pl.planMin;
+    if (pl.series && f.all && f.all.checked) data.plan.filter(q => q.series === pl.series && q.id !== pl.id && q.date > oldDate).forEach(q => { q.text = pl.text; q.start = pl.start; q.end = pl.end; if (pl.cost) q.cost = pl.cost; else delete q.cost; if (pl.cat) q.cat = pl.cat; else delete q.cat; });
     syncPlanLog(pl); ui.calEdit = null; save(); render();
   },
   'routine-over-form': f => {

@@ -206,7 +206,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; ui.settingsSec = null; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'exp-clear-plan'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'hab-del', 'plan-del-series', 'hab-move-del', 'hcat-del', 'note-del', 'sub-del', 'del-log', 'dayoff-del', 'tpl-del', 'exp-clear-plan'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);
@@ -222,6 +222,7 @@ $('#top-account').addEventListener('click', () => {
   const p = $('#account-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSeen = today(); save(); } // solo usuarios ya existentes: no marcar como «usada» la app de quien llega por primera vez
+extendSeries();
 applyTheme();
 render();
 try { if (!snapList().some(x => x.why === 'Copia diaria' && x.day === ymd(new Date()))) takeSnap('Copia diaria'); } catch { /* ignorar */ }

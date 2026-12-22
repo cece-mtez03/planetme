@@ -47,6 +47,23 @@ function dayOffRanges() {
   return out;
 }
 const addToYmd = (ds, n) => { const x = parseYmd(ds); x.setDate(x.getDate() + n); return ymd(x); };
+/* Planes que se repiten: se crean las citas de los próximos meses y se van renovando solas */
+const addMonthsYmd = (ds, n) => { const x = parseYmd(ds), d = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d, last)); return ymd(x); };
+const repNext = (ds, rep, i, first) => rep === 'month' ? addMonthsYmd(first, i) : addToYmd(first, i * (rep === 'day' ? 1 : rep === 'fortnight' ? 14 : 7));
+function repDates(first, rep, until, horizon, from = 0) {
+  const out = []; for (let i = from; i < 400; i++) { const d = repNext(first, rep, i, first); if (d > horizon || (until && d > until)) break; out.push(d); } return out;
+}
+function extendSeries() {
+  const by = {}; data.plan.forEach(p => { if (p.series && p.rep) (by[p.series] = by[p.series] || []).push(p); });
+  const horizon = addToYmd(today(), 365); let ch = false;
+  Object.values(by).forEach(list => {
+    list.sort((a, b) => a.date < b.date ? -1 : 1); const f = list[0], l = list[list.length - 1];
+    if (l.repEnd || l.date >= addToYmd(today(), 180)) return;
+    const idx = list.length; // las citas se numeran desde la primera
+    repDates(f.date, f.rep, '', horizon, idx).forEach(d => { if (d > l.date) { const c = { ...l, id: uid(), date: d, done: false }; delete c.realMin; delete c.planMin; data.plan.push(c); ch = true; } });
+  });
+  if (ch) save();
+}
 
 /* ---------- Plantillas de semana ---------- */
 const TPL_BUILTIN = [
@@ -158,18 +175,21 @@ function calPanel() {
         <label class="fld"><span>Desde</span><input class="field" name="start" type="time" value="${esc(pl.start)}" required></label>
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(pl.end)}" required></label>
         ${costFields(pl)}
-        <div class="form-actions span2"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
+        ${pl.series ? '<label class="check span2"><input type="checkbox" name="all"> Aplicar también a las siguientes citas de esta serie</label>' : ''}
+        <div class="form-actions span2"><button class="primary">Guardar</button>${pl.series ? `<button type="button" class="text-button danger" data-act="plan-del-series" data-id="${esc(pl.id)}">Eliminar esta y las siguientes</button>` : ''}<button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
       </form></section>`;
   }
   return '';
 }
 const PLAN_FORM = () => `
-<form id="event-form" class="form-row">
+<form id="event-form" class="plan-add">
         <input class="field" name="name" placeholder="Nombre del plan" autocomplete="off" required>
         ${costFields({})}
         <input class="field" name="date" type="date" value="${today()}" required>
         <input class="field" name="time" type="time" value="17:00" required aria-label="Desde">
         <input class="field" name="end" type="time" value="18:00" required aria-label="Hasta">
+        <select class="field" name="rep" aria-label="Repetir"><option value="">No se repite</option><option value="week">Cada semana</option><option value="fortnight">Cada 2 semanas</option><option value="month">Cada mes</option><option value="day">Cada día</option></select>
+        <input class="field" name="until" type="date" aria-label="Repetir hasta (opcional)" title="Repetir hasta (opcional)">
         <button class="primary">Añadir</button>
       </form>`;
 function renderCalendar() {
@@ -207,7 +227,7 @@ function renderCalendar() {
     <section class="panel plans-head">
       <div class="section-head"><div><h2>Mis planes</h2></div><button type="button" class="primary small" data-act="add-open" data-id="plans">＋ Nuevo plan</button></div>
       <div class="week-nav hab-nav"><button class="icon-btn" data-act="plan-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(pTitle)}</strong><button class="icon-btn" data-act="plan-next" aria-label="Mes siguiente">›</button></div>
-      <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
+      <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}${e.series ? ' rep' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
         <div class="pc-when"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('es-ES', { weekday: 'short' }))}</small><em>${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</em></div>
         <div class="pc-main"><strong>${esc(e.name)}</strong>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span>` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small>` : ''}</div>
         <div class="pc-act"><a class="icon-btn" href="${esc(gcalLink(e))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>${e.isPlan ? `<button class="icon-btn" data-act="plan-dup" data-id="${esc(e.id)}" aria-label="Duplicar plan" title="Duplicar plan">⧉</button><button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>

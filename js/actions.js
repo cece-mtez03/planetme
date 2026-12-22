@@ -19,7 +19,7 @@ const actions = {
   'task-view': id => { ui.taskView = id === 'days' ? 'days' : 'spaces'; try { localStorage.setItem('planetme-tview', ui.taskView); } catch (e) {} render(); },
   'capture-open': () => openCapture(),
   'add-open': id => { ui.addOpen = same(ui.addOpen, id) ? null : id; if (ui.addOpen === 'tasks' && !ui.keepNewSpace) ui.newTaskSpace = ''; ui.keepNewSpace = false; render(); const p = $('#add-panel'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('input:not([type=hidden])'); if (i) i.focus({ preventScroll: true }); } },
-  'plan-dup': id => { const p = byId(data.plan, id); if (!p) return; const c = { ...p, id: uid(), done: false }; delete c.realMin; delete c.planMin; data.plan.push(c); ui.calEdit = c.id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; save(); render(); toast('Plan duplicado: cambia la fecha y guarda'); const q = $('#cal-panel'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'plan-dup': id => { const p = byId(data.plan, id); if (!p) return; const c = { ...p, id: uid(), done: false }; delete c.series; delete c.rep; delete c.repEnd; delete c.realMin; delete c.planMin; data.plan.push(c); ui.calEdit = c.id; ui.calRoutine = null; ui.slot = null; ui.editRoutine = null; save(); render(); toast('Plan duplicado: cambia la fecha y guarda'); const q = $('#cal-panel'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'add-close': () => { ui.addOpen = null; ui.editExp = null; if (typeof pendingTicket !== 'undefined' && pendingTicket) { URL.revokeObjectURL(pendingTicket.url); pendingTicket = null; } render(); },
   'tab-settings': id => { ui.prev = ui.view; page('settings'); ui.settingsSec = id; render(); window.scrollTo({ top: 0 }); },
   'cal-day': id => { ui.calDay = +id; render(); },
@@ -40,7 +40,7 @@ const actions = {
   'exp-now': () => { ui.expMonth = 0; render(); },
   'edit-exp': id => { const x = byId(data.expenses, id); if (!x) { ui.editExp = same(ui.editExp, id) ? null : id; render(); return; } ui.editExp = id; ui.addOpen = x.inc ? 'income' : 'expenses'; render(); const el = $('#add-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'exp-cancel': () => { ui.editExp = null; render(); },
-  'del-exp': id => { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
+  'del-exp': id => { setTimeout(() => { if (!byId(data.expenses, id)) { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); } }, 9000); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
   'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
   'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
   'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },
@@ -182,7 +182,7 @@ const actions = {
   'hab-move': id => { ui.habMove = id; render(); },
   'hab-move-del': id => { const [hid, from] = String(id).split('|'), h = habById(hid); if (h) { delete h.moves[from]; save(); render(); } },
   'hab-cancel': () => { ui.habMove = null; ui.habForm = null; ui.habMode = null; ui.habName = null; render(); },
-  'hab-del': id => { const h = habById(id); if (!h || !confirm(`¿Eliminar «${h.name}» y todo su historial?`)) return; data.habits = data.habits.filter(x => x !== h); ui.habForm = null; save(); render(); },
+  'hab-del': id => { const h = habById(id); if (!h) return; data.habits = data.habits.filter(x => x !== h); ui.habForm = null; save(); render(); },
   'plan-prev': () => { ui.planMonth = (ui.planMonth || 0) - 1; render(); },
   'plan-next': () => { ui.planMonth = (ui.planMonth || 0) + 1; render(); },
   'hab-prev': () => { ui.habMonth = (ui.habMonth || 0) - 1; render(); },
@@ -194,7 +194,7 @@ const actions = {
   'note-color': id => { const n = byId(data.notes, id); if (n) { n.color = NOTE_COLORS[(NOTE_COLORS.indexOf(n.color) + 1) % NOTE_COLORS.length]; save(); render(); } },
   'note-edit': id => { ui.editNote = id; render(); },
   'note-cancel': () => { ui.editNote = null; render(); },
-  'note-del': id => { if (!confirm('¿Borrar esta nota?')) return; data.notes = data.notes.filter(n => !same(n.id, id)); save(); render(); },
+  'note-del': id => { data.notes = data.notes.filter(n => !same(n.id, id)); save(); render(); },
   'task-subs': id => { ui.taskMenu = null; ui.taskSubs = same(ui.taskSubs, id) ? null : id; render(); },
   'sub-del': id => { const [tid, sid] = String(id).split('|'), t = byId(data.tasks, tid); if (!t) return; t.subs = (t.subs || []).filter(s => !same(s.id, sid)); if (!t.subs.length) delete t.subs; save(); render(); },
   'list-del': id => { data.activities.forEach(a => { if (same(a.listId, id)) delete a.listId; }); data.lists = data.lists.filter(l => !same(l.id, id)); save(); render(); },
@@ -304,6 +304,7 @@ const actions = {
     data.plan.push(pl);
     save(); render();
   },
+  'plan-del-series': id => { const p = byId(data.plan, id); if (!p) return; const ids = data.plan.filter(q => q.series === p.series && q.date >= p.date).map(q => q.id); data.plan = data.plan.filter(q => !ids.includes(q.id)); data.log = data.log.filter(l => !ids.some(i => same(i, l.planId))); ui.calEdit = null; save(); render(); },
   'del-plan': id => {
     if (same(ui.calEdit, id)) ui.calEdit = null;
     data.plan = data.plan.filter(p => !same(p.id, id));

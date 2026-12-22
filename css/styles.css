@@ -1418,3 +1418,9 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
   .bal-top .stat{flex:1}
   .bal-top .exp-totals{width:100%}
 }
+.plan-card.rep .pc-main::after{content:' ↻';color:var(--muted)}
+
+.plan-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.plan-add input[name=name]{grid-column:1/-1}
+.plan-add .field{width:100%;min-width:0}
+.plan-add .primary{grid-column:1/-1;justify-self:end}
