@@ -145,7 +145,7 @@ const HELP = [
   ['Ajustes y datos', ['Categorías: edítalas, únelas, elimínalas y elige su color en Ajustes → Categorías. Son las mismas en toda la app.', 'Exporta o importa una copia cuando quieras. «Borrar mis datos» elimina todo, también de la nube.', 'A la hora que elijas, Mi día te invita a descansar (Ajustes → Preferencias).']]
 ];
 const helpPanel = () => `<section class="panel"><h2>Cómo funciona Planet Me</h2><p class="muted tiny">Toca un apartado para ver lo esencial.</p><div class="help-list">${HELP.map(([t, l], i) => `<details${i === 0 ? ' open' : ''}><summary>${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}</div></section>`;
-const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['tasks', 'Mis tareas', 'Cómo verlas y en qué orden'], ['hobbies', 'Mis hobbies', 'Cómo verlos y sus categorías'], ['progress', 'Mi progreso', 'Qué secciones ves arriba'], ['calendar', 'Calendario y avisos', 'Llévate tus planes al Calendario de Apple'], ['cats', 'Categorías', 'Tareas, planes, gastos y hobbies'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
+const SET_BLOCKS = [['account', 'Cuenta y datos', 'Cuenta, sincronización y privacidad'], ['look', 'Apariencia', 'Tema y preferencias visuales'], ['prefs', 'Preferencias', 'Descanso, tareas y gastos'], ['tasks', 'Mis tareas', 'Cómo verlas y en qué orden'], ['hobbies', 'Mis hobbies', 'Cómo verlos y sus categorías'], ['progress', 'Mi progreso', 'Qué secciones ves arriba'], ['calendar', 'Calendario y avisos', 'Llévate tus planes al Calendario de Apple'], ['cats', 'Categorías', 'Tareas, planes, gastos y hobbies'], ['guide', 'Guía y ayuda', 'Descubre cómo funciona Planet Me'], ['shop', 'Tienda y apoyo', 'Planners, merch y apoyo voluntario'], ['intro', 'Configuración inicial', 'Revisa tus preferencias iniciales']];
 function dayCatsPanel() {
   const cats = orderedCats(), hid = data.settings.hideCats || [];
   if (cats.length < 2) return '';
@@ -214,6 +214,7 @@ function settingsSection(k) {
     <section class="panel"><h2>Llevar todo al Calendario</h2><p class="muted tiny">Descarga un archivo con todos tus planes futuros. Ábrelo y pulsa «Añadir todos»: si lo repites más adelante, se actualizan en vez de duplicarse. Es una copia en un sentido: lo que cambies después en el Calendario no vuelve a Planet Me.</p>
       <label class="check"><input type="checkbox" ${data.settings.icsTasks !== false ? 'checked' : ''} data-act="ics-tasks-toggle"> Incluir también mis tareas con fecha</label>
       <div class="card-actions"><button type="button" class="primary small" data-act="ics-all">Descargar mis planes (.ics)</button></div></section>`;
+  if (k === 'shop') return shopSettings();
   if (k === 'cats') return catsPanel();
   if (k === 'guide') return helpPanel();
   if (k === 'intro') return `<section class="panel"><h2>Repasar la configuración inicial</h2><p class="muted">Vuelve a elegir tu perfil, tu horario y tus categorías. No borra nada.</p>
@@ -225,7 +226,7 @@ function renderSettings() {
   if (sec) { $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-sec" data-id="">‹ Ajustes</button>` + head(sec[1]) + settingsSection(sec[0]); return; }
   $('#app').innerHTML = `<button class="text-button back-btn" data-act="settings-back">‹ Volver</button>` + head('Ajustes') + `
     <p class="eyebrow set-sub">PERSONALIZA TU ESPACIO</p>
-    <div class="set-blocks">${SET_BLOCKS.map(([k, t, d]) => `<button type="button" class="set-block" data-act="settings-sec" data-id="${k}"><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
+    <div class="set-blocks">${SET_BLOCKS.filter(b => b[0] !== 'shop' || promoAny()).map(([k, t, d]) => `<button type="button" class="set-block" data-act="settings-sec" data-id="${k}"><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>
     <div class="zona-cuenta"><p class="eyebrow set-sub">ZONA DE CUENTA</p>
     <div class="set-blocks danger-zone">${signed ? '<button type="button" class="set-block" data-act="sync-signout"><span><b>Cerrar sesión</b></span><i aria-hidden="true">›</i></button>' : ''}<button type="button" class="set-block danger" data-act="wipe-all"><span><b>Borrar mis datos</b><small>${signed ? 'De este dispositivo y de tu cuenta en la nube' : 'De este dispositivo'}. No se puede deshacer.</small></span><i aria-hidden="true">›</i></button></div></div>`;
 }

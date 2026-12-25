@@ -179,7 +179,7 @@ function renderBrain() {
   const groups = shelf ? '' : stacks.map(c => hobbyBlock(c, edit)).join('');
   $('#app').innerHTML = headBar('Mis hobbies', 'hobbies', 'Nuevo hobby', 'hobbies') + addPanel('hobbies', `<div id="activity-form-panel">${hobbyAddForm(v, stacks)}</div>`) + filterBar('hobby', 'Buscar hobby…', ui.hq, ui.hf, HOBBY_FILTERS) + `
     ${sortNote && !shelf ? `<p class="muted tiny sort-note">${sortNote}</p>` : ''}
-    ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}`;
+    ${shelf ? shelfHtml() : groups ? `<div class="hobby-groups" data-ro="cats">${groups}</div>` : '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>'}}${promoCard()}`;
 }
 const hobbyAddForm = (v, stacks) => `
       <form id="activity-form" class="form-row mini hobby-add" autocomplete="off">
