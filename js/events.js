@@ -23,8 +23,8 @@ app.addEventListener('change', async e => {
       pl.done = t.checked;
       if (pl.kind === 'task') { const tk = byId(data.tasks, pl.refId); if (tk) { tk.done = t.checked; tk.doneAt = t.checked ? pl.date : ''; if (t.checked) spawnRepeat(tk); else unspawnRepeat(tk); } }
       if (t.checked) completeItem(pl);
-      syncPlanLog(pl); // hacerlo en tu día cuenta como sesión en el tracker (con el tiempo real si lo indicas)
-      if (t.checked && pl.kind !== 'custom' && pl.kind !== 'task' && pl.date === today()) ui.editPlan = pl.id; // para ajustar cuánto tiempo le has dedicado
+      syncPlanLog(pl);
+      if (t.checked && pl.kind !== 'custom' && pl.kind !== 'task' && pl.date === today()) ui.editPlan = pl.id;
       else if (!t.checked && same(ui.editPlan, pl.id)) ui.editPlan = null;
       save(); render();
       if (t.checked && pl.kind !== 'custom') cheer(pl.kind, r, skyList().length > n0);
@@ -69,7 +69,7 @@ app.addEventListener('change', async e => {
   }
 });
 
-app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar…»
+app.addEventListener('input', e => {
   const t = e.target, f = t.form;
   if (f && t.name === 'name' && f.elements.minutes && f.id !== 'activity-form' && !f.querySelector('[name=kind]')) {
     const own = f.dataset.id || ui.editTask, h = t.value.trim().length > 2 ? taskHistory(t.value, own) : null;
@@ -81,11 +81,11 @@ app.addEventListener('input', e => { // al escribir una tarea: «sueles tardar�
       el.innerHTML = `${esc(histText(h))}. <button type="button" class="text-button" data-act="use-est" data-min="${opt}">Usar ${dur(opt)}</button>`;
     }
   }
-  if (f && t.name === 'name' && (f.id === 'event-form' || f.dataset.form === 'slot-form')) { // «Fi…» → «Fisio»: se completa solo y recuerda duración, precio y categoría
+  if (f && t.name === 'name' && (f.id === 'event-form' || f.dataset.form === 'slot-form')) {
     const typed = t.value;
     if (typed.length >= 2 && !/^delete/.test(e.inputType || '') && t.selectionStart === typed.length) {
       const k = typed.toLowerCase(), cand = planNames().find(n => n.length > typed.length && n.toLowerCase().startsWith(k));
-      if (cand) { t.value = typed + cand.slice(typed.length); try { t.setSelectionRange(typed.length, cand.length); } catch { /* ignorar */ } }
+      if (cand) { t.value = typed + cand.slice(typed.length); try { t.setSelectionRange(typed.length, cand.length); } catch { } }
     }
     const m = planMemory(t.value), old = f.querySelector('.mem-hint'); if (old) old.remove();
     if (m) {
@@ -167,7 +167,7 @@ function openCapture() {
 function closeCapture() { const el = $('#capture'); if (el) el.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCapture(); });
 const fab = $('#fab'); if (fab) fab.addEventListener('click', () => openCapture());
-function trChange(t) { // cambio en los desplegables de «Tu semana»
+function trChange(t) {
   const k = t.dataset.k, meta = typeMeta(k); if (!meta) return;
   const map = typeMap(k), f = t.dataset.tr, snap = JSON.stringify(data);
   let nk = k;
@@ -185,7 +185,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 }
 (function calGrid() {
   const minAt = (col, y) => { const lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi; return Math.max(lo * 60, Math.min(hi * 60, lo * 60 + (y - col.getBoundingClientRect().top) / GRID_PX)); };
-  app.addEventListener('click', e => { // tocar un hueco vacío para añadir algo
+  app.addEventListener('click', e => {
     const col = e.target.closest('.gweek .gcol'); if (!col || e.target.closest('.slot')) return;
     const m = minAt(col, e.clientY), s = Math.floor(m / PAINT_STEP) * PAINT_STEP, ds = col.dataset.ds, lo = +col.closest('.gweek').dataset.lo, hi = +col.closest('.gweek').dataset.hi;
     const next = dayInfo(ds).blocks.filter(b => b.s >= s).map(b => b.s).sort((a, b) => a - b)[0];
@@ -205,7 +205,6 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 })();
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; ui.settingsSec = null; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
-/* Todo lo que se elimina se puede deshacer unos segundos */
 ['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'hab-del', 'plan-del-series', 'hab-move-del', 'hcat-del', 'note-del', 'sub-del', 'del-log', 'dayoff-del', 'tpl-del', 'exp-clear-plan', 'fix-del'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
@@ -225,12 +224,12 @@ if (data.settings.onboarded && !data.settings.firstSeen) { data.settings.firstSe
 extendSeries();
 applyTheme();
 render();
-try { if (!snapList().some(x => x.why === 'Copia diaria' && x.day === ymd(new Date()))) takeSnap('Copia diaria'); } catch { /* ignorar */ }
+try { if (!snapList().some(x => x.why === 'Copia diaria' && x.day === ymd(new Date()))) takeSnap('Copia diaria'); } catch { }
 document.documentElement.classList.remove('boot');
 setInterval(applyTheme, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
-if ('serviceWorker' in navigator) { // al salir una versión nueva, avisa con un botón (nunca recarga sola mientras escribes)
+if ('serviceWorker' in navigator) {
   let hadSW = !!navigator.serviceWorker.controller;
   const showUpdate = () => { if ($('#upd-bar')) return; const d = document.createElement('div'); d.id = 'upd-bar'; d.className = 'upd-bar'; d.setAttribute('role', 'status'); d.innerHTML = '<span>Hay una versión nueva de Planet Me</span><button type="button" class="primary small" id="upd-go">Actualizar</button><button type="button" class="text-button" id="upd-no" aria-label="Más tarde">✕</button>'; document.body.appendChild(d); $('#upd-go').onclick = () => location.reload(); $('#upd-no').onclick = () => d.remove(); if (window.i18nApply) i18nApply(d); };
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -240,7 +239,6 @@ if ('serviceWorker' in navigator) { // al salir una versión nueva, avisa con un
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) showUpdate(); hadSW = true; });
 }
 
-/* ---------- Selector de color: primero opciones, luego «Otro color…» (RGB) ---------- */
 const COLOR_CHOICES = ['#e5484d', '#e0527e', '#c24fb0', '#7b5cd6', '#3b82d6', '#1fa6b8', '#2fa87a', '#7fb12e', '#f2b01e', '#f2762e', '#8a6f4e', '#343044'];
 const PASTEL_CHOICES = ['#E7C99F', '#DDBBD3', '#B9D7C8', '#B9CBE5', '#E8C1B5', '#CEC2E4', '#E3D9A6', '#C8D3B3', '#F0B8C4', '#A9D6D9', '#D6C3A5', '#BDBBD6'];
 let colorPop = null;
@@ -271,15 +269,13 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeColorPop(); });
 
-/* ---------- Buscador y filtro de Mis tareas / Mis hobbies ---------- */
 function refilter(key, el) {
   const pos = el.selectionStart; ui[key] = el.value; render();
-  const n = document.getElementById(el.id); if (n && n.tagName === 'INPUT') { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* sin selección */ } }
+  const n = document.getElementById(el.id); if (n && n.tagName === 'INPUT') { n.focus(); try { n.setSelectionRange(pos, pos); } catch { } }
 }
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'task-q') refilter('tq', t); else if (t.id === 'hobby-q') refilter('hq', t); });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'task-f') refilter('tf', t); else if (t.id === 'hobby-f') refilter('hf', t); });
 
-/* Hora de fin automática: al cambiar «Desde», «Hasta» se calcula con la duración (la de la tarea/hobby, o la que ya tenía el plan) */
 (function autoEnd() {
   const OK = new Set(['hobby-plan-form', 'task-plan-form', 'slot-form', 'cal-plan-form', 'plan-form', 'event-form']);
   const HM = /^\d\d:\d\d$/;
@@ -297,7 +293,6 @@ document.addEventListener('change', e => { const t = e.target; if (t.id === 'tas
   document.addEventListener('input', upd); document.addEventListener('change', upd);
 })();
 
-/* Contador de caracteres de las notas */
 document.addEventListener('input', e => {
   const t = e.target; if (!t || !t.matches || !t.matches('textarea[data-max]')) return;
   const c = t.parentNode.querySelector('.chars'); if (c) { const left = (+t.dataset.max) - t.value.length; c.textContent = left; c.classList.toggle('low', left < 50); }

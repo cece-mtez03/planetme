@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Arrastrar planes en Mi día ---------- */
 (function dragPlans() {
   let d = null;
   const clear = () => $$('.tl.drop-up,.tl.drop-down').forEach(n => n.classList.remove('drop-up', 'drop-down'));

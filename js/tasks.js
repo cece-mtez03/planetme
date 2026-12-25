@@ -10,7 +10,7 @@ function taskVisible(t) {
   return f === 'alta' ? prioOf(t) === 'Alta' : f === 'hoy' ? t.date === today() : f === 'fecha' ? !!t.date : f === 'sinfecha' ? !t.date : f === 'rep' ? !!t.repeat : true;
 }
 const filterBar = (id, ph, q, f, list) => `<div class="filter-bar"><input type="search" class="field" id="${id}-q" placeholder="${ph}" value="${esc(q || '')}" aria-label="${ph}" autocomplete="off"><select id="${id}-f" aria-label="Filtrar">${list.map(([v, n]) => `<option value="${esc(v)}"${(f || '') === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
-function renameSpace(sp, n) { // el nombre también vive en los planes y gastos que la usan
+function renameSpace(sp, n) {
   const old = sp.name; data.routines.forEach(r => { if (r.cat && norm(r.cat) === norm(old)) r.cat = n; }); data.plan.forEach(p => { if (p.cat && norm(p.cat) === norm(old)) p.cat = n; }); data.expenses.forEach(x => { if (x.cat && norm(x.cat) === norm(old)) x.cat = n; }); sp.name = n;
 }
 function deleteSpace(sp) {
@@ -41,7 +41,7 @@ function spaceEdit(sp) {
       <label class="check"><input type="checkbox" name="work"${isWorkSpace(sp) ? ' checked' : ''}> Cuenta como trabajo</label></div>
     <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="space-edit" data-id="${esc(id)}">Cancelar</button><span class="grow"></span><button type="button" class="text-button danger" data-act="del-space" data-id="${esc(id)}">Eliminar categoría</button></div></form>`;
 }
-const ordOf = t => typeof t.ord === 'number' ? t.ord : 1e9; // orden manual (▲▼); sin él, prioridad y fecha
+const ordOf = t => typeof t.ord === 'number' ? t.ord : 1e9;
 const spaceList = sp => data.tasks
   .filter(t => (sp ? same(t.spaceId, sp.id) : !t.spaceId || !byId(data.spaces, t.spaceId)) && taskVisible(t))
   .sort((a, b) => (a.done - b.done) || (ordOf(a) - ordOf(b)) || (PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)]) || (a.date || '9999').localeCompare(b.date || '9999'));

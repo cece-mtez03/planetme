@@ -35,21 +35,20 @@ function friendlyDb(e) {
   return `Error al sincronizar${c ? ' (' + c + ')' : ''}.`;
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const BASE_KEY = 'planetme-sync-base'; // copia de lo último que este dispositivo y la nube tenían en común
+const BASE_KEY = 'planetme-sync-base';
 const readBase = () => { try { return JSON.parse(localStorage.getItem(BASE_KEY)) || null; } catch { return null; } };
-const writeBase = d => { try { localStorage.setItem(BASE_KEY, JSON.stringify(d)); } catch { /* sin espacio */ } };
-function mergeHabit(l, c, preferLocal) { // dos dispositivos marcaron días distintos: se suman
+const writeBase = d => { try { localStorage.setItem(BASE_KEY, JSON.stringify(d)); } catch { } };
+function mergeHabit(l, c, preferLocal) {
   const [win, other] = preferLocal ? [l, c] : [c, l];
   return { ...win, skips: { ...(other.skips || {}), ...(win.skips || {}) }, ticks: { ...(other.ticks || {}), ...(win.ticks || {}) }, moves: { ...(other.moves || {}), ...(win.moves || {}) } };
 }
-function pick(k, b, l, c, preferLocal) { // un mismo elemento en ambos lados
+function pick(k, b, l, c, preferLocal) {
   if (eq(l, c)) return l;
-  if (b && eq(l, b)) return c; // solo cambió en la nube
-  if (b && eq(c, b)) return l; // solo cambió aquí
+  if (b && eq(l, b)) return c;
+  if (b && eq(c, b)) return l;
   if (k === 'habits') return mergeHabit(l, c, preferLocal);
   return preferLocal ? l : c;
 }
-/* Fusión de tres vías por elemento: base = último estado común. Nada añadido en ningún dispositivo se pierde. */
 function merge3(base, local, cloud) {
   base = base || {};
   const preferLocal = stamp(local) >= stamp(cloud);
@@ -60,9 +59,9 @@ function merge3(base, local, cloud) {
     for (const [id, c] of cl) {
       const l = ll.get(id), b = bl.get(id);
       if (l) res.push(pick(k, b, l, c, preferLocal));
-      else if (!b || !eq(c, b)) res.push(c); // borrado aquí solo si la nube no lo había cambiado
+      else if (!b || !eq(c, b)) res.push(c);
     }
-    for (const [id, l] of ll) if (!cl.has(id)) { const b = bl.get(id); if (!b || !eq(l, b)) res.push(l); } // borrado en la nube solo si aquí no lo habías cambiado
+    for (const [id, l] of ll) if (!cl.has(id)) { const b = bl.get(id); if (!b || !eq(l, b)) res.push(l); }
     out[k] = res;
   }
   for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
@@ -71,10 +70,10 @@ function merge3(base, local, cloud) {
     out[k] = eq(l, c) ? l : (b !== undefined && eq(l, b)) ? c : (b !== undefined && eq(c, b)) ? l : (preferLocal ? l : c);
     if (out[k] === undefined) delete out[k];
   }
-  const best = { ...((local.sky && local.sky.best) || {}) }; // las estrellas ganadas se conservan: gana el máximo de cada tipo
+  const best = { ...((local.sky && local.sky.best) || {}) };
   for (const [wk, b] of Object.entries((cloud.sky && cloud.sky.best) || {})) { const o = best[wk] || {}; best[wk] = {}; for (const x of ['t', 'h', 'r', 'b']) best[wk][x] = Math.max(+o[x] || 0, +b[x] || 0); }
   out.sky = { best, seen: 0 };
-  const arch = { ...((local.taskArchive) || {}) }; // tareas limpiadas: gana el mayor de cada semana
+  const arch = { ...((local.taskArchive) || {}) };
   for (const [wk, a] of Object.entries(cloud.taskArchive || {})) { const o = arch[wk] || {}; arch[wk] = { tp: Math.max(+o.tp || 0, +a.tp || 0), n: Math.max(+o.n || 0, +a.n || 0) }; }
   out.taskArchive = arch;
   out.meta = { updatedAt: Math.max(stamp(local), stamp(cloud)) };
@@ -82,13 +81,12 @@ function merge3(base, local, cloud) {
 }
 window.__merge3 = merge3;
 const weight = d => LISTS.reduce((n, k) => n + (Array.isArray(d && d[k]) ? d[k].length : 0), 0);
-/* freno: una bajada grande de golpe (más del 40 % de los elementos) nunca se aplica ni se sube sin confirmar */
 const shrinks = (next, ref) => { const w = weight(ref); return w >= 12 && weight(next) < w * 0.6; };
 const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 async function main() {
   let cfg = null;
-  try { cfg = (await import('./firebase-config.js')).default; } catch { /* sin configuración */ }
+  try { cfg = (await import('./firebase-config.js')).default; } catch { }
   if (!cfg || !cfg.apiKey) { state.loading = false; emit(); return; }
   state.configured = true;
 
@@ -105,7 +103,7 @@ async function main() {
   }
   state.ready = true;
 
-  let ref = null, unsub = null, timer = null, dirty = false, cloudStamp = 0; // cloudStamp: sello de la nube que este dispositivo vio por última vez
+  let ref = null, unsub = null, timer = null, dirty = false, cloudStamp = 0;
   const adopt = d => { cloudStamp = stamp(d); writeBase(d); };
   const bumped = (merged, cloud) => { const same = eq(noMeta(merged), noMeta(cloud)); merged.meta = { updatedAt: same ? stamp(cloud) : Math.max(Date.now(), stamp(cloud) + 1) }; return same; };
   const parse = d => {
@@ -114,7 +112,7 @@ async function main() {
   const stopListening = () => { if (unsub) { unsub(); unsub = null; } };
 
   let backupDay = '';
-  async function cloudBackup(cur, tag) { // una copia por día de lo que había en la nube antes de tocarlo
+  async function cloudBackup(cur, tag) {
     if (!cur || !ref || (tag ? false : backupDay === dayKey()) || weight(cur) < 1) return;
     try {
       await F.setDoc(F.doc(db, 'users', state.user.uid, 'backups', tag ? dayKey() + '-' + tag : dayKey()), { json: JSON.stringify(cur), updatedAt: stamp(cur), v: 1 });
@@ -123,7 +121,7 @@ async function main() {
       const all = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups'));
       const ids = all.docs.map(x => x.id).sort();
       for (const id of ids.slice(0, Math.max(0, ids.length - 14))) await F.deleteDoc(F.doc(db, 'users', state.user.uid, 'backups', id));
-    } catch { state.backupsOk = false; /* sin reglas para copias: la sincronización sigue igual */ }
+    } catch { state.backupsOk = false; }
   }
   async function upload(force) {
     if (!ref || state.conflict || (state.guard && !force)) return;
@@ -132,14 +130,14 @@ async function main() {
     let d = app().get();
     try {
       let cur = null;
-      if (!force) { // antes de subir, mira si otro dispositivo cambió la nube: se fusiona en vez de pisar
+      if (!force) {
         const snap = await F.getDoc(ref); cur = snap.exists() ? parse(snap.data()) : null;
         if (cur && stamp(cur) > cloudStamp && !eq(noMeta(cur), noMeta(d))) {
           backupLocal('Antes de fusionar con la nube');
           const merged = merge3(readBase(), d, cur); bumped(merged, cur);
           if (shrinks(merged, cur)) { state.guard = { dir: 'up', local: weight(merged), cloud: weight(cur), doc: merged, cur }; state.status = 'guard'; await cloudBackup(cur, 'previo'); emit(); return; }
           app().apply(merged); d = app().get(); adopt(cur);
-        } else if (cur && stamp(cur) >= stamp(d) && !eq(noMeta(cur), noMeta(d))) { // reloj atrasado: el cambio es nuestro y debe ser el más nuevo
+        } else if (cur && stamp(cur) >= stamp(d) && !eq(noMeta(cur), noMeta(d))) {
           d.meta = { updatedAt: stamp(cur) + 1 }; app().apply(d); d = app().get();
         } else if (cur && eq(noMeta(cur), noMeta(d))) { adopt(cur); dirty = false; state.status = 'ok'; state.lastSync = Date.now(); state.error = ''; emit(); return; }
         if (cur && shrinks(d, cur)) { state.guard = { dir: 'up', local: weight(d), cloud: weight(cur), doc: d, cur }; state.status = 'guard'; await cloudBackup(cur, 'previo'); emit(); return; }
@@ -163,7 +161,7 @@ async function main() {
     unsub = F.onSnapshot(ref, snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists() || state.conflict) return;
       const cloud = parse(snap.data());
-      if (!cloud || stamp(cloud) <= cloudStamp) return; // ya lo conocemos (también nuestras propias subidas)
+      if (!cloud || stamp(cloud) <= cloudStamp) return;
       const local = app().get();
       if (eq(noMeta(local), noMeta(cloud))) { adopt(cloud); return; }
       const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
@@ -174,7 +172,7 @@ async function main() {
     }, e => { state.status = 'error'; state.error = friendlyDb(e); emit(); });
   }
 
-  const backupLocal = why => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(app().get())); } catch { /* sin espacio */ } if (app().snap) app().snap(why || 'Antes de sincronizar'); };
+  const backupLocal = why => { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(app().get())); } catch { } if (app().snap) app().snap(why || 'Antes de sincronizar'); };
 
   async function start(uid) {
     state.status = 'syncing'; state.error = ''; state.conflict = false; emit();
@@ -184,7 +182,7 @@ async function main() {
     const local = app().get();
     const cloud = snap.exists() ? parse(snap.data()) : null;
     let knownDevice = false;
-    try { knownDevice = localStorage.getItem(UID_KEY) === uid; } catch { /* ignorar */ }
+    try { knownDevice = localStorage.getItem(UID_KEY) === uid; } catch { }
 
     if (!snap.exists() || (snap.exists() && !cloud)) {
       await upload();
@@ -192,7 +190,7 @@ async function main() {
       app().apply(cloud); adopt(cloud); state.status = 'ok'; state.lastSync = Date.now();
     } else if (noMeta(local) === noMeta(cloud)) {
       adopt(cloud); state.status = 'ok'; state.lastSync = Date.now();
-    } else if (knownDevice) { // este dispositivo ya estaba sincronizado con esta cuenta: se fusiona lo de ambos lados
+    } else if (knownDevice) {
       backupLocal('Antes de sincronizar');
       const merged = merge3(readBase(), local, cloud), same = bumped(merged, cloud);
       if (shrinks(merged, local)) { state.guard = { dir: 'down', local: weight(local), cloud: weight(merged), doc: merged, cur: cloud }; state.status = 'guard'; cloudStamp = stamp(cloud); }
@@ -201,7 +199,7 @@ async function main() {
     } else {
       state.conflict = true; state.status = 'idle';
     }
-    try { localStorage.setItem(UID_KEY, uid); } catch { /* ignorar */ }
+    try { localStorage.setItem(UID_KEY, uid); } catch { }
     listen(); emit();
   }
 
@@ -218,12 +216,12 @@ async function main() {
     }
   };
 
-  Sync.signInEmail = async (email, password, create) => { // acceso sin Google: correo y contraseña
+  Sync.signInEmail = async (email, password, create) => {
     state.error = ''; state.info = ''; emit();
     try {
       const cred = await (create ? A.createUserWithEmailAndPassword : A.signInWithEmailAndPassword)(auth, String(email).trim(), password);
       const u = (cred && cred.user) || auth.currentUser;
-      if (create && u) { try { await A.sendEmailVerification(u); state.info = 'Te hemos enviado un correo para verificar tu cuenta. Mira también el spam.'; emit(); } catch { /* se puede reenviar desde Ajustes */ } }
+      if (create && u) { try { await A.sendEmailVerification(u); state.info = 'Te hemos enviado un correo para verificar tu cuenta. Mira también el spam.'; emit(); } catch { } }
       return true;
     }
     catch (e) { state.error = friendlyAuth(e); emit(); return false; }
@@ -233,7 +231,7 @@ async function main() {
     state.error = ''; state.info = ''; emit();
     if (!String(email).trim()) { state.error = 'Escribe tu correo arriba y vuelve a pulsar.'; emit(); return; }
     try { await A.sendPasswordResetEmail(auth, String(email).trim()); state.info = SENT; }
-    catch (e) { const c = e && e.code; if (c === 'auth/invalid-email' || c === 'auth/network-request-failed') state.error = friendlyAuth(e); else state.info = SENT; } // no se revela si el correo existe
+    catch (e) { const c = e && e.code; if (c === 'auth/invalid-email' || c === 'auth/network-request-failed') state.error = friendlyAuth(e); else state.info = SENT; }
     emit();
   };
 
@@ -252,7 +250,7 @@ async function main() {
     emit();
   };
 
-  Sync.resolveGuard = async choice => { // 'accept': se acepta el cambio grande · 'keep': se descarta
+  Sync.resolveGuard = async choice => {
     const g = state.guard; if (!g || !ref) return;
     backupLocal('Antes de resolver el aviso de pérdida de datos');
     if (g.dir === 'up') {
@@ -262,11 +260,10 @@ async function main() {
     else { state.guard = null; const l = JSON.parse(JSON.stringify(app().get())); l.meta = { updatedAt: Math.max(Date.now(), stamp(g.cur) + 1) }; app().apply(l); cloudStamp = stamp(g.cur); await cloudBackup(g.cur, 'previo'); await upload(true); }
     emit();
   };
-  /* Fotos de tickets: un documento por foto (JPEG ya comprimido en base64) en users/{uid}/tickets */
   const tkRef = id => F.doc(db, 'users', state.user.uid, 'tickets', String(id));
   Sync.putTicket = async (id, img) => { if (!ref || !state.user) return false; try { await F.setDoc(tkRef(id), { img, v: 1, updatedAt: Date.now() }); return true; } catch { return false; } };
   Sync.getTicket = async id => { if (!ref || !state.user) return null; try { const s = await F.getDoc(tkRef(id)); return s.exists() ? (s.data().img || null) : null; } catch { return null; } };
-  Sync.delTicket = async id => { if (!ref || !state.user) return; try { await F.deleteDoc(tkRef(id)); } catch { /* sin conexión: se queda en la nube */ } };
+  Sync.delTicket = async id => { if (!ref || !state.user) return; try { await F.deleteDoc(tkRef(id)); } catch { } };
   Sync.listBackups = async () => {
     if (!ref) return; state.backups = null; emit();
     try { const all = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); state.backups = all.docs.map(x => ({ id: x.id, updatedAt: (x.data() || {}).updatedAt || 0 })).sort((a, b) => b.id.localeCompare(a.id)); state.backupsOk = true; }
@@ -293,30 +290,30 @@ async function main() {
     }
     stopListening(); ref = null;
     await A.signOut(auth);
-    if (clearLocal) { try { localStorage.removeItem(UID_KEY); } catch { /* ignorar */ } app().reset(); }
+    if (clearLocal) { try { localStorage.removeItem(UID_KEY); } catch { } app().reset(); }
     emit();
   };
 
   Sync.deleteCloud = async () => {
     if (!ref) return;
     stopListening(); clearTimeout(timer);
-    try { const ts = await F.getDocs(F.collection(db, 'users', state.user.uid, 'tickets')); for (const d of ts.docs) await F.deleteDoc(d.ref); } catch { /* sin fotos o sin reglas */ }
-    try { const bs = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); for (const d of bs.docs) await F.deleteDoc(d.ref); } catch { /* sin copias o sin reglas */ }
+    try { const ts = await F.getDocs(F.collection(db, 'users', state.user.uid, 'tickets')); for (const d of ts.docs) await F.deleteDoc(d.ref); } catch { }
+    try { const bs = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); for (const d of bs.docs) await F.deleteDoc(d.ref); } catch { }
     try { await F.deleteDoc(ref); } catch (e) { state.error = friendlyDb(e); emit(); listen(); return; }
     ref = null;
-    try { localStorage.removeItem(UID_KEY); } catch { /* ignorar */ }
-    try { if (auth.currentUser) await A.deleteUser(auth.currentUser); } catch { /* pide volver a entrar: se cierra sesión igualmente */ }
-    try { await A.signOut(auth); } catch { /* ya cerrada */ }
+    try { localStorage.removeItem(UID_KEY); } catch { }
+    try { if (auth.currentUser) await A.deleteUser(auth.currentUser); } catch { }
+    try { await A.signOut(auth); } catch { }
     state.info = 'Se han borrado tus datos de la nube.'; emit();
   };
 
   A.getRedirectResult(auth).catch(e => { state.error = friendlyAuth(e); emit(); });
-  const needsVerify = u => !!u && !u.emailVerified && (u.providerData || []).some(p => p.providerId === 'password'); // correo+contraseña sin verificar
+  const needsVerify = u => !!u && !u.emailVerified && (u.providerData || []).some(p => p.providerId === 'password');
   const onUser = async user => {
     state.loading = false;
     state.user = user ? { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '', verified: !needsVerify(user) } : null;
     stopListening(); ref = null;
-    if (user && !needsVerify(user)) await start(user.uid); // sin verificar el correo no se sincroniza nada
+    if (user && !needsVerify(user)) await start(user.uid);
     else { state.status = 'idle'; state.conflict = false; }
     emit();
   };

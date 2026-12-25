@@ -1,6 +1,4 @@
 'use strict';
-/* ---------- Hobbies ---------- */
-// [palabras clave, minutos, energía, categoría, etiquetas, veces por semana]
 const HOBBY_DB = [
   [/leer|libro|lectura|capitulo|novela|comic|manga/, 30, 'Baja', 'Desconexión', 'tranquilo, sofá', 4],
   [/\btele\b|television|\btv\b|youtube|tiktok|redes sociales/, 45, 'Baja', 'Descanso', 'sofá, sin preparar', 3],
@@ -28,12 +26,12 @@ const HOBBY_DB = [
   [/amigos|quedar|\bcafe\b|llamar/, 60, 'Media', 'Social', 'en compañía', 1]
 ];
 const hash32 = s => { let h = 5381; for (const c of String(s)) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return Math.abs(h); };
-function listPending(a) { // elementos sin hacer de la lista vinculada al hobby (y no puestos ya en la agenda)
+function listPending(a) {
   const l = a && a.listId && byId(data.lists, a.listId); if (!l) return [];
   const taken = new Set(data.plan.filter(p => !p.done && p.itemRef).map(p => String(p.itemRef)));
   return l.items.filter(i => !i.done && !taken.has(l.id + '|' + i.id)).map(i => ({ l, i }));
 }
-function pickItem(a, key) { // uno al azar, estable durante el día; «Otra» salta al siguiente
+function pickItem(a, key) {
   const p = listPending(a); if (!p.length) return null;
   return p[(hash32(today() + '|' + key + '|' + a.id) + (ui.shuffle['i|' + key] || 0)) % p.length];
 }
@@ -76,7 +74,6 @@ function trackerHtml() {
     const ds = ymd(d), n = wl.filter(l => l.date === ds).length;
     return `<div class="wd${n ? ' on' : ''}${ds === today() ? ' today' : ''}"><span>${DAY_SHORT[d.getDay()]}</span><i>${n || ''}</i></div>`;
   }).join('');
-  // últimas 8 semanas (minutos)
   const wk = Array.from({ length: 8 }, (_, i) => { const x = new Date(mon); x.setDate(x.getDate() - 7 * (7 - i)); return x; }).map(x => {
     const a = ymd(x), e = new Date(x); e.setDate(e.getDate() + 6);
     const ls = data.log.filter(l => l.date >= a && l.date <= ymd(e));
@@ -84,14 +81,12 @@ function trackerHtml() {
   });
   const wmax = Math.max(1, ...wk.map(w => w.v));
   const chart = `<div class="wk-chart" role="img" aria-label="Minutos de hobbies por semana">${wk.map((w, i) => `<div class="wk-col${i === 7 ? ' cur' : ''}"><b>${w.v ? dur(w.v) : ''}</b><div class="wk-bar"><i style="height:${Math.round(w.v / wmax * 100)}%"></i></div><small>${esc(w.l)}</small></div>`).join('')}</div>`;
-  // últimos 30 días: por categoría y por día de la semana
   const d30 = new Date(); d30.setDate(d30.getDate() - 29); const from = ymd(d30);
   const l30 = data.log.filter(l => l.date >= from && l.date <= today());
   const catMap = {}; l30.forEach(l => { const a = byId(data.activities, l.activityId); const c = a ? a.stack : 'Otros'; catMap[c] = (catMap[c] || 0) + (+l.minutes || 0); });
   const cats = Object.entries(catMap).sort((a, b) => b[1] - a[1]).map(([l, v]) => ({ l, v }));
   const dow = [1, 2, 3, 4, 5, 6, 0].map(g => ({ l: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][g], v: l30.filter(l => parseYmd(l.date).getDay() === g).length }));
   const topDay = dow.slice().sort((a, b) => b.v - a.v)[0];
-  // por hobby
   const per = data.activities.map(a => ({ a, n: logsOf(a.id).length, m: logsOf(a.id).reduce((t, l) => t + (+l.minutes || 0), 0), w: weekCount(a.id), g: goalOf(a) }))
     .filter(x => x.n || x.g).sort((x, y) => y.n - x.n);
   const rows = per.map(({ a, n, m, w, g }) => `<div class="trk-row"><div class="trk-top"><b>${esc(a.name)}</b><small>${n} ${n === 1 ? 'sesión' : 'sesiones'} · ${dur(m)} en total · última: ${ago(lastDone(a.id))}</small></div>
@@ -192,7 +187,7 @@ const hobbyAddForm = (v, stacks) => `
         <p class="hint" id="hobby-hint" aria-live="polite"></p>
       </form>`;
 
-function autoSlot(len) { // primer rato de hoy, desde ahora, donde cabe sin pisar nada
+function autoSlot(len) {
   const n = new Date(); let c = Math.ceil(Math.max(n.getHours() * 60 + n.getMinutes(), toMin(data.settings.dayStart)) / 5) * 5; const end = toMin(data.settings.dayEnd);
   for (let i = 0; i < 60 && c + len <= end; i++) { const hit = dayInfo(today()).blocks.find(b => c < b.e && c + len > b.s); if (!hit) return c; c = Math.ceil(hit.e / 5) * 5; }
   return null;

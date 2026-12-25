@@ -1,10 +1,9 @@
 'use strict';
-/* ---------- Gastos ---------- */
 const EXP_COLORS = ['#e8b64a', '#c98bb9', '#7fb6e6', '#e58f8f', '#9bc59b', '#f0a56b', '#a99be0', '#6fc3b3'];
 const expColor = c => { const sp = data.spaces.find(x => norm(x.name) === norm(c)); return sp ? spaceColor(sp) : '#a9a3c4'; };
 const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } if ((pl.kind === 'hobby' || pl.kind === 'rest') && pl.refId) { const a = byId(data.activities, pl.refId); return a ? catColor(a.stack) : ''; } return ''; };
 const showPrice = () => data.settings.showPrices === true;
-const expCats = () => { const l = data.spaces.map(sp => sp.name); if (!l.some(c => norm(c) === 'otros')) l.push('Otros'); return l; }; // gastos: las categorías generales + «Otros»
+const expCats = () => { const l = data.spaces.map(sp => sp.name); if (!l.some(c => norm(c) === 'otros')) l.push('Otros'); return l; };
 const eur = n => (+n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const parseAmount = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 const planCats = () => data.spaces.map(sp => sp.name);
@@ -36,7 +35,6 @@ function expRow(r) {
 const editing = () => ui.editExp ? byId(data.expenses, ui.editExp) : null;
 const expFormHtml = x => `<form id="exp-form" class="exp-form"${x ? ` data-id="${esc(x.id)}"` : ''}>${x ? '' : '<div class="ticket-box"><label class="text-button file-btn tk-btn">📷 Foto o PDF del ticket<input type="file" id="tk-file" accept="image/*,application/pdf" hidden></label><span id="tk-prev"></span><span class="tk-status" id="tk-status"></span></div>'}<input class="field" name="note" placeholder="En qué (café, taxi…)" aria-label="Concepto" value="${x ? esc(x.note || '') : ''}"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros" value="${x ? String(x.amount).replace('.', ',') : ''}">${catSelect(x ? x.cat : '')}<input class="field" name="date" type="date" value="${x ? esc(x.date) : today()}" required aria-label="Día"><button class="primary small">${x ? 'Guardar cambios' : '＋ Apuntar gasto'}</button></form>`;
 const incFormHtml = x => `<form id="inc-form" class="exp-form"${x ? ` data-id="${esc(x.id)}"` : ''}><input class="field" name="note" placeholder="De dónde (nómina, regalo…)" aria-label="Concepto" value="${x ? esc(x.note || '') : ''}"><input class="field exp-amt" name="amount" type="text" inputmode="decimal" placeholder="0,00 €" required aria-label="Importe en euros" value="${x ? String(x.amount).replace('.', ',') : ''}"><input class="field" name="date" type="date" value="${x ? esc(x.date) : today()}" required aria-label="Día"><button class="primary small">${x ? 'Guardar cambios' : '＋ Apuntar ingreso'}</button></form>`;
-/* Objetivo de ahorro mensual */
 const saveGoal = () => +data.settings.saveGoal || 0;
 function incomeOf(ym) { return data.expenses.filter(x => x.inc && String(x.date).startsWith(ym)).reduce((a, x) => a + x.amount, 0); }
 function suggestGoal() { // el 10 % de tus ingresos medios de los últimos meses con ingresos
@@ -106,14 +104,12 @@ function planEditHtml(pl, x) {
     <div class="form-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="close-plan-edit">Cerrar</button></div>
     <small class="muted">Ocupa justo ese rato. Cuenta en tu Tracker y lo que viene después se desplaza para no pisarse.</small></form></li>`;
 }
-/* Primera hora en que cabe algo de `len` minutos desde `from` sin pisar trabajo, franjas ni eventos */
 function nextFree(ds, from, len) {
   const fixed = dayInfo(ds).blocks.filter(b => b.kind !== 'plan');
   let c = from;
   for (let i = 0; i < 40; i++) { const hit = fixed.find(b => c < b.e && c + len > b.s); if (!hit) return c; c = hit.e; }
   return c;
 }
-/* Calcula cómo se mueven los demás planes del día si `pl` ocupa [st, end). Devuelve { moves } o { error } */
 function cascadePlans(pl, st, end) {
   const others = data.plan.filter(p => p.date === pl.date && !same(p.id, pl.id) && toMin(p.start) >= st).sort((a, b) => toMin(a.start) - toMin(b.start));
   let cursor = end; const moves = [];
@@ -126,18 +122,17 @@ function cascadePlans(pl, st, end) {
   }
   return { moves };
 }
-/* ¿Cabe un plan de s a e sin pisar nada más (trabajo, franjas, eventos u otros planes)? */
 function planConflict(ds, id, s, e) {
   if (s < 0 || e > 1439 || e <= s) return 'Esa hora se sale del día.';
   const hit = dayInfo(ds).blocks.find(b => !(b.kind === 'plan' && same(b.id, id)) && s < b.e && e > b.s);
   return hit ? `Se solapa con «${hit.name}» (${fmtMin(hit.s)}–${fmtMin(hit.e)}).` : '';
 }
-function autoDonePlans() { // los hobbies y descansos de la agenda cuentan solos cuando termina su hora; solo las tareas se marcan a mano
+function autoDonePlans() {
   const ds = today(), n = new Date(), nowM = n.getHours() * 60 + n.getMinutes(); let ch = false;
   data.plan.forEach(pl => { if (!pl.done && (pl.kind === 'hobby' || (pl.kind === 'rest' && pl.refId)) && (pl.date < ds || (pl.date === ds && toMin(pl.end) <= nowM))) { pl.done = true; syncPlanLog(pl); completeItem(pl); ch = true; } });
   return ch;
 }
-function completeItem(pl) { // al terminar el plan, se tacha lo que tocaba de la lista (p. ej. la peli)
+function completeItem(pl) {
   if (!pl.itemRef) return;
   const [lid, iid] = String(pl.itemRef).split('|'), l = byId(data.lists, lid), it = l && l.items.find(x => same(x.id, iid));
   if (it && !it.done) it.done = true;
@@ -155,7 +150,7 @@ function catCard(c, g) {
   const menu = open ? `<div class="cc-menu" role="menu">${c.item ? `<button type="button" class="cc-opt cc-other" data-act="item-swap" data-id="${esc(c.ikey)}">🎲 Otra de «${esc(c.item.l.name)}»</button>` : ''}${c.more ? `<button type="button" class="cc-opt cc-other" data-act="cat-swap" data-id="${esc(c.key)}">↻ Otra distinta</button>` : ''}${(c.all || []).map((o, i) => `<button type="button" class="cc-opt${o.ref === c.ref ? ' on' : ''}" role="menuitem" data-act="cat-sel" data-id="${esc(c.key)}" data-i="${i}"><span>${esc(o.title)}</span><small>${o.min} min</small></button>`).join('')}</div>` : '';
   return `<div class="cat-card k-${c.kind}" style="--cc:${catColor(c.cat)}"><button type="button" class="sugg-opt cc-main" data-act="plan-add" data-kind="${c.kind}" data-ref="${esc(c.ref)}"${c.item ? ` data-item="${esc(c.item.l.id + '|' + c.item.i.id)}"` : ''} data-start="${g.s}" data-min="${c.min}"><small>${lab}</small><b>${esc(c.title)}</b>${c.item ? `<span class="cc-item">☰ ${esc(c.item.i.text)}</span>` : ''}<span>${esc(c.sub)}</span><em>＋</em></button>${swap}${menu}</div>`;
 }
-function todayTaskCards(list) { // una tarea por categoría; primero la de más prioridad; ↻ para cambiar
+function todayTaskCards(list) {
   const groups = new Map();
   list.filter(t => !t.done).forEach(t => { const k = byId(data.spaces, t.spaceId) ? String(t.spaceId) : 'general'; (groups.get(k) || groups.set(k, []).get(k)).push(t); });
   const cards = [...groups.entries()].map(([k, l]) => { l.sort((a, b) => PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)] || (a.date || '9999').localeCompare(b.date || '9999')); const key = 'tt|' + k, t = l[(ui.shuffle[key] || 0) % l.length], sp = byId(data.spaces, k); return { t, sp, key, n: l.length }; });
@@ -175,8 +170,7 @@ function gapHtml(g) {
     </div>`;
 }
 
-/* ---------- Tickets: foto guardada en este dispositivo (IndexedDB) + lectura del importe (OCR) ---------- */
-let pendingTicket = null; // { blob, url }
+let pendingTicket = null;
 const tkDB = () => new Promise((res, rej) => { const q = indexedDB.open('planetme-tickets', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
 const tkPut = (id, blob) => tkDB().then(db => new Promise((res, rej) => { const t = db.transaction('img', 'readwrite'); t.objectStore('img').put(blob, String(id)); t.oncomplete = res; t.onerror = () => rej(t.error); }));
 const tkGet = id => tkDB().then(db => new Promise(res => { const q = db.transaction('img').objectStore('img').get(String(id)); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null);
@@ -185,17 +179,17 @@ const tkCloud = () => window.LifeSync && window.LifeSync.state && window.LifeSyn
 const blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
 const urlToBlob = u => fetch(u).then(r => r.blob());
 let tkBusy = false;
-async function tkSyncUp() { // sube a la nube los tickets guardados en este dispositivo que aún no están
+async function tkSyncUp() {
   const L = tkCloud(); if (!L || tkBusy || !data.settings.tkCloud) return; tkBusy = true;
   try { for (const x of data.expenses.filter(e => e.ticket && !e.tkCloud)) { const b = await tkGet(x.id); if (!b) continue; if (await L.putTicket(x.id, await blobToUrl(b))) { x.tkCloud = true; save(); } } } finally { tkBusy = false; }
 }
 window.addEventListener('lifesync', () => { setTimeout(tkSyncUp, 600); });
-function tkShrink(file, max = 1100) { // reduce la foto para que ocupe poco (≈150–300 KB)
+function tkShrink(file, max = 1100) {
   return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', .72); };
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; img.src = u; });
 }
-function parseTicket(text) { // importe total, fecha y comercio a partir del texto leído
+function parseTicket(text) {
   const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean), amt = l => { const m = [...l.matchAll(/(\d{1,5}(?:[.,]\s?\d{2}))(?!\d)/g)].map(x => parseFloat(x[1].replace(/\s/g, '').replace(',', '.'))).filter(n => n > 0); return m; };
   let total = 0;
   lines.forEach((l, i) => { if (/total|a pagar|importe|suma/i.test(l) && !/subtotal|base|iva|cambio|entregado/i.test(l)) { const v = amt(l).length ? amt(l) : amt(lines[i + 1] || ''); if (v.length) total = Math.max(total, ...v); } });
@@ -215,7 +209,7 @@ async function tkRead(blob) {
   const T = await tkLoadOcr(), w = await T.createWorker('spa', 1, { workerPath: 'lib/tesseract/worker.min.js', corePath: 'lib/tesseract/', langPath: 'lib/tesseract/', gzip: true, workerBlobURL: false });
   try { const r = await w.recognize(blob); return parseTicket(r.data.text || ''); } finally { await w.terminate(); }
 }
-async function tkPdf(file) { // primera página como imagen + texto del PDF (si es digital)
+async function tkPdf(file) {
   const url = n => new URL('lib/pdfjs/' + n, document.baseURI).href, P = await import(url('pdf.min.mjs'));
   P.GlobalWorkerOptions.workerSrc = url('pdf.worker.min.mjs');
   const doc = await P.getDocument({ data: await file.arrayBuffer() }).promise;

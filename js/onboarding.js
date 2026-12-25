@@ -1,9 +1,8 @@
 'use strict';
-/* ---------- Inicio guiado (solo la primera vez) ---------- */
 const needsOnboarding = () => !data.settings.onboarded && (!(data.meta && data.meta.updatedAt) || !!ui.onb);
 function finishOnboarding() { data.settings.onboarded = true; data.settings.lang = LANG; data.settings.firstSeen = data.settings.firstSeen || today(); ui.onb = null; save(); page('today'); }
 const ONB_LAST = 5;
-const langChosen = () => { try { return localStorage.getItem('planetme-lang') !== null; } catch { return true; } }; // ya elegido (o no se puede guardar): no se pregunta
+const langChosen = () => { try { return localStorage.getItem('planetme-lang') !== null; } catch { return true; } };
 const browserLang = () => /^en/i.test((navigator.language || '')) ? 'en' : 'es';
 const ONB_PROFILES = [['trabajo', 'Trabajo', 'Tengo un horario de trabajo'], ['estudio', 'Estudio', 'Voy a clase o estudio'], ['ambos', 'Trabajo y estudio', 'Hago las dos cosas'], ['otra', 'Otra cosa', 'Sin horario fijo']];
 const HOBBY_CATALOG = [
@@ -21,7 +20,7 @@ const HOBBY_CATALOG = [
 ];
 const SPACE_PRESETS = ['Casa', 'Trabajo', 'Estudios', 'Compras', 'Salud', 'Familia', 'Dinero'];
 const onbPrev = () => { if (!ui.onb) return; ui.onb.step = ui.onb.step === 2 && ui.onb.profile === 'otra' ? 0 : Math.max(0, ui.onb.step - 1); };
-function renderLangStep() { // primera pantalla: idioma (aún sin traducir a propósito: se ve en los dos)
+function renderLangStep() {
   const pre = browserLang();
   $('#app').innerHTML = `<section class="welcome compact"><div><h1>Planet Me</h1><p class="muted">Tu vida. Tu universo. · Your life. Your universe.</p></div></section>
     <section class="panel onb"><h2>Elige tu idioma · Choose your language</h2><p class="muted">Podrás cambiarlo después en Ajustes. · You can change it later in Settings.</p>
@@ -76,7 +75,7 @@ function renderWelcome() {
       <p class="tiny"><button type="button" class="text-button" data-act="onb-finish">Saltar la introducción</button></p></section>`;
 }
 const windDown = () => { const w = data.settings.windDown || {}; return { on: w.on !== false, time: w.time || '20:00' }; };
-function backupCard() { // aviso suave: sin cuenta, los datos solo viven en este dispositivo
+function backupCard() {
   const S = window.LifeSync && window.LifeSync.state, st = data.settings;
   if (!st.onboarded || (S && S.user) || (st.backupSnooze && st.backupSnooze > today())) return '';
   if (data.tasks.length + data.lists.length + data.dump.length < 3) return '';
@@ -95,7 +94,7 @@ function windDownCard(nowMin, ts) {
   return `<section class="panel windown"><p class="eyebrow">DESCONECTAR</p><h2>Ya toca bajar el ritmo ☾</h2><p class="muted">${msg}</p>
     ${ui.wdPick ? restPicker() : `<div class="form-actions"><button class="primary" data-act="wd-pick">Descansar ahora</button>${n ? '<button class="text-button" data-act="wd-tomorrow">Pasar lo pendiente a mañana</button>' : ''}<button class="text-button" data-act="wd-dismiss">Ahora no</button></div>`}</section>`;
 }
-function restPicker() { // elegir con qué actividad de «Descanso» quieres descansar
+function restPicker() {
   const list = data.activities.filter(a => a.stack === REST_CAT);
   return `<p class="muted tiny">¿Con qué quieres descansar?</p><div class="rest-grid">${list.map(a => `<button type="button" class="rest-card" style="--cc:${catColor(REST_CAT)}" data-act="wd-rest" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${+a.minutes || 20} min</small></button>`).join('')}<button type="button" class="rest-card plain" data-act="wd-rest" data-id=""><b>Un rato sin más</b><small>30 min</small></button></div><div class="form-actions"><button type="button" class="text-button" data-act="wd-pick-cancel">Atrás</button></div>`;
 }

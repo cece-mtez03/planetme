@@ -1,6 +1,5 @@
 /* Diccionario español → inglés (se usa solo si el idioma es inglés). Las claves con {0} son plantillas. */
 i18nAdd({
-  /* navegación y cabecera */
   'Mi día': 'My day', 'Calendario': 'Calendar', 'Tareas': 'Tasks', 'Hobbies': 'Hobbies', 'Gastos': 'Expenses', 'Espacio': 'My space',
   'Mi calendario': 'My calendar', 'Mis tareas': 'My tasks', 'Mis hobbies': 'My hobbies', 'Mis gastos': 'My expenses', 'Mi espacio': 'My space', 'Mi cielo': 'My sky', 'Tracker': 'Tracker',
   'Planet Me inicio': 'Planet Me home', 'Navegación principal': 'Main navigation',
@@ -8,7 +7,6 @@ i18nAdd({
   'Ajustes': 'Settings', 'Modo oscuro': 'Dark mode', 'Cambiar a modo oscuro': 'Switch to dark mode', 'Cambiar a modo claro': 'Switch to light mode',
   'Apuntar': 'Jot down', 'Apuntar algo rápido': 'Jot something down', '＋ Apuntar': '＋ Jot down', '＋ Apuntar gasto': '＋ Add expense', 'Privacidad': 'Privacy',
   'by Planet Planners & Merch': 'by Planet Planners & Merch',
-  /* general */
   'Guardar': 'Save', 'Cancelar': 'Cancel', 'Editar': 'Edit', 'Eliminar': 'Delete', 'Añadir': 'Add', 'Borrar': 'Delete', 'Deshacer': 'Undo', 'Atrás': 'Back', 'Cerrar': 'Close', 'Aceptar': 'OK', 'Sí': 'Yes', 'No': 'No',
   'Hoy': 'Today', 'Ahora': 'Now', 'AHORA': 'NOW', 'ahora': 'now', 'Todas': 'All', 'Todos': 'All', 'Otros': 'Other', 'General': 'General', 'Más acciones': 'More actions', 'Subir': 'Move up', 'Bajar': 'Move down',
   'Arrastra para ordenar': 'Drag to reorder', 'Arrastrar para ordenar': 'Drag to reorder', 'Filtrar': 'Filter', 'Renombrar': 'Rename',
@@ -23,7 +21,6 @@ i18nAdd({
   'Sin uso todavía': 'Not used yet', 'Nombre': 'Name', 'Concepto': 'Description', 'Importe en euros': 'Amount in euros', 'En qué (café, taxi…)': 'What for (coffee, taxi…)', 'Ej. café 2,50': 'E.g. coffee 2.50', 'Una cosa por línea': 'One thing per line',
   'Qué quieres apuntar': 'What do you want to jot down?', 'Qué es': 'What is it?', 'Idea': 'Idea', 'Tarea': 'Task', 'Gasto': 'Expense',
   'Una línea por gasto, con el importe al final: «café 2,50».': 'One line per expense, with the amount at the end: “coffee 2.50”.',
-  /* Mi día */
   'Buenos días.': 'Good morning.', 'Buenas tardes.': 'Good afternoon.', 'Buenas noches.': 'Good evening.',
   'Hoy tienes {0} tareas y un hueco libre a las {1}.': 'You have {0} tasks today and a free slot at {1}.',
   'Hoy tienes 1 tarea y un hueco libre a las {0}.': 'You have 1 task today and a free slot at {0}.',
@@ -35,7 +32,6 @@ i18nAdd({
   'Abrir Mi cielo': 'Open My sky', 'Marcar como día libre (sin trabajo)': 'Mark as a day off (no work)',
   '{0} min': '{0} min', '{0} min · Energía baja': '{0} min · Low energy', '{0} min · Energía media': '{0} min · Medium energy', '{0} min · Energía alta': '{0} min · High energy',
   'Esta semana: {0} · última vez: {1}': 'This week: {0} · last time: {1}', 'aún no': 'not yet',
-  /* tareas */
   'Ver por categoría': 'View by category', 'Ver por día': 'View by day', 'Cómo ver tus tareas': 'How to view your tasks', 'Buscar tarea…': 'Search tasks…', 'Nueva tarea': 'New task', 'Nueva tarea…': 'New task…', 'Añadir tarea': 'Add task', 'Añadir una tarea': 'Add a task', 'Añadir una tarea a {0}': 'Add a task to {0}', 'Otra tarea': 'Another task', 'Otra tarea de {0}': 'Another {0} task',
   'Para hoy': 'For today', 'Para empezar': 'To start with', 'Pendientes esta semana': 'Pending this week', 'Tareas sin categoría': 'Uncategorized tasks', 'Tareas completadas': 'Completed tasks', 'Borrar completadas': 'Delete completed', 'No borrar nunca': 'Never delete',
   'Borrar a los {0} días': 'Delete after {0} days', 'Editar {0}': 'Edit {0}', 'Renombrar la categoría {0}': 'Rename the {0} category', 'Color de {0}': '{0} color',
@@ -44,7 +40,6 @@ i18nAdd({
   'Alta · {0}': 'High · {0}', 'Media · {0}': 'Medium · {0}', 'Baja · {0}': 'Low · {0}',
   'GENERAL': 'GENERAL', 'TRABAJO': 'WORK', 'Trabajo': 'Work', 'DESCANSO': 'REST', 'Descanso': 'Rest', 'Con objetivo semanal': 'With weekly goal',
   '⏱ {0}': '⏱ {0}', '27 nov': '27 Nov',
-  /* hobbies */
   'Buscar hobby…': 'Search hobbies…', 'Nuevo hobby': 'New hobby', 'Nuevo hobby… (Ej. Hacer un puzzle)': 'New hobby… (E.g. Do a puzzle)', 'Añadir hobby': 'Add hobby', 'Añadir un hobby': 'Add a hobby', 'Añadir un hobby a {0}': 'Add a hobby to {0}', 'Añadir ideas de descanso': 'Add rest ideas',
   'Aquí va lo que te hace descansar. Cuenta para tus estrellas.': 'Put here what helps you rest. It counts toward your stars.', '✓ Hecho hoy': '✓ Done today', '＋ Avancé': '＋ Made progress',
   '0 hobbies': '0 hobbies', '1 hobby': '1 hobby', '{0} hobbies': '{0} hobbies', '{0} sesiones de hobby': '{0} hobby sessions', 'sesiones de hobby': 'hobby sessions', 'descansos': 'rests', 'tareas hechas': 'tasks done', 'estrellas': 'stars', 'gastado': 'spent',
@@ -52,19 +47,15 @@ i18nAdd({
   'LISTAS': 'LISTS', 'Mis listas': 'My lists', 'Crear lista': 'Create list', 'Nombre de la lista (Ej. Películas por ver)': 'List name (E.g. Movies to watch)', 'Aún no tienes listas. Crea la primera: películas por ver, regalos, sitios que visitar…': 'You have no lists yet. Create the first one: movies to watch, gifts, places to visit…',
   'Añade un hobby con su categoría, minutos por sesión y energía. Pon veces por semana si quieres un objetivo.': 'Add a hobby with its category, minutes per session and energy. Set times per week if you want a goal.',
   'Agrupan tus hobbies. Si le pones a una el nombre de otra, se unen.': 'They group your hobbies. If you give one the name of another, they merge.',
-  /* calendario */
   'AGENDA': 'SCHEDULE', 'SEMANA': 'WEEK', 'Mis planes': 'My plans', '⚙ Mi horario': '⚙ My timetable', '{0} nov – {1} nov': '{0} Nov – {1} Nov',
   'Toca un hueco libre para añadir un plan, o un bloque para editarlo. El panel de edición sale debajo.': 'Tap a free slot to add a plan, or a block to edit it. The edit panel opens below.',
-  /* gastos */
   'Todavía no has apuntado nada este mes. Apunta un gasto aquí, con ＋, o añade un precio a un plan de tu agenda.': 'You haven’t logged anything this month yet. Add an expense here with ＋, or add a price to a plan in your schedule.',
   'Los gastos usan las mismas categorías que tus tareas y planes, más «Otros».': 'Expenses use the same categories as your tasks and plans, plus “Other”.',
   '0,00 €': '€0.00', 'Precios': 'Prices', 'Mostrar el precio de los planes en Mi día y en Mis planes': 'Show plan prices in My day and My plans',
-  /* Mi cielo / espacio */
   'MI CIELO · NIVEL 1': 'MY SKY · LEVEL 1', 'MI CIELO · NIVEL {0}': 'MY SKY · LEVEL {0}', '{0} estrellas': '{0} stars', '1 estrella': '1 star', '0 estrellas': '0 stars', '{0} estrellas · faltan {1} para el nivel {2} ({3})': '{0} stars · {1} to go for level {2} ({3})',
   'Semana tranquila. A veces el cielo también descansa; cuando quieras, aquí seguimos.': 'A quiet week. Sometimes the sky rests too; whenever you want, we’re here.',
   'Mis hobbies, tracker y cielo': 'My hobbies, tracker and sky', 'Tareas, planes, gastos y hobbies': 'Tasks, plans, expenses and hobbies', 'Soñadora': 'Dreamer',
   'Luna': 'Moon', 'Mercurio': 'Mercury', 'Venus': 'Venus', 'Marte': 'Mars', 'Júpiter': 'Jupiter', 'Saturno': 'Saturn', 'Urano': 'Uranus', 'Neptuno': 'Neptune',
-  /* ajustes */
   '‹ Ajustes': '‹ Settings', '‹ Volver': '‹ Back', 'PERSONALIZA TU ESPACIO': 'PERSONALIZE YOUR SPACE',
   'Cuenta y datos': 'Account and data', 'Cuenta, sincronización y privacidad': 'Account, sync and privacy', 'Apariencia': 'Appearance', 'Tema y preferencias visuales': 'Theme and visual preferences',
   'Preferencias': 'Preferences', 'Descanso, tareas y gastos': 'Rest, tasks and expenses', 'Guía y ayuda': 'Guide and help', 'Descubre cómo funciona Planet Me': 'Find out how Planet Me works', 'Cómo funciona Planet Me': 'How Planet Me works',
@@ -105,7 +96,6 @@ i18nAdd({
   'Informe cliente': 'Informe cliente'
 });
 i18nAdd({
-  /* frases de estación (mañana/tarde y noche) */
   'Un paso cada vez. Hoy huele a flores nuevas.': 'One step at a time. Today smells of new flowers.', 'Abre la ventana: todo parece empezar de nuevo.': 'Open the window: everything feels like starting over.', 'Lo que hoy plantas, mañana florece.': 'What you plant today blooms tomorrow.',
   'Más luz, días más largos y nuevas posibilidades.': 'More light, longer days and new possibilities.', 'También hay belleza en las pequeñas cosas.': 'There’s beauty in the little things too.', 'Ventana entreabierta y luz suave. Ya toca descansar.': 'Window ajar and soft light. Time to rest.',
   'Huele a primavera. Deja que el día termine despacio.': 'It smells like spring. Let the day end slowly.', 'Lo de mañana puede esperar.': 'Tomorrow’s things can wait.', 'Baja el ritmo: hoy ya toca descansar.': 'Slow down: it’s time to rest.', 'Una noche tranquila también es un buen plan.': 'A quiet night is a good plan too.',
@@ -124,7 +114,6 @@ i18nAdd({
   'Hoy has hecho {0}': 'Today you did {0}', 'Hoy tienes {0}': 'Today you have {0}', 'Día largo: {0} de trabajo. Recuerda dejar tiempo para ti.': 'Long day: {0} of work. Remember to leave time for yourself.',
   'Te quedan {0} tareas, pero lo importante ya está. Lo demás puede esperar a mañana.': 'You have {0} tasks left, but the important ones are done. The rest can wait until tomorrow.',
   'Te queda 1 tarea, pero lo importante ya está. Lo demás puede esperar a mañana.': 'You have 1 task left, but the important ones are done. The rest can wait until tomorrow.',
-  /* avisos y confirmaciones */
   'Apuntado. La próxima vez te diré cuánto sueles tardar.': 'Saved. Next time I’ll tell you how long you usually take.', 'Día normal otra vez': 'Back to a normal day', 'Día libre: ese día no cuenta tu trabajo ✓': 'Day off: your work doesn’t count that day ✓', 'Copiado de lunes a viernes ✓': 'Copied from Monday to Friday ✓',
   'Todos tus datos se han borrado.': 'All your data has been deleted.', 'Lo pendiente pasa a mañana. Hasta ahí llegaba hoy ☾': 'What’s left moves to tomorrow. That’s as far as today went ☾', 'No hay hueco para eso ahora. Prueba con algo más corto.': 'There’s no room for that now. Try something shorter.',
   'Descanso en tu agenda. Sin pantallas, si puedes ☾': 'Rest added to your schedule. No screens, if you can ☾', 'Hoy ya no queda un hueco para eso. Prueba mañana.': 'There’s no room for that today. Try tomorrow.', '✓ En tu agenda': '✓ In your schedule', 'Todo el plan está en tu agenda': 'The whole plan is in your schedule',
@@ -145,7 +134,6 @@ i18nAdd({
   'Un ratito solo para disfrutar ✧': 'A little time just to enjoy ✧', 'Qué bien sienta, ¿verdad? ✧': 'Feels good, doesn’t it? ✧', 'Descansar también forma parte del plan ☾': 'Resting is part of the plan too ☾', 'Parar también es avanzar ☾': 'Stopping is moving forward too ☾', 'Tu mente necesitaba este respiro ☾': 'Your mind needed this breather ☾',
   'Un descanso más que merecido ☾': 'A well-deserved rest ☾', 'Sin culpa. No tienes que estar siempre haciendo algo ☾': 'No guilt. You don’t always have to be doing something ☾', 'Recarga energía, lo demás puede esperar ☾': 'Recharge, the rest can wait ☾', 'Un momento de calma para ti ☾': 'A moment of calm for you ☾',
   'Cuidarte también es dedicarte tiempo ☾': 'Taking care of yourself is giving yourself time ☾', 'No todo lo importante se puede tachar de una lista ☾': 'Not everything important can be crossed off a list ☾', 'A veces, el mejor plan es no tener ninguno ☾': 'Sometimes the best plan is having none ☾',
-  /* calendario */
   'Sin categoría (elegir color)': 'No category (pick a color)', 'Es trabajo': 'It’s work', 'otro tramo': 'another block', 'poner horas': 'set hours', 'Borrar la plantilla': 'Delete the template', '¿Prefieres partir de una plantilla de semana?': 'Would you rather start from a week template?', 'Guardar mi semana actual': 'Save my current week',
   'Media jornada': 'Half day', 'Clases por la mañana': 'Morning classes', 'Turno de tarde': 'Afternoon shift', 'Trabajo de lunes a viernes (9–14 y 15–18) y comida de 14 a 15': 'Work Monday to Friday (9–14 and 15–18) with lunch 14–15', 'Trabajo de lunes a viernes de 9 a 14 y comida de 14 a 15': 'Work Monday to Friday 9–14 with lunch 14–15',
   'Clases de lunes a viernes de 8:30 a 14:30 y comida de 14:30 a 15:30': 'Classes Monday to Friday 8:30–14:30 with lunch 14:30–15:30', 'Trabajo de lunes a viernes de 15 a 22 y comida de 13:30 a 14:30': 'Work Monday to Friday 15–22 with lunch 13:30–14:30',
@@ -157,7 +145,6 @@ i18nAdd({
   'Sin título': 'Untitled', 'Pasar a mañana': 'Move to tomorrow', 'Cuánto cuesta (€)': 'Cost (€)', 'En qué': 'What for', 'Empecé / empiezo a las': 'I started / start at', 'Terminé / termino a las': 'I finished / finish at',
   'Ocupa justo ese rato. Cuenta en tu Tracker y lo que viene después se desplaza para no pisarse.': 'It takes exactly that time. It counts in your Tracker and what comes after shifts so nothing overlaps.', '↻ Otra distinta': '↻ Another one',
   'Elige un color': 'Pick a color', 'Otro color…': 'Other color…', 'Miércoles': 'Wednesday', 'Sábado': 'Saturday', 'Desconexión': 'Unplugging', 'Música': 'Music',
-  /* tracker y cielo */
   'SESIONES ESTA SEMANA': 'SESSIONS THIS WEEK', 'RACHA ACTUAL': 'CURRENT STREAK', 'MEJOR RACHA': 'BEST STREAK', 'SESIONES EN TOTAL': 'TOTAL SESSIONS', 'hobbies distintos': 'different hobbies', 'ESTA SEMANA': 'THIS WEEK', 'Tus días': 'Your days',
   'Cada 5 sesiones de hobby te dan una estrella.': 'Every 5 hobby sessions earn you a star.', 'Ver mi cielo ✦ →': 'See my sky ✦ →', 'sesión': 'session', 'Últimas 8 semanas': 'Last 8 weeks', 'POR HOBBY': 'BY HOBBY', 'Tus hobbies en números': 'Your hobbies in numbers', 'Tus sesiones': 'Your sessions', 'Día en que lo hiciste': 'Day you did it',
   'Volver al orden A–Z': 'Back to A–Z order', 'No hay hobbies que coincidan.': 'No matching hobbies.', 'Astrónoma': 'Astronomer', 'Cartógrafa del cielo': 'Sky cartographer', 'Guardiana de estrellas': 'Star keeper', 'Viajera cósmica': 'Cosmic traveler', 'Maestra de constelaciones': 'Constellation master', 'Leyenda del cielo': 'Sky legend',
@@ -166,7 +153,6 @@ i18nAdd({
   'Ver mis estadísticas de hobbies →': 'See my hobby stats →', '¿Cómo se ganan las estrellas?': 'How are stars earned?', '★ Una por cada 3 puntos de tareas (1 punto por tarea, 2 si es de prioridad alta).': '★ One for every 3 task points (1 point per task, 2 if high priority).', '★ Una por cada 5 sesiones de hobby.': '★ One for every 5 hobby sessions.',
   '★ Una por cada 3 descansos que añadas a tu día y marques como hechos.': '★ One for every 3 rests you add to your day and mark as done.', '★ Una extra si en la misma semana haces una tarea, un hobby y un descanso.': '★ One extra if in the same week you do a task, a hobby and a rest.',
   'Las semanas empiezan el lunes. Las estrellas ganadas nunca se pierden.': 'Weeks start on Monday. Stars you earn are never lost.', 'TUS PLANETAS': 'YOUR PLANETS', 'Planetas desbloqueados': 'Unlocked planets', '→ Tarea': '→ Task',
-  /* onboarding */
   '‹ Atrás': '‹ Back', 'Tengo un horario de trabajo': 'I have a work schedule', 'Voy a clase o estudio': 'I go to class or study', 'Trabajo y estudio': 'I work and study', 'Hago las dos cosas': 'I do both', 'Otra cosa': 'Something else', 'Sin horario fijo': 'No fixed schedule',
   '¿A qué dedicas tus días?': 'How do you spend your days?', 'Así podremos preparar un horario inicial. Después podrás cambiarlo cuando quieras.': 'This lets us prepare a starting timetable. You can change it any time.', 'Tu horario fijo': 'Your fixed schedule',
   'Tu horario habitual. Añade lo que se repite cada semana para que podamos mostrarte tus huecos libres.': 'Your usual schedule. Add what repeats every week so we can show you your free slots.', 'Tengo un rato fijo para comer': 'I have a regular time for lunch', 'Comida desde': 'Lunch from', 'Comida hasta': 'Lunch until',
@@ -210,7 +196,6 @@ i18nAdd({
 });
 i18nAdd({ 'tarea': 'task', 'tareas': 'tasks', 'hobby': 'hobby', 'días': 'days', 'día': 'day', 'min': 'min', 'Tarea ': 'Task' });
 i18nAdd({
-  /* tracker */
   'ÚLTIMAS SESIONES': 'LATEST SESSIONS', '(toca la fecha para cambiarla)': '(tap the date to change it)', 'Fecha en la que lo hiciste': 'Date you did it', 'Borrar sesión': 'Delete session', 'EVOLUCIÓN': 'TREND', 'Últimas 8 semanas': 'Last 8 weeks', 'Minutos de hobbies por semana': 'Hobby minutes per week',
   'ÚLTIMOS 30 DÍAS': 'LAST 30 DAYS', 'Dónde pones tu tiempo': 'Where you spend your time', 'POR DÍA DE LA SEMANA': 'BY DAY OF THE WEEK', '¿SE TE OLVIDÓ APUNTAR ALGO?': 'FORGOT TO LOG SOMETHING?', 'Días de esta semana con algún hobby': 'Days this week with a hobby',
   'Tu día más hobbyista: {0}.': 'Your most hobby-friendly day: {0}.', 'día': 'day', 'día seguidos': 'day in a row', 'días seguidos': 'days in a row', 'tarea hecha': 'task done', 'tareas hechas': 'tasks done', 'Esta': 'This',
@@ -218,7 +203,6 @@ i18nAdd({
   'aún no': 'not yet', 'hoy': 'today', 'ayer': 'yesterday', 'hace {0} días': '{0} days ago', 'Hobby eliminado': 'Deleted hobby', 'Aún nada, y está bien': 'Nothing yet, and that’s fine', 'Todavía en blanco': 'Still blank', 'Cuando te apetezca': 'Whenever you feel like it',
   '{0} min · Energía baja': '{0} min · Low energy', '{0} min · Energía media · objetivo {1}/semana': '{0} min · Medium energy · goal {1}/week', '{0} min · Energía baja · objetivo {1}/semana': '{0} min · Low energy · goal {1}/week', '{0} min · Energía alta · objetivo {1}/semana': '{0} min · High energy · goal {1}/week',
   '{0} min · {1} esta semana': '{0} min · {1} this week', '{0}/{1} esta semana': '{0}/{1} this week', 'Veces/semana': 'Times/week', 'Opcional': 'Optional',
-  /* cielo */
   '{0} de {1} estrellas para el nivel {2} y desbloquear a {3}.': '{0} of {1} stars to reach level {2} and unlock {3}.', '{0} de {1} estrellas para el nivel {2}.': '{0} of {1} stars to reach level {2}.', '{0} de {1} descansos de tu día': '{0} of {1} rests from your day', '{0} de {1} puntos · las de prioridad alta valen doble': '{0} of {1} points · high-priority tasks count double',
   '{0} de {1} sesiones': '{0} of {1} sessions', 'Llega al nivel 2 (15 estrellas) y aparecerá tu primer planeta.': 'Reach level 2 (15 stars) and your first planet will appear.', '✦ Tu cielo está esperando su primera estrella ✦': '✦ Your sky is waiting for its first star ✦', 'Resumen de esta semana': 'This week’s summary',
   '✓ tarea · ✓ hobby · ○ descanso': '✓ task · ✓ hobby · ○ rest', 'Descansos': 'Rests', 'Hobbies ': 'Hobbies', 'equilibrio': 'balance', 'descanso': 'rest', 'Hecho': 'Done',
@@ -231,7 +215,6 @@ i18nAdd({
   'Nombre de la categoría': 'Category name', 'Nombre de la tarea': 'Task name', 'Nombre del hobby': 'Hobby name', 'Eliminar categoría': 'Delete category', 'Unir con': 'Merge with', 'Unir con…': 'Merge with…', 'No hay tareas que coincidan.': 'No matching tasks.', 'otro, en min': 'other, in min',
   'Quitar el gasto de este plan': 'Remove this plan’s expense', 'Borrar gasto': 'Delete expense', '· de tu agenda': '· from your schedule', 'Editar gasto': 'Edit expense', 'Ponerlo en mi agenda': 'Put it in my schedule', 'Editar hobby': 'Edit hobby', 'Hecho': 'Done',
   '{0} días': '{0} days', '{0} día': '{0} day', 'Lunes': 'Monday', 'Martes': 'Tuesday', 'Jueves': 'Thursday', 'Viernes': 'Friday', 'Domingo': 'Sunday',
-  /* onboarding */
   'PASO {0} DE {1}': 'STEP {0} OF {1}', '¡Qué alegría tenerte por aquí!': 'So glad to have you here!', 'Vamos a repasarlo.': 'Let’s go over it.', 'Tu día': 'Your day', '¿A qué hora empieza y termina tu día? ¿Cuándo quieres que te recordemos que toca descansar?': 'What time does your day start and end? When should we remind you it’s time to rest?',
   'Crea tus espacios y asigna cada tarea al que corresponda. Si no eliges ninguno, quedan en «{0}».': 'Create your categories and assign each task to the right one. If you don’t pick any, they go to “{0}”.', 'Ej. hacer puzzles, patinar, fotografía': 'E.g. doing puzzles, skating, photography',
   'Dar un paseo': 'Go for a walk', 'Escuchar música': 'Listen to music', 'Ver una serie sin pensar': 'Watch a series, no thinking', 'Tomar un té con calma': 'Have a calm cup of tea', 'Siesta corta': 'Short nap',
@@ -374,3 +357,4 @@ i18nAdd({'Pagos fijos':'Recurring payments','Suscripciones, alquiler, nómina…
 i18nAdd({'Buscar en todo…':'Search everything…','Buscar en todo':'Search everything','Escribe al menos dos letras.':'Type at least two letters.','Sin resultados':'No results','Cerrar':'Close','Buscar':'Search','Tareas':'Tasks','Agenda':'Agenda','Notas':'Notes','Listas':'Lists','Hobbies':'Hobbies','Hábitos':'Habits','Cuentas':'Accounts'});
 i18nAdd({'Hay una versión nueva de Planet Me':'There is a new version of Planet Me','Actualizar':'Update','Más tarde':'Later','Tickets':'Receipts','Por defecto, las fotos y los PDF de tus tickets se quedan solo en este dispositivo. Si lo activas, también se guardan en tu espacio privado de la nube para verlos en otros dispositivos.':'By default, the photos and PDFs of your receipts stay only on this device. If you turn this on, they are also saved in your private cloud space so you can see them on other devices.','Guardar mis tickets también en la nube':'Also save my receipts in the cloud'});
 i18nAdd({'Tienda y apoyo':'Shop and support','Planners, merch y apoyo voluntario':'Planners, merch and voluntary support','Para tus hobbies':'For your hobbies','Enlace de afiliado':'Affiliate link','Ver tienda':'View shop','Ver la tienda':'View the shop','Apoya Planet Me':'Support Planet Me','Planet Me es gratis. Si te ayuda y quieres, puedes invitarme a un café: sirve para mantenerla y seguir mejorándola.':'Planet Me is free. If it helps you and you want to, you can buy me a coffee: it helps keep it going and improving.','☕ Invítame a un café':'☕ Buy me a coffee','Sugerencias en Mis hobbies':'Suggestions in My hobbies','Enlaces de afiliado marcados como tales. Puedes quitarlos cuando quieras.':'Affiliate links, labelled as such. You can turn them off whenever you like.','Mostrar sugerencias en Mis hobbies':'Show suggestions in My hobbies','Enlaces de afiliado: si compras con ellos, Planet Planners & Merch recibe una pequeña comisión, sin coste extra para ti. Puedes ocultarlos en Ajustes.':'Affiliate links: if you buy through them, Planet Planners & Merch receives a small commission at no extra cost to you. You can hide them in Settings.'});
+i18nAdd({'Mi calendario':'My calendar','El botón «Añadir al calendario» de tus planes y tareas usará el que elijas. Con Apple se descarga un archivo con el aviso incluido. Con Google se abre Google Calendar, donde el aviso lo eliges tú.':'The “Add to calendar” button on your plans and tasks will use the one you choose. With Apple, a file with the alert included is downloaded. With Google, Google Calendar opens, where you choose the alert.','Calendario de Apple':'Apple Calendar','Google Calendar':'Google Calendar','Añadir a Calendario de Apple':'Add to Apple Calendar','Añadir a Google Calendar':'Add to Google Calendar','Más acciones':'More actions','Poner en mi foco de la semana ⭐':'Add to my focus of the week ⭐','Quitar de mi foco':'Remove from my focus','Ya tienes 3 tareas en tu foco. Quita una antes.':'You already have 3 tasks in your focus. Remove one first.','Mi foco de la semana':'My focus of the week','Elige hasta 3 tareas importantes de las que ya tienes.':'Pick up to 3 important tasks from the ones you already have.','＋ Elegir tarea':'＋ Pick a task','No tienes tareas pendientes. Crea una en Mis tareas.':'You have no pending tasks. Create one in My tasks.','Mi foco de la próxima semana':'My focus for next week','Elige hasta 3 de tus tareas pendientes.':'Pick up to 3 of your pending tasks.'});

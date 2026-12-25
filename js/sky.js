@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Pequeñas celebraciones ---------- */
 const CHEERS = {
   task: ['¡Hecho! Una cosa menos en tu lista ✓', '¡Bien! Cada pequeño avance cuenta ✓', 'Esto ya está. Respira un poco ✓', 'Un pasito más ✓', 'Tachada. ¡Qué gusto! ✓', 'Una menos. La siguiente puede esperar ✓', 'Hecho es mejor que perfecto ✓', '¡Listo! Ya puedes olvidarte de esto ✓', 'Una preocupación menos por hoy ✓', '¡Objetivo cumplido! ✓'],
   hobby: ['Un ratito dedicado a lo que te gusta ✧', 'Eso también forma parte de tus planes ✧', 'Tiempo para ti: siempre bien invertido ✧', 'Esto es lo que da sentido al día ✧', 'Los pequeños placeres también llenan los días ✧', 'Disfrútalo: es parte del plan ✧', 'Qué bien sienta hacer algo porque sí ✧', 'Lo que te gusta también merece un hueco ✧', 'Un ratito solo para disfrutar ✧', 'Qué bien sienta, ¿verdad? ✧'],
@@ -29,7 +28,6 @@ function cheer(kind, rect, newStar) {
   }
 }
 
-/* ---------- Mi cielo: estrellas, niveles y planetas ---------- */
 const STARS_PER_LEVEL = 15;
 const LEVELS = ['Soñadora', 'Exploradora', 'Navegante', 'Astrónoma', 'Cartógrafa del cielo', 'Guardiana de estrellas', 'Viajera cósmica', 'Maestra de constelaciones', 'Leyenda del cielo'];
 const PLANETS = [['Luna', '#f1eee4', '#b4ad9b'], ['Mercurio', '#d8cdbd', '#8c7e6c'], ['Venus', '#f8dcae', '#cf9455'], ['Marte', '#eba384', '#a84b33'], ['Júpiter', '#efcfa6', '#b0764a'], ['Saturno', '#f4e0a4', '#c49a45'], ['Urano', '#c0e8ea', '#68acb5'], ['Neptuno', '#a2bff5', '#4561c2']];
@@ -37,7 +35,7 @@ const STAR_ORDER = ['t', 'h', 'r', 'b', 'u'];
 const STAR_KINDS = { u: { name: 'hábitos', color: '#8fd0a0' }, t: { name: 'tarea', color: '#e8b64a' }, h: { name: 'hobby', color: '#c58ad8' }, r: { name: 'descanso', color: '#7fb6e6' }, b: { name: 'equilibrio', color: '#fff3c4' } };
 const levelOf = n => 1 + Math.floor(n / STARS_PER_LEVEL);
 const weekKey = ds => ymd(mondayOf(parseYmd(ds)));
-function purgeDone() { // borra las completadas antiguas, guardando su peso en estrellas aparte
+function purgeDone() {
   const days = +data.settings.purgeDays || 0; if (!days) return false;
   const lim = new Date(); lim.setDate(lim.getDate() - days); const cut = ymd(lim);
   const old = data.tasks.filter(t => t.done && t.doneAt && t.doneAt < cut); if (!old.length) return false;
@@ -45,21 +43,20 @@ function purgeDone() { // borra las completadas antiguas, guardando su peso en e
   data.tasks = data.tasks.filter(t => !old.includes(t));
   return true;
 }
-function weekStats() { // puntos de cada semana: tareas (la prioridad alta vale doble), sesiones de hobby y descansos hechos
+function weekStats() {
   const w = {}, g = k => w[k] || (w[k] = { tp: 0, h: 0, r: 0 });
   data.tasks.forEach(t => { if (t.done && t.doneAt) g(weekKey(t.doneAt)).tp += prioOf(t) === 'Alta' ? 2 : 1; });
-  Object.entries(data.taskArchive).forEach(([k, a]) => { g(k).tp += +a.tp || 0; }); // tareas ya limpiadas: siguen contando
+  Object.entries(data.taskArchive).forEach(([k, a]) => { g(k).tp += +a.tp || 0; });
   data.log.forEach(l => {
     if (!l.date) return;
     const a = byId(data.activities, l.activityId);
-    if (a && a.stack === REST_CAT) { if (!l.planId) g(weekKey(l.date)).r++; } // los de un plan de descanso ya cuentan por el plan
+    if (a && a.stack === REST_CAT) { if (!l.planId) g(weekKey(l.date)).r++; }
     else g(weekKey(l.date)).h++;
   });
   data.plan.forEach(p => { if (p.kind === 'rest' && p.done && p.date) g(weekKey(p.date)).r++; });
   return w;
 }
 const starsOfWeek = c => ({ t: Math.floor(c.tp / 3), h: Math.floor(c.h / 5), r: Math.floor(c.r / 3), b: c.tp >= 1 && c.h >= 1 && c.r >= 1 ? 1 : 0 });
-/* Hábitos: una estrella cada dos semanas bien hechas (≥ todos sus hábitos cumplidos; solo semanas ya terminadas) */
 function habWeekGood(wk) {
   const days = habWeekDays(wk), end = days[6], ap = data.habits.filter(h => h.created <= end);
   const oks = [];
@@ -77,7 +74,7 @@ function habStarWeeks() {
   while (wk < cur && guard++ < 520) { if (habWeekGood(wk)) { n++; if (n % 2 === 0) out.stars[wk] = 1; } wk = addToYmd(wk, 7); }
   out.good = n; return out;
 }
-function updateSky() { // las estrellas ganadas no se pierden aunque luego desmarques algo
+function updateSky() {
   const st = weekStats(), best = data.sky.best;
   for (const k in st) {
     const c = starsOfWeek(st[k]);
@@ -104,7 +101,7 @@ function celebrate(b, a) {
   const lb = levelOf(b), la = levelOf(a);
   toast(la > lb ? `🪐 ¡Subes al nivel ${la}!${PLANETS[la - 2] ? ' Nuevo planeta: ' + PLANETS[la - 2][0] : ''}` : '✦ ¡Has ganado una estrella para tu cielo!');
 }
-function rnd(str) { // hash con buena dispersión (0–1) para colocar las estrellas
+function rnd(str) {
   let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
   h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
@@ -120,7 +117,7 @@ function skySvg(stars, base, seen, mini) {
   const dots = pts.map((q, j) => `<circle class="c-star${q.isNew && !mini ? ' new' : ''}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${mini ? 3 : 4}" fill="${STAR_KINDS[q.kind].color}" style="--d:${(j % 5) * .5}s;color:${STAR_KINDS[q.kind].color}"><title>Semana del ${fmtDate(q.k)} · estrella de ${STAR_KINDS[q.kind].name}</title></circle>`).join('');
   return `<svg class="${mini ? 'sky-mini' : 'sky-svg'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constelación">${ghostLine}${ghostDots}${line}${dots}</svg>`;
 }
-function weekRecap(wk) { // resumen de una semana (lunes = wk)
+function weekRecap(wk) {
   const e = new Date(parseYmd(wk)); e.setDate(e.getDate() + 6); const end = ymd(e);
   const inW = d => d && d >= wk && d <= end;
   const tasks = data.tasks.filter(t => t.done && inW(t.doneAt)).length + ((data.taskArchive[wk] || {}).n || 0);
@@ -146,7 +143,7 @@ function recapBody(r) {
     <p class="muted">${r.mins ? `Dedicaste ${dur(r.mins)} a tus hobbies${r.top ? `; el que más repetiste fue «${esc(r.top.name)}» (${r.topN} ${r.topN === 1 ? 'vez' : 'veces'})` : ''}. ` : ''}${recapMsg(r)}</p>`;
 }
 const recapHtml = (r, title) => `<h2>${esc(title)}</h2>` + recapBody(r);
-function weeklyPanel() { // resumen de cualquier semana, con flechas
+function weeklyPanel() {
   const off = Math.min(0, ui.recapOff || 0), m = mondayOf(new Date()); m.setDate(m.getDate() + off * 7);
   const wk = ymd(m), p = new Date(m); p.setDate(p.getDate() - 7);
   const r = weekRecap(wk), q = weekRecap(ymd(p)), e = new Date(m); e.setDate(e.getDate() + 6);
@@ -158,7 +155,7 @@ function weeklyPanel() { // resumen de cualquier semana, con flechas
     <div class="week-nav"><button class="icon-btn" data-act="recap-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="recap-now">Esta</button><button class="icon-btn" data-act="recap-next" aria-label="Semana siguiente"${off === 0 ? ' disabled' : ''}>›</button></div></div>
     ${recapBody(r)}${cmp}</section>`;
 }
-function recapCard() { // toda la semana en curso, día a día, con enlace al tracker
+function recapCard() {
   const wk = weekStartYmd(), r = weekRecap(wk), ts = today();
   const days = Array.from({ length: 7 }, (_, i) => { const d = addToYmd(wk, i);
     const n = data.tasks.filter(t => t.done && t.doneAt === d).length + data.log.filter(l => l.date === d).length + data.plan.filter(p => p.kind === 'rest' && p.done && p.date === d).length;
@@ -212,7 +209,7 @@ function skyHtml() {
 }
 
 
-function weekMatrix() { // semana en curso: una fila por tipo, una columna por día
+function weekMatrix() {
   const wk = weekStartYmd(), ts = today(), days = habWeekDays(wk);
   const rows = [
     ['Tareas', 'var(--accent)', d => data.tasks.filter(t => t.done && t.doneAt === d).length],

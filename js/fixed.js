@@ -2,7 +2,7 @@
 const fixList = () => Array.isArray(data.settings.fixed) ? data.settings.fixed : (data.settings.fixed = []);
 const nextYm = ym => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const fixDay = (ym, d) => String(Math.min(+d || 1, new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate())).padStart(2, '0');
-function applyFixed() { // apunta cada mes el pago fijo que toca; el id es fijo, así que nunca se duplica
+function applyFixed() {
   if (!data.settings.fixed) return; let ch = false; const nowYm = today().slice(0, 7);
   fixList().forEach(s => {
     if (s.off || !s.start) return; let ym = s.start.slice(0, 7), n = 0;
@@ -25,7 +25,7 @@ function fixedCard() {
   const rows = l.map(s => `<div class="exp-row mv-row fix-row${s.off ? ' planned' : ''}${s.inc ? ' inc' : ''}" style="--bc:${s.inc ? '#8fd0a0' : expColor(s.cat)}"><i class="mv-dot"></i><span class="exp-note mv-main"><b>${esc(s.note)}</b><small>${s.inc ? '<span>Ingreso</span>' : esc(s.cat)}<span> · el día </span>${+s.start.slice(8, 10)}<span> de cada mes</span>${s.off ? '<span> · en pausa</span>' : ''}</small></span><b class="exp-amt mv-amt">${s.inc ? '+' : '−'}${eur(s.amount)}</b><span class="mv-act"><button class="icon-btn" data-act="fix-toggle" data-id="${esc(s.id)}" aria-label="${s.off ? 'Reanudar' : 'Pausar'}" title="${s.off ? 'Reanudar' : 'Pausar'}">${s.off ? '▶' : '⏸'}</button><button class="icon-btn" data-act="fix-edit" data-id="${esc(s.id)}" aria-label="Editar pago fijo" title="Editar">✎</button><button class="icon-btn" data-act="fix-del" data-id="${esc(s.id)}" aria-label="Borrar pago fijo" title="Borrar">×</button></span></div>`).join('');
   return `<section class="panel fix-card" id="fix-card"><div class="section-head"><div><h2>Pagos fijos</h2><p class="muted tiny">${l.length ? `<span>Cada mes salen</span> ${eur(out)}${inc ? ` <span>y entran</span> ${eur(inc)}` : ''}` : '<span>Suscripciones, alquiler, nómina… se apuntan solos cada mes.</span>'}</p></div><button type="button" class="text-button" data-act="fix-new">＋ Pago fijo</button></div>${rows ? `<div class="exp-list">${rows}</div>` : ''}</section>`;
 }
-function cmpDelta(cur, prev) { // flecha pequeña con la diferencia respecto al mes anterior
+function cmpDelta(cur, prev) {
   const d = Math.round((cur - prev) * 100) / 100; if (!d) return '';
   return `<em class="dl ${d > 0 ? 'up' : 'down'}" title="Respecto al mes anterior">${d > 0 ? '▲' : '▼'} ${eur(Math.abs(d))}</em>`;
 }

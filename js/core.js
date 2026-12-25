@@ -1,12 +1,12 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const KEY = 'lifeos-v1'; // nombre interno antiguo: no cambiar, o se perderían los datos ya guardados
+const KEY = 'lifeos-v1';
 const DAY_SHORT = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const ENERGY = ['Baja', 'Media', 'Alta'];
 const COLORS = ['#d9e8d3', '#f3e2c7', '#e1dcef', '#f2d9d6', '#d3e6ea', '#eadfc9'];
-const MIN_GAP = 30; // minutos mínimos para contar como hueco libre
+const MIN_GAP = 30;
 
 const initial = {
   tasks: [],
@@ -26,18 +26,17 @@ const initial = {
   habits: []
 };
 
-/* ---------- Datos ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function normalize(raw) {
   const d = Object.assign(structuredClone(initial), raw && typeof raw === 'object' ? raw : {});
   ['tasks', 'activities', 'events', 'spaces', 'routines', 'dump', 'plan', 'log', 'lists', 'notes', 'expenses', 'habits'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
-  if (d.dump.length) { d.dump.forEach(x => { if (x && x.text) d.tasks.push({ id: uid(), name: String(x.text), date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }); }); d.dump = []; } // el antiguo «volcado mental» pasa a ser tareas
+  if (d.dump.length) { d.dump.forEach(x => { if (x && x.text) d.tasks.push({ id: uid(), name: String(x.text), date: '', spaceId: '', minutes: 0, priority: 'Media', done: false }); }); d.dump = []; }
   d.habits = d.habits.filter(h => h && h.id != null).map(h => ({ id: h.id, name: String(h.name || 'Hábito'), emoji: h.emoji || '🌿', color: h.color || '#A8C8B4', mode: h.mode === 'manual' ? 'manual' : 'auto', days: Array.isArray(h.days) ? h.days : [1, 3, 5], start: h.start || '', end: h.end || '', target: Math.min(7, Math.max(1, +h.target || 3)), created: h.created || ymd(new Date()), skips: h.skips && typeof h.skips === 'object' ? h.skips : {}, ticks: h.ticks && typeof h.ticks === 'object' ? h.ticks : {}, reviewed: h.reviewed || '', moves: h.moves && typeof h.moves === 'object' ? h.moves : {} }));
-  d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; }); // las «franjas que no existen» pasan a ser rutinas normales
+  d.routines.forEach(r => { if (r.off) { r.off = false; r.work = false; } delete r.off; if (!r.over || typeof r.over !== 'object') r.over = {}; });
   if (!d.taskArchive || typeof d.taskArchive !== 'object') d.taskArchive = {};
   d.lists.forEach(l => { if (!Array.isArray(l.items)) l.items = []; });
-  d.events = d.events.filter(e => { // un solo concepto: lo que escribías a mano en el calendario ahora es un plan
+  d.events = d.events.filter(e => {
     if (!e || e.src === 'ics' || e.allDay) return true;
     const st = e.time || '09:00', en = e.end && e.end > st ? e.end : fmtMin(Math.min(toMin(st) + 60, 1439));
     if (!d.plan.some(p => String(p.id) === String(e.id))) d.plan.push({ id: e.id, date: e.date, start: st, end: en, kind: 'custom', refId: '', text: e.name || 'Plan', done: false });
@@ -46,7 +45,6 @@ function normalize(raw) {
   d.sky = Object.assign({ best: {}, seen: 0 }, d.sky && typeof d.sky === 'object' ? d.sky : {});
   if (!d.sky.best || typeof d.sky.best !== 'object') d.sky.best = {};
   d.settings = Object.assign({ dayStart: '08:00', dayEnd: '22:00', season: 'auto', phase: 'auto', workLimit: 6, mode: 'auto', hideCats: [], catCustom: false, catOrder: [], catColors: {}, spaceCustom: false, spaceOrder: [], expenseCats: [], expenseColors: {}, showPrices: false }, d.settings);
-  // v54: una sola lista de categorías generales (data.spaces). Las que solo existían en planes/gastos pasan a ser categorías.
   if (!d.settings.catsUnified) {
     const has = n => d.spaces.some(s => norm(s.name) === norm(n)), add = n => { n = String(n || '').trim(); if (n && norm(n) !== 'otros' && !has(n)) d.spaces.push({ id: uid(), name: n, color: (d.settings.expenseColors || {})[n], work: false }); };
     d.plan.forEach(p => add(p.cat)); d.expenses.forEach(x => add(x.cat));
@@ -63,7 +61,6 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
   if (window.LifeSync) window.LifeSync.push();
 }
-/* Copias automáticas locales: una al día y otra antes de cada fusión con la nube */
 const SNAP_KEY = 'planetme-snaps';
 const snapList = () => { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch { return []; } };
 function takeSnap(why) {
@@ -73,14 +70,13 @@ function takeSnap(why) {
   l.push({ t: Date.now(), day, why, json });
   const dia = l.filter(x => x.why === 'Copia diaria').slice(-7), oth = l.filter(x => x.why !== 'Copia diaria').slice(-5);
   l = [...dia, ...oth].sort((a, b) => a.t - b.t);
-  try { localStorage.setItem(SNAP_KEY, JSON.stringify(l)); } catch { try { localStorage.setItem(SNAP_KEY, JSON.stringify(l.slice(-3))); } catch { /* sin espacio */ } }
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(l)); } catch { try { localStorage.setItem(SNAP_KEY, JSON.stringify(l.slice(-3))); } catch { } }
 }
-/* Puente con sync.js (inicio de sesión y sincronización) */
 window.LifeApp = {
   get: () => data,
   snap: why => takeSnap(why),
   pristine: () => !(data.meta && data.meta.updatedAt),
-  apply(raw) { // sustituye los datos locales sin volver a subirlos
+  apply(raw) {
     data = normalize(raw); ui.onb = null;
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
     applyTheme();
@@ -92,7 +88,6 @@ window.LifeApp = {
 const same = (a, b) => String(a) === String(b);
 const byId = (arr, id) => arr.find(x => same(x.id, id));
 
-/* ---------- Utilidades de fecha ---------- */
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -104,7 +99,6 @@ const today = () => ymd(new Date());
 const fmtDate = s => s ? parseYmd(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
 function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-/* ---------- Trabajo, tracker y variedad ---------- */
 const WORK_RE = /trabaj|work|curro|oficina|empresa/i;
 const isWorkSpace = sp => !!sp && (sp.work !== undefined ? !!sp.work : WORK_RE.test(sp.name || ''));
 const SPACE_COLORS = ['#e0527e', '#f2b01e', '#2fa87a', '#f2762e', '#7b5cd6', '#1fa6b8', '#e5484d', '#c24fb0'], WORK_COLOR = '#3b82d6';
@@ -123,7 +117,7 @@ const routineColorRaw = r => /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : (
 const isDayOff = ds => (data.settings.daysOff || []).includes(ds);
 function routineOn(r, ds) { // ¿cuenta esta rutina ese día? (con sus cambios solo para ese día)
   if (!r.days.includes(parseYmd(ds).getDay())) return null;
-  if (isWorkRoutine(r) && isDayOff(ds)) return null; // día libre: no hay trabajo
+  if (isWorkRoutine(r) && isDayOff(ds)) return null;
   const o = (r.over || {})[ds];
   if (o && o.skip) return null;
   return { start: o && o.start ? o.start : r.start, end: o && o.end ? o.end : r.end, moved: !!o };
@@ -136,22 +130,22 @@ const ago = ds => { if (!ds) return 'aún no'; const n = daysBetween(ds); return
 const logsOf = id => data.log.filter(l => same(l.activityId, id));
 const lastDone = id => logsOf(id).reduce((m, l) => l.date > m ? l.date : m, '');
 const weekCount = id => logsOf(id).filter(l => l.date >= weekStartYmd()).length;
-function neglect(a) { // cuanto mayor, más ganas de proponerlo: hace tiempo que no lo haces o va por debajo de su objetivo
+function neglect(a) {
   const last = lastDone(a.id), since = last ? Math.min(daysBetween(last), 30) : 30;
   const g = goalOf(a), wk = weekCount(a.id);
   return since + (g ? (wk < g ? 10 + (g - wk) * 3 : -15) : 0);
 }
 function seeded(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; }
-function rankActs(list, seed) { // seed fijo: orden estable durante el día; sin seed: distinto cada vez
+function rankActs(list, seed) {
   return list.map(a => ({ a, v: neglect(a) + (seed ? seeded(seed + a.id) : Math.random()) * 4 })).sort((x, y) => y.v - x.v).map(x => x.a);
 }
-function pickAlternatives(list, seed, n = 2) { // n opciones, de categorías distintas si es posible
+function pickAlternatives(list, seed, n = 2) {
   const r = rankActs(list, seed), out = [];
   for (const a of r) if (out.length < n && !out.some(o => o.stack === a.stack)) out.push(a);
   for (const a of r) if (out.length < n && !out.includes(a)) out.push(a);
   return out;
 }
-function pickMix(list, budget, seed) { // combinación que cabe en el tiempo: primero 1 por categoría, luego hasta 2
+function pickMix(list, budget, seed) {
   const ranked = rankActs(list, seed), chosen = [];
   let left = budget;
   for (const pass of [1, 2]) {
@@ -172,7 +166,6 @@ function streak() {
 }
 const opts = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
 
-/* ---------- Tema: estación y momento del día ---------- */
 const SEASONS = {
   primavera: { name: 'Primavera', h: 152, bg: 352, ah: 40, glyph: '🌸', day: ['Un paso cada vez. Hoy huele a flores nuevas.', 'Abre la ventana: todo parece empezar de nuevo.', 'Lo que hoy plantas, mañana florece.', 'Más luz, días más largos y nuevas posibilidades.', 'También hay belleza en las pequeñas cosas.'], night: ['Ventana entreabierta y luz suave. Ya toca descansar.', 'Huele a primavera. Deja que el día termine despacio.', 'Lo de mañana puede esperar.', 'Baja el ritmo: hoy ya toca descansar.', 'Una noche tranquila también es un buen plan.'] },
   verano: { name: 'Verano', h: 194, bg: 48, ah: 12, glyph: '☀️', day: ['Hoy toca luz, sombra y algo fresquito.', 'Días largos: tiempo para lo importante y para no hacer nada.', 'Que el calor no marque tu ritmo.', 'Agua fresca, planes sencillos y muchas horas de luz.', 'Guarda un ratito para disfrutar del sol.'], night: ['Noche templada. Buen momento para desconectar.', 'Ya refresca un poco. Respira y disfruta.', 'Ventanas abiertas y preocupaciones fuera.', 'El día fue largo. Ahora toca disfrutar de la noche.', 'Cena ligera, luz tenue y tiempo para ti.'] },
@@ -198,7 +191,7 @@ function themeNow() {
   return { season, phase };
 }
 const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-const themeLine = () => { // la frase sigue la hora real, aunque fuerces el modo oscuro
+const themeLine = () => {
   const d = new Date(), t = themeNow(), night = phaseOf(d, t.season) === 'noche', bank = SEASONS[t.season][night ? 'night' : 'day'];
   return bank[dayOfYear(d) % bank.length];
 };
@@ -213,7 +206,6 @@ function dayLine(pendingN, doneN, work, heavy, gap, nowMin, night, loose) {
   if (!pendingN) return doneN ? 'Todo hecho por hoy. El resto del día es tuyo.' : 'Hoy no tienes tareas. Disfruta de un día para ti.';
   return `Hoy tienes ${pendingN} ${pendingN === 1 ? 'tarea' : 'tareas'}${gap ? ` y un hueco libre a las ${fmtMin(Math.ceil(Math.max(gap.s, nowMin) / 5) * 5)}.` : '.'}`;
 }
-/* Paleta de marca fija (Planet Planners & Merch): Midnight Lavender, Dusty Lavender, Warm Ivory y Soft Peach. La estación solo cambia los textos, no los colores. */
 const BRAND = {
   claro: {
     '--forest': '#343044', '--forest2': '#4a4562', '--head': '#343044', '--head2': '#5b5578',
@@ -242,7 +234,6 @@ const BRAND = {
     '--btn': '#9289b5', '--btn-ink': '#1f1c2c'
   }
 };
-/* Temas: «Galaxia» es la paleta de marca; los demás giran sus tonos (lavanda → principal, melocotón → secundario). */
 Object.assign(BRAND.claro, { '--g1': '#2b2447', '--g2': '#3d2f5c', '--g3': '#5a3d62', '--tb1': '#2a2640', '--tb2': '#343044', '--tb3': '#4a4272', '--tn0': '#1b1829', '--tn1': '#171525', '--tn2': '#1f1b33', '--tn3': '#2f2850', '--star-a': 'rgba(146,137,181,.55)', '--star-b': 'rgba(214,166,146,.65)', '--neb-a': 'rgba(146,137,181,.20)', '--neb-b': 'rgba(232,201,187,.45)', '--neb-c': 'rgba(146,137,181,.12)' });
 Object.assign(BRAND.noche, { '--g1': '#2b2447', '--g2': '#3d2f5c', '--g3': '#5a3d62', '--tb1': '#2a2640', '--tb2': '#343044', '--tb3': '#4a4272', '--tn0': '#1b1829', '--tn1': '#171525', '--tn2': '#1f1b33', '--tn3': '#2f2850', '--star-a': 'rgba(247,243,239,.75)', '--star-b': 'rgba(232,201,187,.7)', '--neb-a': 'rgba(120,104,190,.30)', '--neb-b': 'rgba(232,150,150,.12)', '--neb-c': 'rgba(146,137,181,.18)' });
 const THEMES = {
@@ -289,7 +280,6 @@ function applyTheme() {
   try { localStorage.setItem('planetme-theme', JSON.stringify({ v, season, phase })); } catch {}
 }
 
-/* ---------- Estado de interfaz ---------- */
 const ui = { editRoutine: null, view: 'today', dumpNote: '', editTask: null, editActivity: null, weekOffset: 0, shuffle: {}, taskView: (() => { try { return localStorage.getItem('planetme-tview') === 'days' ? 'days' : 'spaces'; } catch (e) { return 'spaces'; } })(), onb: null, taskPlan: null, hobbyPlan: null, catMenu: null, hours: false, rtOpen: null, recapOff: 0, calTab: 'semana', expMonth: 0, editExp: null, calRoutine: null, calDay: null, routineDay: null, prev: null, moreOpen: null, catOpen: false, editPlan: null, newStack: null, slot: null, calEdit: null, taskWork: null, askTime: null, taskMenu: null, hobbyMenu: null, newSpace: false };
 
 function page(view) {
@@ -297,7 +287,7 @@ function page(view) {
   render();
   window.scrollTo({ top: 0 });
 }
-const NAV_GROUPS = { // vista → pestaña de la barra principal a la que pertenece
+const NAV_GROUPS = {
   space: 'space', lists: 'space', sky: 'tracker' };
 const SEGS = {
   space: { label: 'Mis notas', tabs: [['space', 'Post-its'], ['lists', 'Listas']] } };
@@ -314,6 +304,5 @@ function render() {
   if (NAV_GROUPS[ui.view]) { const h = $('#app > .view-title'); h ? h.insertAdjacentHTML('afterend', groupSeg()) : $('#app').insertAdjacentHTML('afterbegin', groupSeg()); }
 }
 const head = t => `<h1 class="view-title">${t}</h1>`;
-/* cabecera común: título, ＋ para añadir (abre el formulario justo debajo) y ⚙ con los ajustes de la pestaña */
 const headBar = (t, add, label, sec, extra) => `<div class="title-row"><h1 class="view-title">${t}</h1><div class="page-bar">${extra || ''}${add ? `<button type="button" class="primary small add-top" data-act="add-open" data-id="${add}">＋ ${label}</button>` : ''}${sec ? `<button type="button" class="icon-btn gear" data-act="tab-settings" data-id="${sec}" aria-label="Ajustes de esta pestaña" title="Ajustes de esta pestaña">⚙</button>` : ''}</div></div>`;
 const addPanel = (id, inner) => ui.addOpen === id ? `<section class="panel add-panel" id="add-panel">${inner}<div class="form-actions"><button type="button" class="text-button" data-act="add-close">Cancelar</button></div></section>` : '';

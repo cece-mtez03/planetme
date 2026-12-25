@@ -1,6 +1,5 @@
 'use strict';
-/* ---------- Mis listas ---------- */
-function emailAuthHtml() { // entrar sin Google: correo y contraseña
+function emailAuthHtml() {
   const S = window.LifeSync && window.LifeSync.state, up = ui.authMode === 'up';
   if (!ui.emailForm) return '<button type="button" class="text-button email-open" data-act="auth-email-open">✉ Entrar con correo y contraseña</button>';
   return `<form data-form="email-auth-form" class="email-auth" novalidate>
@@ -11,7 +10,7 @@ function emailAuthHtml() { // entrar sin Google: correo y contraseña
     <div class="form-actions"><button class="primary">${up ? 'Crear cuenta' : 'Entrar'}</button><button type="button" class="text-button" data-act="auth-mode">${up ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'}</button></div>
     ${up ? '' : '<button type="button" class="text-button tiny" data-act="auth-reset">He olvidado mi contraseña</button>'}</form>`;
 }
-function verifyHtml() { // cuenta con correo aún sin verificar: no se sincroniza nada
+function verifyHtml() {
   const S = window.LifeSync.state;
   return `<div class="note verify-note"><b>Verifica tu correo</b><br>Te hemos enviado un enlace a <b>${esc(S.user.email)}</b>. Ábrelo y vuelve aquí. Hasta entonces, tus datos solo se guardan en este dispositivo.</div>
     ${S.error ? `<p class="note warn">${esc(S.error)}</p>` : ''}${S.info ? `<p class="note">${esc(S.info)}</p>` : ''}
@@ -50,9 +49,8 @@ window.addEventListener('lifesync', () => {
   if (ui.view === 'today') renderHome();
   if (ui.view === 'settings' && !ui.settingsSec) renderSettings();
 });
-/* Memoria de cada lista: lo que has apuntado antes en ESA lista (sin plantillas ni mezclar listas) */
 const liKey = t => String(t).trim().toLowerCase();
-function listMemory(l) { // [{t, n}] de más a menos repetido; incluye lo borrado y lo ya hecho
+function listMemory(l) {
   const m = new Map();
   Object.entries(l.hist || {}).forEach(([k, v]) => m.set(k, { t: v.t, n: v.n, last: v.last || 0 }));
   l.items.forEach(i => { const k = liKey(i.text); if (!m.has(k)) m.set(k, { t: i.text.trim(), n: 1, last: 0 }); });
@@ -67,7 +65,7 @@ function listRemember(l, text) {
 const listIdeas = l => listMemory(l).slice(0, 10).map(x => x.t);
 const listHistory = l => listMemory(l).map(x => x.t);
 const userListTpls = () => Array.isArray(data.settings.listTemplates) ? data.settings.listTemplates : [];
-function miniList(l) { // la lista vinculada a un hobby, dentro de su tarjeta
+function miniList(l) {
   const pend = l.items.filter(i => !i.done);
   return `<div class="mini-list">${pend.map(i => `<div class="list-item"><input type="checkbox" data-listitem="${esc(l.id)}|${esc(i.id)}" aria-label="${esc(i.text)}"><span>${esc(i.text)}</span></div>`).join('') || '<p class="empty small">Nada pendiente en esta lista.</p>'}
     <form data-form="list-item-form" data-id="${esc(l.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir…" required autocomplete="off" list="dl-${esc(l.id)}" aria-label="Añadir a ${esc(l.name)}"><datalist id="dl-${esc(l.id)}">${listHistory(l).map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="primary small" aria-label="Añadir">+</button></form>
@@ -180,7 +178,7 @@ function settingsSection(k) {
       <div class="card-actions"><button class="primary" data-act="export">Exportar mis datos</button>
       <label class="primary file-btn">Importar copia<input type="file" id="import" accept="application/json" hidden></label></div></section>
     <section class="panel"><h2>Copias automáticas</h2><div class="card-actions"><button type="button" class="primary small" data-act="snap-now">Hacer copia ahora</button></div><p class="muted tiny">Este dispositivo guarda una copia al día y otra antes de cada fusión con la nube. Si algo desaparece, restaura una.</p>
-      ${snapList().length ? `<ul class="snap-list">${[...snapList()].reverse().map(x => { let n = 0; try { const o = JSON.parse(x.json); n = (o.tasks || []).length; } catch { /* ignorar */ } return `<li><div><b>${new Date(x.t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><small><span>${esc(x.why)}</span> · <span>${n} tareas</span></small></div><button type="button" class="text-button" data-act="snap-restore" data-id="${x.t}">Restaurar</button></li>`; }).join('')}</ul>` : '<p class="empty">Aún no hay copias.</p>'}</section>
+      ${snapList().length ? `<ul class="snap-list">${[...snapList()].reverse().map(x => { let n = 0; try { const o = JSON.parse(x.json); n = (o.tasks || []).length; } catch { } return `<li><div><b>${new Date(x.t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><small><span>${esc(x.why)}</span> · <span>${n} tareas</span></small></div><button type="button" class="text-button" data-act="snap-restore" data-id="${x.t}">Restaurar</button></li>`; }).join('')}</ul>` : '<p class="empty">Aún no hay copias.</p>'}</section>
     <section class="panel"><h2>Tus datos son tuyos</h2>
       <p class="muted">Sin cuenta, todo se queda en este dispositivo. Con Google, se guarda en tu espacio privado y solo tú puedes verlo. <a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p></section>`;
   if (k === 'look') return `<section class="panel"><h2>${LANG === 'en' ? 'Language' : 'Idioma'} · ${LANG === 'en' ? 'Idioma' : 'Language'}</h2>
@@ -209,7 +207,9 @@ function settingsSection(k) {
     <section class="panel"><h2>Categorías de hobbies</h2><p class="muted tiny">Orden, colores y categorías visibles.</p><div class="card-actions"><button type="button" class="primary small" data-act="open-cats">Gestionar categorías</button></div></section>`;
   if (k === 'progress') return `<section class="panel"><h2>Qué ves arriba en Mi progreso</h2><p class="muted tiny">Lo que desmarques pasa a «Más estadísticas».</p>
       <div class="theme-grid lang-grid">${PROG_SECS.map(([id, n]) => `<button type="button" class="theme-card${progTop(id) ? ' on' : ''}" data-act="prog-top" data-id="${id}" aria-pressed="${progTop(id)}"><b>${n}</b></button>`).join('')}</div></section>`;
-  if (k === 'calendar') return `<section class="panel"><h2>Avisos</h2><p class="muted tiny">Cuando añades un plan a tu Calendario, este es el aviso que lleva. Lo hace sonar el propio iPhone o Mac, aunque Planet Me esté cerrada.</p>
+  if (k === 'calendar') return `<section class="panel"><h2>Mi calendario</h2><p class="muted tiny">El botón «Añadir al calendario» de tus planes y tareas usará el que elijas. Con Apple se descarga un archivo con el aviso incluido. Con Google se abre Google Calendar, donde el aviso lo eliges tú.</p>
+      <div class="theme-grid lang-grid">${[['apple', 'Calendario de Apple'], ['google', 'Google Calendar']].map(([id, n]) => `<button type="button" class="theme-card${calApp() === id ? ' on' : ''}" data-act="set-calapp" data-id="${id}" aria-pressed="${calApp() === id}"><b>${n}</b></button>`).join('')}</div></section>
+    <section class="panel"><h2>Avisos</h2><p class="muted tiny">Cuando añades un plan a tu Calendario, este es el aviso que lleva. Lo hace sonar el propio iPhone o Mac, aunque Planet Me esté cerrada.</p>
       <div class="theme-grid lang-grid">${[['', 'Sin aviso'], ['0', 'A la hora'], ['10', '10 minutos antes'], ['30', '30 minutos antes'], ['60', '1 hora antes'], ['1440', '1 día antes']].map(([id, n]) => `<button type="button" class="theme-card${icsAlarm() === id ? ' on' : ''}" data-act="set-alarm" data-id="${id}" aria-pressed="${icsAlarm() === id}"><b>${n}</b></button>`).join('')}</div></section>
     <section class="panel"><h2>Llevar todo al Calendario</h2><p class="muted tiny">Descarga un archivo con todos tus planes futuros. Ábrelo y pulsa «Añadir todos»: si lo repites más adelante, se actualizan en vez de duplicarse. Es una copia en un sentido: lo que cambies después en el Calendario no vuelve a Planet Me.</p>
       <label class="check"><input type="checkbox" ${data.settings.icsTasks !== false ? 'checked' : ''} data-act="ics-tasks-toggle"> Incluir también mis tareas con fecha</label>

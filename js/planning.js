@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Calendario: cálculo de bloques y huecos ---------- */
 function dayInfo(ds) {
   const dow = parseYmd(ds).getDay();
   const blocks = [], allDay = [];
@@ -31,8 +30,8 @@ function dayInfo(ds) {
   const slots = [...blocks.filter(b => b.kind !== 'off'), ...freeClean.map(f => ({ ...f, kind: 'free' }))].sort((a, b) => a.s - b.s || (a.kind === 'free') - (b.kind === 'free'));
   return { slots, blocks, allDay, freeTotal: freeClean.reduce((t, f) => t + f.e - f.s, 0) };
 }
-const GRID_PX = 0.8, PAINT_STEP = 30; // 48 px por hora
-function laneLayout(blocks) { // bloques que se solapan van en carriles lado a lado
+const GRID_PX = 0.8, PAINT_STEP = 30;
+function laneLayout(blocks) {
   const out = []; let group = [], gEnd = 0;
   const flush = () => { const lanes = []; group.forEach(b => { let i = lanes.findIndex(e => e <= b.s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = b.e; b.lane = i; }); group.forEach(b => { b.lanes = lanes.length; }); out.push(...group); group = []; };
   blocks.slice().sort((a, b) => a.s - b.s || b.e - a.e).forEach(b => { if (group.length && b.s >= gEnd) flush(); group.push({ ...b }); gEnd = group.length === 1 ? b.e : Math.max(gEnd, b.e); });

@@ -9,14 +9,14 @@ if (LANG === 'en') {
   const ns = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function (l, op) { return ns.call(this, l === 'es-ES' ? LOCALE_EN : l, op); };
 }
 const I18N = { exact: {}, pats: [], frags: [], ready: false };
-function i18nFrag(map) { for (const k in map) I18N.frags.push([k, map[k]]); I18N.frags.sort((a, b) => b[0].length - a[0].length); } // trozos que se cambian dentro de frases más largas (último recurso)
+function i18nFrag(map) { for (const k in map) I18N.frags.push([k, map[k]]); I18N.frags.sort((a, b) => b[0].length - a[0].length); }
 const WEEK_EN = { lunes: 'Monday', martes: 'Tuesday', 'miércoles': 'Wednesday', jueves: 'Thursday', viernes: 'Friday', 'sábado': 'Saturday', domingo: 'Sunday' };
 const MONTH_EN = { enero: 'January', febrero: 'February', marzo: 'March', abril: 'April', mayo: 'May', junio: 'June', julio: 'July', agosto: 'August', septiembre: 'September', octubre: 'October', noviembre: 'November', diciembre: 'December' };
-function i18nAdd(map) { // las claves con {0},{1}… son plantillas
+function i18nAdd(map) {
   for (const k in map) {
     if (/\{\d\}/.test(k)) {
       const parts = k.split(/\{\d\}/), esc = s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-      const re = new RegExp('^' + parts.map(esc).join('(.+?)').replace(/^\(\.\+\?\)/, '(\\d+(?:[.,]\\d+)?)') + '$', 's'); // un {0} al principio es siempre un número
+      const re = new RegExp('^' + parts.map(esc).join('(.+?)').replace(/^\(\.\+\?\)/, '(\\d+(?:[.,]\\d+)?)') + '$', 's');
       I18N.pats.push([re, map[k]]);
     } else I18N.exact[k] = map[k];
   }
@@ -30,11 +30,11 @@ function T(s) {
   if (out === undefined) {
     for (const [re, to] of I18N.pats) { const r = core.match(re); if (r) { out = to.replace(/\{(\d)\}/g, (_, i) => T(r[+i + 1])); break; } }
   }
-  if (out === undefined) { // fechas: «viernes, 27 de noviembre» → «Friday, 27 November»
+  if (out === undefined) {
     const d = core.replace(/\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b/gi, w => WEEK_EN[w.toLowerCase()]).replace(/(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/gi, (_, n, mo) => n + ' ' + MONTH_EN[mo.toLowerCase()]);
     if (d !== core) out = d;
   }
-  if (out === undefined && I18N.frags.length) { // último recurso: trozos sueltos
+  if (out === undefined && I18N.frags.length) {
     let r = core; for (const [es, en] of I18N.frags) if (r.includes(es)) r = r.split(es).join(en);
     if (r !== core) out = r;
   }

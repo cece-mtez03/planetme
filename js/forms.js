@@ -1,6 +1,5 @@
 'use strict';
 /* ---------- Formularios ---------- */
-/* memoria de planes: lo último que pusiste con ese nombre (duración, precio, categoría) */
 const planNames = () => [...new Set(data.plan.filter(p => p.kind === 'custom' && p.text).map(p => p.text.trim()))].sort((a, b) => a.localeCompare(b, 'es'));
 function planMemory(name) {
   const k = String(name || '').trim().toLowerCase(); if (k.length < 2) return null;
@@ -104,13 +103,13 @@ const forms = {
     const n = f.name.value.trim(); if (!n || data.spaces.some(x => norm(x.name) === norm(n)) || norm(n) === 'otros') { toast('Ya existe una categoría con ese nombre'); return; }
     data.spaces.push({ id: uid(), name: n, color: f.color.value, work: f.work.checked }); save(); render();
   },
-  'cat-edit-form': f => { // categoría general: nombre, color, trabajo
+  'cat-edit-form': f => {
     if (f.dataset.id === 'general') { const n0 = f.name.value.trim(); if (!n0) return; if (data.spaces.some(x => norm(x.name) === norm(n0))) { toast('Ya existe una categoría con ese nombre'); return; } data.settings.generalName = n0; data.settings.generalColor = f.color.value; ui.catEdit = null; save(); render(); return; }
     const sp = byId(data.spaces, f.dataset.id), n = f.name.value.trim(); if (!sp || !n) return;
     if (data.spaces.some(x => x !== sp && norm(x.name) === norm(n))) { toast('Ya existe una categoría con ese nombre. Usa «Unir con…»'); return; }
     renameSpace(sp, n); sp.color = f.color.value; sp.work = f.work.checked; ui.catEdit = null; save(); render();
   },
-  'hcat-edit-form': f => { // categoría de hobbies: nombre y color (si el nombre ya existe, se unen)
+  'hcat-edit-form': f => {
     const old = f.dataset.id, n = f.name.value.trim(); if (!n) return;
     const st = data.settings; st.catColors = { ...(st.catColors || {}), [old]: f.color.value };
     if (n !== old && old !== REST_CAT) { mergeHobbyCat(old, n); st.catColors[n] = f.color.value; }

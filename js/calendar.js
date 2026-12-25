@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Calendario ---------- */
 function gcalLink(ev) {
   const base = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.name);
   const d = ev.date.replace(/-/g, '');
@@ -7,11 +6,15 @@ function gcalLink(ev) {
   const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439));
   return `${base}&dates=${d}T${ev.time.replace(':', '')}00/${d}T${e.replace(':', '')}00`;
 }
-/* ---------- Exportar a Calendario (.ics) con avisos ---------- */
+const calApp = () => data.settings.calApp === 'google' ? 'google' : 'apple';
+function calSend(ev, file) {
+  if (calApp() === 'google') { window.open(gcalLink(ev), '_blank', 'noopener'); return; }
+  icsDownload([ev], file); toast('Abre el archivo para añadirlo a tu Calendario');
+}
 const icsEsc = t => String(t || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 const icsFold = l => { const o = []; while (l.length > 60) { o.push(l.slice(0, 60)); l = ' ' + l.slice(60); } o.push(l); return o.join('\r\n'); };
 const icsAlarm = () => data.settings.alarm === undefined ? '30' : String(data.settings.alarm);
-function icsEvent(ev) { // ev: { id, name, date, time, end, allDay }
+function icsEvent(ev) {
   const d = ev.date.replace(/-/g, ''), al = icsAlarm(), L = ['BEGIN:VEVENT', `UID:${ev.id}@planetme`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `SUMMARY:${icsEsc(ev.name)}`];
   if (ev.allDay) { L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addToYmd(ev.date, 1).replace(/-/g, '')}`); }
   else { const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439)); L.push(`DTSTART:${d}T${ev.time.replace(':', '')}00`, `DTEND:${d}T${e.replace(':', '')}00`); }
@@ -27,18 +30,18 @@ const planIcs = p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end
 const taskIcs = t => ({ id: t.id, name: t.name, date: t.date, allDay: true });
 const TR_TIMES = (() => { const a = []; for (let m = 0; m <= 1410; m += 30) a.push(fmtMin(m)); a.push('23:59'); return a; })();
 const typeRoutines = k => data.routines.filter(r => norm(r.name) === k);
-function typeList() { // un «tipo» por cada nombre de rutina (Trabajo, Comida…)
+function typeList() {
   const m = new Map();
   data.routines.forEach(r => { const k = norm(r.name); if (!m.has(k)) m.set(k, { k, id: r.id, name: r.name, color: routineColor(r), work: isWorkRoutine(r), cat: r.cat || '' }); });
   return [...m.values()];
 }
-function typeMap(k) { // {día: [{start,end}]} ordenado
+function typeMap(k) {
   const m = {}; WEEK_ORDER.forEach(d => { m[d] = []; });
   typeRoutines(k).forEach(r => r.days.forEach(d => m[d].push({ start: r.start, end: r.end })));
   WEEK_ORDER.forEach(d => m[d].sort((a, b) => toMin(a.start) - toMin(b.start)));
   return m;
 }
-function typeSave(k, map, meta) { // reconstruye las rutinas del tipo a partir del mapa por días
+function typeSave(k, map, meta) {
   const old = typeRoutines(k), over = {};
   old.forEach(r => { over[r.start + '|' + r.end] = { ...(over[r.start + '|' + r.end] || {}), ...(r.over || {}) }; });
   const g = new Map();
@@ -65,7 +68,6 @@ function dayOffRanges() {
   return out;
 }
 const addToYmd = (ds, n) => { const x = parseYmd(ds); x.setDate(x.getDate() + n); return ymd(x); };
-/* Planes que se repiten: se crean las citas de los próximos meses y se van renovando solas */
 const addMonthsYmd = (ds, n) => { const x = parseYmd(ds), d = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d, last)); return ymd(x); };
 const repNext = (ds, rep, i, first) => rep === 'month' ? addMonthsYmd(first, i) : addToYmd(first, i * (rep === 'day' ? 1 : rep === 'fortnight' ? 14 : 7));
 function repDates(first, rep, until, horizon, from = 0) {
@@ -77,13 +79,12 @@ function extendSeries() {
   Object.values(by).forEach(list => {
     list.sort((a, b) => a.date < b.date ? -1 : 1); const f = list[0], l = list[list.length - 1];
     if (l.repEnd || l.date >= addToYmd(today(), 180)) return;
-    const idx = list.length; // las citas se numeran desde la primera
+    const idx = list.length;
     repDates(f.date, f.rep, '', horizon, idx).forEach(d => { if (d > l.date) { const c = { ...l, id: uid(), date: d, done: false }; delete c.realMin; delete c.planMin; data.plan.push(c); ch = true; } });
   });
   if (ch) save();
 }
 
-/* ---------- Plantillas de semana ---------- */
 const TPL_BUILTIN = [
   { id: 'b-oficina', name: 'Oficina', desc: 'Trabajo de lunes a viernes (9–14 y 15–18) y comida de 14 a 15', routines: [
     { name: 'Trabajo', work: true, color: '#7fb6e6', days: [1, 2, 3, 4, 5], start: '09:00', end: '14:00' },
@@ -156,7 +157,6 @@ function hoursPanel() {
       ${importedCount ? `<button class="text-button danger" data-act="clear-ics">Quitar los ${importedCount} eventos importados</button>` : ''}</details>
   </section>`;
 }
-/* Panel de edición rápida del calendario: añadir en un hueco o editar un plan */
 function calPanel() {
   if (ui.slot) {
     const { ds, s: ss, e: ee } = ui.slot, dow = parseYmd(ds).getDay(), end = Math.min(ee, ss + 60);
@@ -194,7 +194,7 @@ function calPanel() {
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(pl.end)}" required></label>
         ${costFields(pl)}
         ${pl.series ? '<label class="check span2"><input type="checkbox" name="all"> Aplicar también a las siguientes citas de esta serie</label>' : ''}
-        <div class="form-actions span2"><button class="primary">Guardar</button>${pl.series ? `<button type="button" class="text-button danger" data-act="plan-del-series" data-id="${esc(pl.id)}">Eliminar esta y las siguientes</button>` : ''}<button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button><a class="text-button" href="${esc(gcalLink({ name: pl.text, date: pl.date, time: pl.start, end: pl.end }))}" target="_blank" rel="noopener">Google Calendar</a></div>
+        <div class="form-actions span2"><button class="primary">Guardar</button>${pl.series ? `<button type="button" class="text-button danger" data-act="plan-del-series" data-id="${esc(pl.id)}">Eliminar esta y las siguientes</button>` : ''}<button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
       </form></section>`;
   }
   return '';
@@ -248,14 +248,13 @@ function renderCalendar() {
       <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}${e.series ? ' rep' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
         <div class="pc-when"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('es-ES', { weekday: 'short' }))}</small><em>${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</em></div>
         <div class="pc-main"><strong>${esc(e.name)}</strong>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span>` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small>` : ''}</div>
-        <div class="pc-act"><button class="icon-btn" data-act="ics-one" data-id="${esc(e.isPlan ? e.id : 'ev:' + e.id)}" aria-label="Añadir al Calendario" title="Añadir al Calendario">📅</button>${e.isPlan ? `<button class="icon-btn" data-act="plan-dup" data-id="${esc(e.id)}" aria-label="Duplicar plan" title="Duplicar plan">⧉</button><button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
+        <div class="pc-act">${e.isPlan ? `<button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}${moreMenu('p:' + e.id, [['ics-one', e.isPlan ? e.id : 'ev:' + e.id, calApp() === 'google' ? 'Añadir a Google Calendar' : 'Añadir a Calendario de Apple'], ...(e.isPlan ? [['plan-dup', e.id, 'Duplicar']] : []), [e.isPlan ? 'del-plan' : 'del-event', e.id, 'Eliminar', 1]])}</div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
     </section>`;
   const tab = ['planes', 'habitos'].includes(ui.calTab) ? ui.calTab : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Agenda">${[['semana', 'Calendario'], ['planes', 'Planes'], ['habitos', 'Hábitos']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;
   $('#app').innerHTML = head('Mi agenda') + seg + (tab === 'habitos' ? habitsView() : tab === 'planes' ? plansHtml + addPanel('plans', PLAN_FORM()) + calPanel() : weekHtml + (ui.hours ? hoursPanel() : '') + calPanel());
 }
 
-/* ---------- Importar .ics ---------- */
 function parseICS(text) {
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   const out = []; let cur = null;

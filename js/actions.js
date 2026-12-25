@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Acciones (clics) ---------- */
 function addSession(id, min) {
   const t = byId(data.tasks, id); if (!t || !(min > 0)) return;
   (t.sessions = t.sessions || []).push({ date: today(), min: Math.round(min) }); ui.taskWork = null; save(); render(); toast(`Apuntado: ${dur(Math.round(min))} en «${t.name}». Sigue pendiente.`);
@@ -93,7 +92,7 @@ const actions = {
   'ro-move': (id, b) => {
     const it = b.closest('[data-ro-item]'), box = it && it.closest('[data-ro]'); if (!box) return;
     const ids = [...box.querySelectorAll('[data-ro-item]')].map(n => n.dataset.roItem), k = ids.indexOf(it.dataset.roItem), j = k + (+b.dataset.dir);
-    const fixed = ids.filter(x => x === REST_CAT).length; // Descanso siempre va la última
+    const fixed = ids.filter(x => x === REST_CAT).length;
     if (k < 0 || j < 0 || j >= ids.length - fixed) return;
     [ids[k], ids[j]] = [ids[j], ids[k]];
     (reorderApply[box.dataset.ro] || (() => {}))(ids); save(); render();
@@ -125,7 +124,7 @@ const actions = {
     ui.editSpace = null; ui.catEdit = null; deleteSpace(s);
     save(); render();
   },
-  'edit-activity': id => { ui.hobbyMenu = null; ui.editActivity = id; render(); }, // se edita en su sitio, sin saltar de pantalla
+  'edit-activity': id => { ui.hobbyMenu = null; ui.editActivity = id; render(); },
   'cancel-edit': () => { ui.editActivity = null; ui.newStack = null; render(); },
   'onb-lang': id => { const l = id === 'en' ? 'en' : 'es'; setLang(l); if (l !== LANG) { location.reload(); return; } if (ui.onb) ui.onb.step = 0; render(); window.scrollTo({ top: 0 }); },
   'auth-verified': () => window.LifeSync && window.LifeSync.checkVerified(),
@@ -304,9 +303,11 @@ const actions = {
     data.plan.push(pl);
     save(); render();
   },
-  'ics-one': id => { const p = byId(data.plan, id); if (p) { icsDownload([planIcs(p)], 'plan.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); return; } const e = byId(data.events, String(id).replace(/^ev:/, '')); if (e) { icsDownload([{ id: e.id, name: e.name, date: e.date, time: e.time || '09:00', end: e.end, allDay: !!e.allDay }], 'evento.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); } },
-  'ics-task': id => { const t = byId(data.tasks, id); if (t && t.date) { icsDownload([taskIcs(t)], 'tarea.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); } },
+  'ics-one': id => { const p = byId(data.plan, id); if (p) return calSend(planIcs(p), 'plan.ics'); const e = byId(data.events, String(id).replace(/^ev:/, '')); if (e) calSend({ id: e.id, name: e.name, date: e.date, time: e.time || '09:00', end: e.end, allDay: !!e.allDay }, 'evento.ics'); },
+  'ics-task': id => { const t = byId(data.tasks, id); if (t && t.date) calSend(taskIcs(t), 'tarea.ics'); },
   'ics-all': () => { const ts = today(), evs = data.plan.filter(p => p.date >= ts).map(planIcs); if (data.settings.icsTasks !== false) data.tasks.filter(t => t.date && t.date >= ts && !t.done).forEach(t => evs.push(taskIcs(t))); if (!evs.length) { toast('No hay planes ni tareas con fecha por delante'); return; } icsDownload(evs, 'planet-me.ics'); toast('Listo: abre el archivo y pulsa «Añadir todos»'); },
+  'set-calapp': id => { data.settings.calApp = id; save(); render(); },
+  'menu-toggle': id => { ui.menu = same(ui.menu, id) ? null : id; render(); },
   'set-alarm': id => { data.settings.alarm = id; save(); render(); },
   'tk-cloud-toggle': () => { data.settings.tkCloud = !data.settings.tkCloud; save(); render(); if (data.settings.tkCloud) setTimeout(tkSyncUp, 300); },
   'ics-tasks-toggle': () => { data.settings.icsTasks = data.settings.icsTasks === false; save(); render(); },

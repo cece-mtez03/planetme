@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Mi día ---------- */
 const PRIOS = ['Alta', 'Media', 'Baja'];
 const PRIO_RANK = { Alta: 0, Media: 1, Baja: 2 };
 const TASK_MINUTES = [0, 15, 30, 45, 60, 90, 120, 180, 240];
@@ -8,7 +7,7 @@ const minOf = t => +t.minutes > 0 ? +t.minutes : 0;
 const minutesSelect = (sel, name = 'minutes') => `<select name="${name}" aria-label="Duración estimada">${TASK_MINUTES.map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${m ? '⏱ ' + dur(m) : '⏱ Sin estimar'}</option>`).join('')}</select>`;
 const prioritySelect = (sel, name = 'priority') => `<select name="${name}" aria-label="Prioridad">${PRIOS.map(p => `<option value="${p}"${p === sel ? ' selected' : ''}>Prioridad ${p.toLowerCase()}</option>`).join('')}</select>`;
 
-const taskSpaceOptions = keep => { // las categorías ocultas no se ofrecen (salvo la que ya tiene la tarea al editarla)
+const taskSpaceOptions = keep => {
   const gen = !taskCatHidden('') || (keep !== undefined && (!keep || !byId(data.spaces, keep)));
   return (gen ? `<option value=""${keep !== undefined && (!keep || !byId(data.spaces, keep)) ? ' selected' : ''}>${esc(generalName())}</option>` : '')
     + data.spaces.filter(s => !taskCatHidden(s.id) || (keep !== undefined && same(s.id, keep))).map(s => `<option value="${esc(s.id)}"${keep !== undefined && same(s.id, keep) ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
@@ -49,7 +48,6 @@ function taskPlanForm(t) {
     <div class="form-actions"><button class="primary small">Ponerla en mi agenda</button><button type="button" class="text-button" data-act="task-plan-close">Cancelar</button></div>
     <small class="muted">«${esc(t.name)}»: aparecerá en tu agenda y en tu calendario a esa hora.</small></form></div>`;
 }
-/* ---------- Tiempo real de las tareas: sesiones («avancé hoy») y cuánto sueles tardar ---------- */
 const sessMin = t => (t.sessions || []).reduce((a, x) => a + (+x.min || 0), 0);
 const normWords = name => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^\d+$/.test(w)).map(w => w.replace(/(es|s)$/, ''));
 function similarName(a, b) {
@@ -58,7 +56,7 @@ function similarName(a, b) {
   let c = 0; A.forEach(w => { if (B.has(w)) c++; });
   return c / Math.min(A.size, B.size) >= .67 && c / Math.max(A.size, B.size) >= .5;
 }
-function taskHistory(name, selfId) { // lo que sueles tardar en tareas parecidas ya terminadas
+function taskHistory(name, selfId) {
   const v = data.tasks.filter(t => t.done && +t.actual > 0 && !same(t.id, selfId) && similarName(t.name, name)).map(t => +t.actual).sort((a, b) => a - b);
   if (!v.length) return null;
   const mid = v.length % 2 ? v[(v.length - 1) / 2] : Math.round((v[v.length / 2 - 1] + v[v.length / 2]) / 2);
@@ -97,8 +95,8 @@ function subsPanel(t) {
     <form data-form="sub-form" data-id="${esc(t.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir subtarea…" required autocomplete="off" aria-label="Nueva subtarea"><button class="primary small" aria-label="Añadir subtarea">+</button></form></div>`;
 }
 function taskRowMain(t, sp, meta, canPlan, open, mv) {
-  const tasksView = ui.view === 'tasks', g = t.date ? `<button type="button" class="icon-btn" data-act="ics-task" data-id="${esc(t.id)}" aria-label="Añadir al Calendario" title="Añadir al Calendario">📅</button>` : '';
-  const acts = tasksView ? `${canPlan ? `<button class="icon-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦</button>` : ''}${g}<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea" title="Editar tarea">✎</button><button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea" title="Eliminar tarea">×</button>`
+  const tasksView = ui.view === 'tasks';
+  const acts = tasksView ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea" title="Editar tarea">✎</button>${moreMenu('t:' + t.id, [['task-focus', t.id, t.fw === weekStartYmd() ? 'Quitar de mi foco' : 'Poner en mi foco de la semana ⭐'], ...(canPlan ? [['task-plan', t.id, 'Ponerla en mi agenda']] : []), ...(t.date ? [['ics-task', t.id, calApp() === 'google' ? 'Añadir a Google Calendar' : 'Añadir a Calendario de Apple']] : []), ['del-task', t.id, 'Eliminar', 1]])}`
     : (canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : '');
   return `<div class="item task-item"${mv ? ` data-ro-item="${esc(t.id)}"` : ''}>${mv ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' : ''}<input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
     <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
@@ -113,7 +111,7 @@ function nextRepeatDate(ds, rep) {
   else { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
   return ymd(d);
 }
-function spawnRepeat(t) { // al completar una tarea que se repite, aparece la siguiente
+function spawnRepeat(t) {
   if (!t.repeat || t.nextId) return;
   let nd = nextRepeatDate(t.date || today(), t.repeat), guard = 0;
   while (nd <= today() && guard++ < 400) nd = nextRepeatDate(nd, t.repeat);
@@ -133,16 +131,16 @@ const reorderApply = {
   tasks: ids => { ids.forEach((id, i) => { const t = byId(data.tasks, id); if (t) t.ord = i; }); }
 };
 const moveBtns = () => '<span class="ro-btns"><button type="button" class="ro-btn" data-act="ro-move" data-dir="-1" aria-label="Subir">▲</button><button type="button" class="ro-btn" data-act="ro-move" data-dir="1" aria-label="Bajar">▼</button></span>';
-const MAX_CARDS = 6; // tarjetas a la vista por hueco (descanso incluido)
-const REST_CAT = 'Descanso'; // categoría predeterminada: lo que metas aquí cuenta como descanso
+const MAX_CARDS = 6;
+const REST_CAT = 'Descanso';
 const byAZ = (a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' });
-function orderedCats() { // alfabético por defecto; si las has ordenado tú, tu orden
+function orderedCats() {
   const names = [...new Set(data.activities.map(a => a.stack).filter(x => x && x !== REST_CAT))].sort(byAZ);
   if (data.settings.catCustom) {
     const ord = data.settings.catOrder || [], ix = n => { const i = ord.indexOf(n); return i < 0 ? 1e6 : i; };
     names.sort((a, b) => ix(a) - ix(b) || byAZ(a, b));
   }
-  return [...names, REST_CAT]; // Descanso siempre es el último bloque
+  return [...names, REST_CAT];
 }
 const CAT_COLORS = ['#E7C99F', '#DDBBD3', '#B9D7C8', '#B9CBE5', '#E8C1B5', '#CEC2E4', '#E3D9A6', '#C8D3B3'];
 function catColor(cat) {
@@ -158,14 +156,13 @@ function orderedSpaces() {
   const ord = (data.settings.spaceOrder || []).map(String), ix = x => { const i = ord.indexOf(String(x.id)); return i < 0 ? 1e6 : i; };
   return l.sort((a, b) => ix(a) - ix(b) || byAZ(a.name, b.name));
 }
-/* Sugerencias para los huecos libres de hoy */
 function suggestionsForToday(info, nowMin) {
   const ts = today();
   const d3 = new Date(); d3.setDate(d3.getDate() + 3);
   const soon = ymd(d3);
   const urgency = t => !t.date ? 2 : t.date <= ts ? 0 : t.date <= soon ? 1 : 2;
   const score = t => PRIO_RANK[prioOf(t)] + urgency(t);
-  const heavy = workMinutes(ts) >= workLimitMin(); // día de mucho trabajo: solo tareas de trabajo prioritarias
+  const heavy = workMinutes(ts) >= workLimitMin();
   const planned = kind => new Set(data.plan.filter(p => p.date === ts && p.kind === kind).map(p => String(p.refId)));
   const plannedTasks = planned('task'), plannedActs = new Set([...planned('hobby'), ...planned('rest')].filter(x => x !== ''));
   const pending = data.tasks
@@ -181,7 +178,7 @@ function suggestionsForToday(info, nowMin) {
     const options = [];
     const evening0 = start >= 20 * 60;
     const hidden = data.settings.hideCats || [];
-    const fitC = data.activities.filter(a => a.minutes <= len); // todos caben si hay tiempo, aunque ya estén hechos o planeados hoy
+    const fitC = data.activities.filter(a => a.minutes <= len);
     const rankedC = rankActs(fitC, ts + '|' + f.s).map((a, i) => ({ a, i, p: (evening0 && a.energy !== 'Baja' ? 1 : 0) + (plannedActs.has(String(a.id)) ? 1 : 0) })).sort((x, y) => x.p - y.p || x.i - y.i).map(x => x.a);
     const genericRest = { kind: 'rest', ref: '', cat: REST_CAT, title: len >= 90 ? 'Descansar o pasear' : 'Descansar un rato', min: Math.min(30, len), sub: `${Math.min(30, len)} min` };
     const catCards = orderedCats().filter(c => !hidden.includes(c)).map(cat => {
@@ -210,19 +207,17 @@ function suggestionsForToday(info, nowMin) {
     }
     options.push({ icon: '☾', kind: 'rest', ref: '', min: Math.min(30, len), text: len >= 90 ? 'Descansar un rato, un paseo o no hacer nada' : 'Descansar un rato' });
     const restC = catCards.filter(c => c.cat === REST_CAT), othersC = catCards.filter(c => c.cat !== REST_CAT);
-    const cards = { main: [...othersC.slice(0, MAX_CARDS - restC.length), ...restC], more: [] }; // Descanso siempre entra y va la última
+    const cards = { main: [...othersC.slice(0, MAX_CARDS - restC.length), ...restC], more: [] };
     out.push({ s: start, fs: f.s, e: f.e, len, options, cards, plan: [] });
   }
   return out;
 }
-/* Plan completo para un hueco: una tarea (si hay), una mezcla de hobbies de distintas categorías y un descanso */
 const HIDE_SIGNIN_KEY = 'planetme-hide-signin';
 function showSignin() {
   const S = window.LifeSync && window.LifeSync.state;
   if (!S || !S.configured || !S.ready || S.user) return false;
   try { return !localStorage.getItem(HIDE_SIGNIN_KEY); } catch { return true; }
 }
-/* Botón de cuenta en la cabecera: siempre visible */
 function renderTopAccount() {
   const el = $('#top-account'); if (!el) return;
   const S = window.LifeSync && window.LifeSync.state;

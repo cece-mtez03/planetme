@@ -1,7 +1,4 @@
 'use strict';
-/* ---------- Estantería de hobbies ----------
-   Cada hobby es un objeto dibujado (SVG) sobre un estante; al pulsarlo se abre su tarjeta. */
-// clases de color: a = principal, b = claro, c = oscuro, k = tinta, w = marfil, g = verde fijo, s = contorno
 const OBJ = {
   books: ['Libros', '<rect class="a s" x="9" y="22" width="12" height="35" rx="2"/><rect class="b s" x="22" y="12" width="13" height="45" rx="2"/><rect class="c s" x="36" y="24" width="11" height="33" rx="2"/><g transform="rotate(12 53 57)"><rect class="a s" x="47" y="24" width="9" height="33" rx="2"/></g><path class="s" fill="none" d="M12 31h6M25 22h7M39 33h5"/>'],
   easel: ['Caballete', '<path class="s" fill="none" d="M20 58l9-20M44 58l-9-20M32 42v16"/><rect class="w s" x="12" y="8" width="40" height="32" rx="2"/><circle class="a" cx="25" cy="19" r="4"/><path class="c" d="M15 38l11-13 8 9 6-6 9 10z"/>'],
@@ -50,7 +47,7 @@ const OBJ = {
   gift: ['Regalo', '<rect class="a s" x="10" y="28" width="44" height="28" rx="3"/><rect class="b s" x="7" y="19" width="50" height="10" rx="3"/><path class="w s" d="M32 19v37"/><path class="b s" d="M32 19c-9-13-20-7-11 0zM32 19c9-13 20-7 11 0z"/>'],
   star: ['Estrella', '<path class="a s" d="M32 5l8 16.500 18 2.500-13 12.500 3 18L32 46l-16 8.500 3-18L6 24l18-2.500z"/>']
 };
-const OBJ_RULES = [ // palabras clave → objeto (lo más concreto primero)
+const OBJ_RULES = [
   [/biblioteca|libros|comic|manga|novela grafica/, 'books'], [/novela|\blibro\b|club de lectura|audiolibro/, 'novel'], [/leer|lectura|leyendo/, 'openbook'],
   [/acuarela|oleo|\bpintar\b|pintura|\barte\b|mandala/, 'palette'], [/lienzo|cuadro|caballete/, 'easel'], [/colorear|dibujar|dibujo|sketch|ilustrar|boceto|dibujos/, 'pencils'],
   [/caligrafia|lettering|pincel|bullet journal/, 'brush'], [/bricolaje|\bdiy\b|restaurar|decorar|pintar paredes/, 'paint'], [/manualidad|collage|scrapbook|recortar|origami|papiroflexia/, 'scissors'],
@@ -74,7 +71,7 @@ function objOf(a) {
   for (const [re, id] of OBJ_RULES) if (re.test(n)) return id;
   return a.stack === REST_CAT ? 'moon' : 'star';
 }
-function shadeHex(hex, amt) { // amt > 0 aclara hacia blanco, amt < 0 oscurece
+function shadeHex(hex, amt) {
   const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
   const ch = s => Math.round(((n >> s) & 255) + (t - ((n >> s) & 255)) * p);
   return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('');

@@ -1,5 +1,4 @@
 'use strict';
-/* ---------- Hábitos: casillas como en una agenda a mano ---------- */
 const HAB_COLORS = ['#E8C9BB', '#9289B5', '#A8C8B4', '#9BB8D6', '#EBD9A0', '#D9A0B4', '#F0A98C', '#7FA8A0'];
 const HAB_EMOJIS = [['🏋️', 'Gym'],['🧘', 'Yoga'],['🏃', 'Correr'],['🚶', 'Caminar'],['🚴', 'Bici'],['🏊', 'Natación'],['🤸', 'Pilates'],['💃', 'Baile'],['🥊', 'Boxeo'],['⚽', 'Fútbol'],['🎾', 'Pádel'],['🧗', 'Escalada'],['💧', 'Beber agua'],['🥗', 'Comer sano'],['🍎', 'Fruta'],['💊', 'Vitaminas'],['🦷', 'Dientes'],['🧴', 'Cuidado de la piel'],['🛏️', 'Dormir'],['☀️', 'Madrugar'],['📖', 'Leer'],['✍️', 'Escribir'],['📓', 'Diario'],['🧠', 'Estudiar'],['🌐', 'Idiomas'],['🎸', 'Guitarra'],['🎹', 'Piano'],['🎨', 'Pintar'],['🧶', 'Tejer'],['🧹', 'Limpiar'],['🧺', 'Colada'],['🌿', 'Plantas'],['🐕', 'Pasear al perro'],['🪷', 'Meditar'],['🙏', 'Gratitud'],['💰', 'Ahorrar'],['📵', 'Sin móvil'],['📞', 'Llamar a alguien'],['🎯', 'Objetivo'],['✨', 'Autocuidado']];
 const HAB_DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
@@ -8,7 +7,6 @@ const habDow = ds => parseYmd(ds).getDay();
 const habBase = (h, ds) => h.mode === 'auto' && h.days.includes(habDow(ds)) && ds >= h.created;
 const habDue = (h, ds) => h.mode === 'auto' && ((habBase(h, ds) && (!h.moves[ds] || h.moves[ds].to === ds)) || Object.values(h.moves).some(m => m.to === ds));
 const habTime = (h, ds) => { const m = Object.values(h.moves).find(x => x.to === ds); return m && m.start ? [m.start, m.end] : [h.start, h.end]; };
-/* estado de una casilla: done | skip | plan | none */
 function habState(h, ds) {
   const t = today();
   if (h.ticks[ds]) return 'done';
@@ -53,7 +51,6 @@ function habStreak(h) {
   }
   return n;
 }
-/* repaso: domingo (esta semana) o lunes (la semana pasada) si aún no se ha confirmado */
 function habReviewWeek() {
   if (!data.habits.length) return null;
   const now = new Date(), dow = now.getDay(); if (dow !== 0 && dow !== 1) return null;
@@ -134,7 +131,6 @@ function habitsView() {
       <div class="week-nav hab-nav"><button class="icon-btn" data-act="hab-prev" aria-label="Mes anterior">‹</button><strong class="hab-month">${esc(title)}</strong><button class="icon-btn" data-act="hab-next" aria-label="Mes siguiente">›</button></div></section>
     ${data.habits.length ? `<div class="hab-list">${data.habits.map(h => habCard(h, y, m)).join('')}</div>` : '<section class="panel"><p class="empty">Aún no tienes hábitos. Crea el primero: gym, leer, beber agua… y se irá rellenando solo.</p></section>'}`;
 }
-/* aviso en Mi día cuando toca repasar */
 function habReviewNudge() {
   return habReviewWeek() ? `<section class="panel hab-nudge"><span aria-hidden="true">📒</span><div><b>Toca repasar tus hábitos</b><p class="tiny">Confirma cómo fue tu semana en un momento.</p></div><button type="button" class="primary small" data-act="hab-go">Repasar</button></section>` : '';
 }
