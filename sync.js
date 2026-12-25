@@ -301,6 +301,7 @@ async function main() {
     if (!ref) return;
     stopListening(); clearTimeout(timer);
     try { const ts = await F.getDocs(F.collection(db, 'users', state.user.uid, 'tickets')); for (const d of ts.docs) await F.deleteDoc(d.ref); } catch { /* sin fotos o sin reglas */ }
+    try { const bs = await F.getDocs(F.collection(db, 'users', state.user.uid, 'backups')); for (const d of bs.docs) await F.deleteDoc(d.ref); } catch { /* sin copias o sin reglas */ }
     try { await F.deleteDoc(ref); } catch (e) { state.error = friendlyDb(e); emit(); listen(); return; }
     ref = null;
     try { localStorage.removeItem(UID_KEY); } catch { /* ignorar */ }
