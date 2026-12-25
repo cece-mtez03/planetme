@@ -40,7 +40,7 @@ const actions = {
   'exp-now': () => { ui.expMonth = 0; render(); },
   'edit-exp': id => { const x = byId(data.expenses, id); if (!x) { ui.editExp = same(ui.editExp, id) ? null : id; render(); return; } ui.editExp = id; ui.addOpen = x.inc ? 'income' : 'expenses'; render(); const el = $('#add-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'exp-cancel': () => { ui.editExp = null; render(); },
-  'del-exp': id => { setTimeout(() => { if (!byId(data.expenses, id)) { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); } }, 9000); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
+  'del-exp': id => { const fx = byId(data.expenses, id); if (fx && fx.fix) { const fs = fixList().find(s => same(s.id, fx.fix)); if (fs) (fs.skip = fs.skip || []).push(String(fx.date).slice(0, 7)); } setTimeout(() => { if (!byId(data.expenses, id)) { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); } }, 9000); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
   'exp-clear-plan': id => { const p = byId(data.plan, id); if (p) { delete p.cost; delete p.cat; } ui.editExp = null; save(); render(); },
   'recap-prev': () => { ui.recapOff = Math.min(0, ui.recapOff || 0) - 1; render(); },
   'recap-next': () => { ui.recapOff = Math.min(0, (ui.recapOff || 0) + 1); render(); },

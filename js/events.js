@@ -206,7 +206,7 @@ function trChange(t) { // cambio en los desplegables de «Tu semana»
 function openSettings() { if (ui.view !== 'settings') ui.prev = ui.view; ui.settingsSec = null; page('settings'); }
 $('#settings-btn').addEventListener('click', () => openSettings());
 /* Todo lo que se elimina se puede deshacer unos segundos */
-['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'hab-del', 'plan-del-series', 'hab-move-del', 'hcat-del', 'note-del', 'sub-del', 'del-log', 'dayoff-del', 'tpl-del', 'exp-clear-plan'].forEach(k => {
+['del-task', 'del-plan', 'del-event', 'del-routine', 'del-activity', 'del-space', 'plan-tomorrow', 'plan-hobby-auto', 'plan-all-auto', 'wd-tomorrow', 'del-brush', 'tr-del', 'day-off', 'list-del', 'ltpl-del', 'list-item-del', 'routine-skip', 'del-exp', 'hab-del', 'plan-del-series', 'hab-move-del', 'hcat-del', 'note-del', 'sub-del', 'del-log', 'dayoff-del', 'tpl-del', 'exp-clear-plan', 'fix-del'].forEach(k => {
   const fn = actions[k]; if (!fn) return;
   actions[k] = (id, b) => {
     const snap = JSON.stringify(data); fn(id, b);

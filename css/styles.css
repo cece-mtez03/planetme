@@ -1439,3 +1439,7 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .rev-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}
 .rev-acts{display:flex;gap:4px;flex-wrap:wrap}
 .review-card form{display:grid;gap:8px}
+/* v103 pagos fijos y comparación */
+.fix-card{margin-top:12px}.fix-card .exp-list{margin-top:6px}
+.dl{font-style:normal;font-size:.72em;margin-left:6px;white-space:nowrap}.dl.up{color:var(--danger)}.dl.down{color:#3f8a5a}
+.cmp-line{margin:10px 0 0;font-size:.92em}.cmp-line .up{color:var(--danger)}.cmp-line .down{color:#3f8a5a}

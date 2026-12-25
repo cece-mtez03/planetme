@@ -67,13 +67,15 @@ function expensesPanel() {
   const by = {}; outs.forEach(r => { by[r.cat] = (by[r.cat] || 0) + r.amount; });
   const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
   const title = m.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  const pm = new Date(m); pm.setMonth(pm.getMonth() - 1); const pOuts = expRows(ymd(pm).slice(0, 7)).filter(r => !r.inc), pBy = {}; pOuts.forEach(r => { pBy[r.cat] = (pBy[r.cat] || 0) + r.amount; });
+  const total = outs.reduce((a, r) => a + r.amount, 0), pTotal = pOuts.reduce((a, r) => a + r.amount, 0), pName = pm.toLocaleDateString('es-ES', { month: 'long' });
   let last = '', list = '';
   rows.forEach(r => { if (r.date !== last) { last = r.date; const d = parseYmd(r.date); list += `<h4 class="mv-day">${esc(d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}</h4>`; } list += expRow(r); });
   return `<section class="panel exp-panel" id="exp-panel">
     ${saveCard(income, spent, (ui.expMonth || 0) >= 0, planned, title)}
     <div class="acc-grid">
-      <div class="acc-col"><h3>Dónde se va</h3>${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}</b></div>`).join('')}</div>` : '<p class="empty">Aún no hay gastos este mes.</p>'}
-        <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p></div>
+      <div class="acc-col"><h3>Dónde se va</h3>${cats.length ? `<div class="exp-bars">${cats.map(([c, v]) => `<div class="exp-bar"><span>${esc(c)}</span><i style="--w:${Math.max(4, Math.round(v / mx * 100))}%;--bc:${expColor(c)}"></i><b>${eur(v)}${pTotal ? cmpDelta(v, pBy[c] || 0) : ''}</b></div>`).join('')}</div>${cmpLine(total, pTotal, pName)}` : '<p class="empty">Aún no hay gastos este mes.</p>'}
+        <p class="muted tiny">Las categorías se gestionan en Ajustes → Categorías.</p><div class="card-actions"><button type="button" class="text-button" data-act="exp-csv">⇩ Exportar a CSV (Excel)</button></div></div>
       <div class="acc-col"><h3>Movimientos</h3><div class="exp-list">${list || '<p class="empty">Todavía no has apuntado nada este mes. Pulsa ＋ Nuevo gasto o ＋ Nuevo ingreso, o añade un precio a un plan de tu agenda.</p>'}</div></div>
     </div></section>`;
 }
