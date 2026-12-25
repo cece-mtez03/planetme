@@ -17,5 +17,12 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "id": "./",
+  "scope": "./",
+  "lang": "es",
+  "categories": [
+    "productivity",
+    "lifestyle"
   ]
 }
