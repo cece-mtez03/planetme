@@ -230,7 +230,15 @@ document.documentElement.classList.remove('boot');
 setInterval(applyTheme, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+if ('serviceWorker' in navigator) { // al salir una versión nueva, avisa con un botón (nunca recarga sola mientras escribes)
+  let hadSW = !!navigator.serviceWorker.controller;
+  const showUpdate = () => { if ($('#upd-bar')) return; const d = document.createElement('div'); d.id = 'upd-bar'; d.className = 'upd-bar'; d.setAttribute('role', 'status'); d.innerHTML = '<span>Hay una versión nueva de Planet Me</span><button type="button" class="primary small" id="upd-go">Actualizar</button><button type="button" class="text-button" id="upd-no" aria-label="Más tarde">✕</button>'; document.body.appendChild(d); $('#upd-go').onclick = () => location.reload(); $('#upd-no').onclick = () => d.remove(); if (window.i18nApply) i18nApply(d); };
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); setInterval(check, 3600000);
+  }).catch(() => {}));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) showUpdate(); hadSW = true; });
+}
 
 /* ---------- Selector de color: primero opciones, luego «Otro color…» (RGB) ---------- */
 const COLOR_CHOICES = ['#e5484d', '#e0527e', '#c24fb0', '#7b5cd6', '#3b82d6', '#1fa6b8', '#2fa87a', '#7fb12e', '#f2b01e', '#f2762e', '#8a6f4e', '#343044'];

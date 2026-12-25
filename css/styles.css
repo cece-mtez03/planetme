@@ -1460,3 +1460,5 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .gs-g{margin:14px 0 4px;font-size:13px;color:var(--muted)}
 .gs-item{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
 .gs-item small{color:var(--muted)}
+/* v107 aviso de actualización */
+.upd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--card-r,18px);box-shadow:var(--card-sh,0 8px 24px rgba(0,0,0,.25));padding:10px 14px;max-width:calc(100vw - 24px)}

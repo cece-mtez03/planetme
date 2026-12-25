@@ -186,7 +186,7 @@ const blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r
 const urlToBlob = u => fetch(u).then(r => r.blob());
 let tkBusy = false;
 async function tkSyncUp() { // sube a la nube los tickets guardados en este dispositivo que aún no están
-  const L = tkCloud(); if (!L || tkBusy) return; tkBusy = true;
+  const L = tkCloud(); if (!L || tkBusy || !data.settings.tkCloud) return; tkBusy = true;
   try { for (const x of data.expenses.filter(e => e.ticket && !e.tkCloud)) { const b = await tkGet(x.id); if (!b) continue; if (await L.putTicket(x.id, await blobToUrl(b))) { x.tkCloud = true; save(); } } } finally { tkBusy = false; }
 }
 window.addEventListener('lifesync', () => { setTimeout(tkSyncUp, 600); });

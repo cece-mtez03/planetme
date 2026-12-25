@@ -308,6 +308,7 @@ const actions = {
   'ics-task': id => { const t = byId(data.tasks, id); if (t && t.date) { icsDownload([taskIcs(t)], 'tarea.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); } },
   'ics-all': () => { const ts = today(), evs = data.plan.filter(p => p.date >= ts).map(planIcs); if (data.settings.icsTasks !== false) data.tasks.filter(t => t.date && t.date >= ts && !t.done).forEach(t => evs.push(taskIcs(t))); if (!evs.length) { toast('No hay planes ni tareas con fecha por delante'); return; } icsDownload(evs, 'planet-me.ics'); toast('Listo: abre el archivo y pulsa «Añadir todos»'); },
   'set-alarm': id => { data.settings.alarm = id; save(); render(); },
+  'tk-cloud-toggle': () => { data.settings.tkCloud = !data.settings.tkCloud; save(); render(); if (data.settings.tkCloud) setTimeout(tkSyncUp, 300); },
   'ics-tasks-toggle': () => { data.settings.icsTasks = data.settings.icsTasks === false; save(); render(); },
   'plan-del-series': id => { const p = byId(data.plan, id); if (!p) return; const ids = data.plan.filter(q => q.series === p.series && q.date >= p.date).map(q => q.id); data.plan = data.plan.filter(q => !ids.includes(q.id)); data.log = data.log.filter(l => !ids.some(i => same(i, l.planId))); ui.calEdit = null; save(); render(); },
   'del-plan': id => {

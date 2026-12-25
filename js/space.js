@@ -195,6 +195,8 @@ function settingsSection(k) {
       <form id="wd-form" class="form-row"><label class="check"><input type="checkbox" name="on"${windDown().on ? ' checked' : ''}> Avisarme</label><input class="field" name="time" type="time" value="${windDown().time}" aria-label="Hora del aviso"><button class="primary small">Guardar</button></form></section>
     <section class="panel"><h2>Tareas completadas</h2>
       <form id="purge-form" class="form-row"><select name="days" aria-label="Borrar completadas">${[[0, 'No borrar nunca'], [15, 'Borrar a los 15 días'], [30, 'Borrar a los 30 días'], [60, 'Borrar a los 60 días'], [90, 'Borrar a los 90 días']].map(([v, n]) => `<option value="${v}"${(+data.settings.purgeDays || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="primary small">Guardar</button></form></section>
+    <section class="panel"><h2>Tickets</h2><p class="muted tiny">Por defecto, las fotos y los PDF de tus tickets se quedan solo en este dispositivo. Si lo activas, también se guardan en tu espacio privado de la nube para verlos en otros dispositivos.</p>
+      <label class="check"><input type="checkbox" ${data.settings.tkCloud ? 'checked' : ''} data-act="tk-cloud-toggle"> Guardar mis tickets también en la nube</label></section>
     <section class="panel"><h2>Precios</h2>
       <form id="exp-settings-form" class="form-row"><label class="check"><input type="checkbox" name="prices"${showPrice() ? ' checked' : ''}> Mostrar el precio de los planes en Mi día y en Mis planes</label><button class="primary small">Guardar</button></form></section>`;
   if (k === 'tasks') return `<section class="panel"><h2>Cómo ver mis tareas</h2>
