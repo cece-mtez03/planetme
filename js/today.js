@@ -97,7 +97,7 @@ function subsPanel(t) {
     <form data-form="sub-form" data-id="${esc(t.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir subtarea…" required autocomplete="off" aria-label="Nueva subtarea"><button class="primary small" aria-label="Añadir subtarea">+</button></form></div>`;
 }
 function taskRowMain(t, sp, meta, canPlan, open, mv) {
-  const tasksView = ui.view === 'tasks', g = t.date ? `<a class="icon-btn" href="${esc(gcalLink({ name: t.name, date: t.date, time: '', end: '', allDay: true }))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>` : '';
+  const tasksView = ui.view === 'tasks', g = t.date ? `<button type="button" class="icon-btn" data-act="ics-task" data-id="${esc(t.id)}" aria-label="Añadir al Calendario" title="Añadir al Calendario">📅</button>` : '';
   const acts = tasksView ? `${canPlan ? `<button class="icon-btn" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda" title="Ponerla en mi agenda">▦</button>` : ''}${g}<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea" title="Editar tarea">✎</button><button class="icon-btn" data-act="del-task" data-id="${esc(t.id)}" aria-label="Eliminar tarea" title="Eliminar tarea">×</button>`
     : (canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : '');
   return `<div class="item task-item"${mv ? ` data-ro-item="${esc(t.id)}"` : ''}>${mv ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' : ''}<input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">

@@ -7,6 +7,24 @@ function gcalLink(ev) {
   const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439));
   return `${base}&dates=${d}T${ev.time.replace(':', '')}00/${d}T${e.replace(':', '')}00`;
 }
+/* ---------- Exportar a Calendario (.ics) con avisos ---------- */
+const icsEsc = t => String(t || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+const icsFold = l => { const o = []; while (l.length > 60) { o.push(l.slice(0, 60)); l = ' ' + l.slice(60); } o.push(l); return o.join('\r\n'); };
+const icsAlarm = () => data.settings.alarm === undefined ? '30' : String(data.settings.alarm);
+function icsEvent(ev) { // ev: { id, name, date, time, end, allDay }
+  const d = ev.date.replace(/-/g, ''), al = icsAlarm(), L = ['BEGIN:VEVENT', `UID:${ev.id}@planetme`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `SUMMARY:${icsEsc(ev.name)}`];
+  if (ev.allDay) { L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addToYmd(ev.date, 1).replace(/-/g, '')}`); }
+  else { const e = ev.end && toMin(ev.end) > toMin(ev.time) ? ev.end : fmtMin(Math.min(toMin(ev.time) + 60, 1439)); L.push(`DTSTART:${d}T${ev.time.replace(':', '')}00`, `DTEND:${d}T${e.replace(':', '')}00`); }
+  if (al !== '') L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(ev.name)}`, `TRIGGER:${ev.allDay ? 'PT9H' : al === '0' ? 'PT0M' : al === '1440' ? '-P1D' : `-PT${+al}M`}`, 'END:VALARM');
+  L.push('END:VEVENT'); return L;
+}
+function icsBuild(evs) { return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Planet Me//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Planet Me', ...evs.flatMap(icsEvent), 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n'; }
+function icsDownload(evs, name) {
+  const blob = new Blob([icsBuild(evs)], { type: 'text/calendar;charset=utf-8' }), u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+const planIcs = p => ({ id: p.id, name: p.text, date: p.date, time: p.start, end: p.end });
+const taskIcs = t => ({ id: t.id, name: t.name, date: t.date, allDay: true });
 const TR_TIMES = (() => { const a = []; for (let m = 0; m <= 1410; m += 30) a.push(fmtMin(m)); a.push('23:59'); return a; })();
 const typeRoutines = k => data.routines.filter(r => norm(r.name) === k);
 function typeList() { // un «tipo» por cada nombre de rutina (Trabajo, Comida…)
@@ -176,7 +194,7 @@ function calPanel() {
         <label class="fld"><span>Hasta</span><input class="field" name="end" type="time" value="${esc(pl.end)}" required></label>
         ${costFields(pl)}
         ${pl.series ? '<label class="check span2"><input type="checkbox" name="all"> Aplicar también a las siguientes citas de esta serie</label>' : ''}
-        <div class="form-actions span2"><button class="primary">Guardar</button>${pl.series ? `<button type="button" class="text-button danger" data-act="plan-del-series" data-id="${esc(pl.id)}">Eliminar esta y las siguientes</button>` : ''}<button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button></div>
+        <div class="form-actions span2"><button class="primary">Guardar</button>${pl.series ? `<button type="button" class="text-button danger" data-act="plan-del-series" data-id="${esc(pl.id)}">Eliminar esta y las siguientes</button>` : ''}<button type="button" class="text-button" data-act="cal-close">Cancelar</button><button type="button" class="text-button danger" data-act="del-plan" data-id="${esc(pl.id)}">Eliminar</button><a class="text-button" href="${esc(gcalLink({ name: pl.text, date: pl.date, time: pl.start, end: pl.end }))}" target="_blank" rel="noopener">Google Calendar</a></div>
       </form></section>`;
   }
   return '';
@@ -230,7 +248,7 @@ function renderCalendar() {
       <div class="calendar-list">${upcoming.map(e => { const dt = parseYmd(e.date); return `<div class="calendar-event plan-card${e.date < ts ? ' past' : ''}${e.series ? ' rep' : ''}"${e.cat ? ` style="--pc:${expColor(e.cat)}"` : ''}>
         <div class="pc-when"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('es-ES', { weekday: 'short' }))}</small><em>${e.allDay ? 'Todo el día' : esc(e.time) + (e.end ? '–' + esc(e.end) : '')}</em></div>
         <div class="pc-main"><strong>${esc(e.name)}</strong>${e.cat ? `<span class="chip exp-cat" style="--bc:${expColor(e.cat)}">${esc(e.cat)}</span>` : ''}${e.cost > 0 && showPrice() ? `<small class="tl-real">${eur(e.cost)}</small>` : ''}</div>
-        <div class="pc-act"><a class="icon-btn" href="${esc(gcalLink(e))}" target="_blank" rel="noopener" aria-label="Añadir a Google Calendar" title="Añadir a Google Calendar">📅</a>${e.isPlan ? `<button class="icon-btn" data-act="plan-dup" data-id="${esc(e.id)}" aria-label="Duplicar plan" title="Duplicar plan">⧉</button><button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
+        <div class="pc-act"><button class="icon-btn" data-act="ics-one" data-id="${esc(e.isPlan ? e.id : 'ev:' + e.id)}" aria-label="Añadir al Calendario" title="Añadir al Calendario">📅</button>${e.isPlan ? `<button class="icon-btn" data-act="plan-dup" data-id="${esc(e.id)}" aria-label="Duplicar plan" title="Duplicar plan">⧉</button><button class="icon-btn" data-act="cal-edit" data-id="${esc(e.id)}" aria-label="Editar plan" title="Editar plan">✎</button>` : ''}<button class="icon-btn" data-act="${e.isPlan ? 'del-plan' : 'del-event'}" data-id="${esc(e.id)}" aria-label="Eliminar plan" title="Eliminar plan">×</button></div></div>`; }).join('') || '<p class="empty">No hay planes este mes. Añade uno arriba.</p>'}</div>
     </section>`;
   const tab = ['planes', 'habitos'].includes(ui.calTab) ? ui.calTab : 'semana';
   const seg = `<div class="seg hseg" role="tablist" aria-label="Agenda">${[['semana', 'Calendario'], ['planes', 'Planes'], ['habitos', 'Hábitos']].map(([v, n]) => `<button type="button" role="tab" class="${tab === v ? 'on' : ''}" data-act="cal-tab" data-id="${v}">${n}</button>`).join('')}</div>`;

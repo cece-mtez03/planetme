@@ -304,6 +304,11 @@ const actions = {
     data.plan.push(pl);
     save(); render();
   },
+  'ics-one': id => { const p = byId(data.plan, id); if (p) { icsDownload([planIcs(p)], 'plan.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); return; } const e = byId(data.events, String(id).replace(/^ev:/, '')); if (e) { icsDownload([{ id: e.id, name: e.name, date: e.date, time: e.time || '09:00', end: e.end, allDay: !!e.allDay }], 'evento.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); } },
+  'ics-task': id => { const t = byId(data.tasks, id); if (t && t.date) { icsDownload([taskIcs(t)], 'tarea.ics'); toast('Abre el archivo para añadirlo a tu Calendario'); } },
+  'ics-all': () => { const ts = today(), evs = data.plan.filter(p => p.date >= ts).map(planIcs); if (data.settings.icsTasks !== false) data.tasks.filter(t => t.date && t.date >= ts && !t.done).forEach(t => evs.push(taskIcs(t))); if (!evs.length) { toast('No hay planes ni tareas con fecha por delante'); return; } icsDownload(evs, 'planet-me.ics'); toast('Listo: abre el archivo y pulsa «Añadir todos»'); },
+  'set-alarm': id => { data.settings.alarm = id; save(); render(); },
+  'ics-tasks-toggle': () => { data.settings.icsTasks = data.settings.icsTasks === false; save(); render(); },
   'plan-del-series': id => { const p = byId(data.plan, id); if (!p) return; const ids = data.plan.filter(q => q.series === p.series && q.date >= p.date).map(q => q.id); data.plan = data.plan.filter(q => !ids.includes(q.id)); data.log = data.log.filter(l => !ids.some(i => same(i, l.planId))); ui.calEdit = null; save(); render(); },
   'del-plan': id => {
     if (same(ui.calEdit, id)) ui.calEdit = null;
