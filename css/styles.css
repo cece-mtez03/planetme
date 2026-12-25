@@ -1452,3 +1452,11 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 @media(pointer:coarse){input[type=checkbox],input[type=radio]{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .icon-btn{color:var(--muted)}
+/* v105 búsqueda global */
+#search-btn{margin-right:6px;font-size:18px}
+.gsearch{position:fixed;inset:0;z-index:90;background:rgba(30,26,44,.55);display:flex;justify-content:center;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 12px 12px}
+.gs-box{width:min(560px,100%);max-height:85vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:var(--card-r,18px);box-shadow:var(--card-sh,0 10px 30px rgba(0,0,0,.3));padding:14px}
+.gs-row{display:flex;gap:8px;align-items:center}.gs-row .field{flex:1}
+.gs-g{margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.gs-item{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.gs-item small{color:var(--muted)}
