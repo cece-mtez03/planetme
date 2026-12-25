@@ -1443,3 +1443,12 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .fix-card{margin-top:12px}.fix-card .exp-list{margin-top:6px}
 .dl{font-style:normal;font-size:.72em;margin-left:6px;white-space:nowrap}.dl.up{color:var(--danger)}.dl.down{color:#3f8a5a}
 .cmp-line{margin:10px 0 0;font-size:.92em}.cmp-line .up{color:var(--danger)}.cmp-line .down{color:#3f8a5a}
+/* v104 accesibilidad */
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--accent-ink,#9289b5);outline-offset:2px;border-radius:8px}
+.icon-btn,.pn-actions button,.mv-act .icon-btn{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.slot .icon-btn{min-width:32px;min-height:32px}
+.text-button{min-height:36px;padding-top:6px;padding-bottom:6px}
+.card-actions .text-button,.cat-pick .text-button,.sort-note .text-button{min-height:36px;padding:6px 8px}
+@media(pointer:coarse){input[type=checkbox],input[type=radio]{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.icon-btn{color:var(--muted)}
