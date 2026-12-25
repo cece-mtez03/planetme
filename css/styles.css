@@ -1424,3 +1424,18 @@ h1,h2,h3,.view-title,.brand,.brand-mark,.stat strong,.sub-title,.set-block b,.da
 .plan-add input[name=name]{grid-column:1/-1}
 .plan-add .field{width:100%;min-width:0}
 .plan-add .primary{grid-column:1/-1;justify-self:end}
+
+/* ===== v102: Mi día como eje de la semana ===== */
+.focus-card .focus-list{display:grid;gap:6px;margin:6px 0 12px}
+.focus-row{display:flex;align-items:center;gap:10px;font:20px var(--hand);cursor:pointer}
+.focus-row.done span{text-decoration:line-through;color:var(--muted)}
+.focus-form{display:grid;gap:8px;margin:6px 0 12px}
+.week-prog{display:grid;gap:6px}
+.week-prog .bar{height:10px;border-radius:8px;background:var(--soft2);overflow:hidden}
+.week-prog .bar i{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .3s}
+.week-prog .text-button{justify-self:start}
+.review-card{border:2px dashed var(--accent)}
+.review-card h3{margin:14px 0 6px}
+.rev-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}
+.rev-acts{display:flex;gap:4px;flex-wrap:wrap}
+.review-card form{display:grid;gap:8px}

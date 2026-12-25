@@ -128,6 +128,7 @@ function renderHome() {
     <section class="welcome compact"><span class="planet-mask hero-planet" aria-hidden="true"></span><div class="diary-date" aria-hidden="true"><b>${d.getDate()}</b></div><div><p class="eyebrow">${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase())}</p><h1>${greeting}</h1><p class="muted">${esc(themeLine())}</p><p class="day-line">${esc(dayLine(pendingToday, doneToday, work, heavy, first, nowMin, phaseOf(d, themeNow().season) === 'noche', looseToday))}</p></div>
       <div class="welcome-act"><span class="star-chip" role="img" aria-label="${total} estrellas">✦ <b>${total}</b></span></div></section>
     ${windDownCard(nowMin, ts)}${habReviewNudge()}${backupCard()}
+    ${reviewCard()}${weekCard()}
     ${nowStrip(info, nowMin)}
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">AGENDA</p><h2>Tu día</h2></div><button class="text-button" data-act="go" data-id="calendar">Ver semana →</button></div>
