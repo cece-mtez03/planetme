@@ -112,10 +112,6 @@ function shelfHtml() {
   const sel = byId(data.activities, ui.shelfSel);
   return `<div class="shelves">${out || (data.activities.length ? '<section class="panel"><p class="empty">No hay hobbies que coincidan.</p></section>' : '<section class="panel"><p class="empty">Tu estantería está vacía. Añade tu primer hobby aquí abajo y aparecerá como un objeto.</p></section>')}</div>${sel ? shelfSheet(sel) : ''}`;
 }
-function viewToggle() {
-  const v = hobbyView();
-  return `<div class="seg hseg view-toggle" role="group" aria-label="Vista">${[['shelf', 'Estantería'], ['list', 'Lista']].map(([k, n]) => `<button type="button" class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-act="hview" data-id="${k}">${n}</button>`).join('')}</div>`;
-}
 function objPicker(a) {
   const cur = objOf(a), col = /^#[0-9a-f]{6}$/i.test(a.ocolor || '') ? a.ocolor : '';
   return `<div class="fld span2"><span>Objeto en la estantería</span><div class="obj-pick">${Object.keys(OBJ).map(k => `<label class="op" title="${esc(OBJ[k][0])}" style="--oc:#9289B5;--oc2:#c9c4dc;--oc3:#6a6290"><input type="radio" name="obj" value="${k}"${k === cur ? ' checked' : ''} aria-label="${esc(OBJ[k][0])}">${objSvg(k)}</label>`).join('')}</div></div>

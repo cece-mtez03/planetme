@@ -36,7 +36,6 @@ const actions = {
   'tr-copy': (id, b) => { const k = b.dataset.k, d = +b.dataset.dow, map = typeMap(k), meta = typeMeta(k); if (!meta) return; [1, 2, 3, 4, 5].forEach(x => { map[x] = map[d].map(r => ({ ...r })); }); typeSave(k, map, meta); save(); render(); toast('Copiado de lunes a viernes ✓'); },
   'exp-prev': () => { ui.expMonth = (ui.expMonth || 0) - 1; render(); },
   'exp-next': () => { ui.expMonth = (ui.expMonth || 0) + 1; render(); },
-  'exp-now': () => { ui.expMonth = 0; render(); },
   'edit-exp': id => { const x = byId(data.expenses, id); if (!x) { ui.editExp = same(ui.editExp, id) ? null : id; render(); return; } ui.editExp = id; ui.addOpen = x.inc ? 'income' : 'expenses'; render(); const el = $('#add-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'exp-cancel': () => { ui.editExp = null; render(); },
   'del-exp': id => { const fx = byId(data.expenses, id); if (fx && fx.fix) { const fs = fixList().find(s => same(s.id, fx.fix)); if (fs) (fs.skip = fs.skip || []).push(String(fx.date).slice(0, 7)); } setTimeout(() => { if (!byId(data.expenses, id)) { tkDel(id); if (tkCloud()) tkCloud().delTicket(id); } }, 9000); data.expenses = data.expenses.filter(x => !same(x.id, id)); ui.editExp = null; save(); render(); },
@@ -255,7 +254,6 @@ const actions = {
   'routine-skip': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; r.over = { ...(r.over || {}), [b.dataset.ds]: { skip: true } }; ui.calRoutine = null; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'routine-unover': (id, b) => { ui.calRoutine = null; const r = byId(data.routines, id); if (!r) return; delete (r.over || {})[b.dataset.ds]; ui.editRoutine = null; ui.routineDay = null; ui.hours = false; save(); render(); },
   'pick-color': (id, b) => { const f = b.closest('form'); if (f && f.color) f.color.value = b.dataset.color; },
-  'toggle-work': id => { const sp = byId(data.spaces, id); if (!sp) return; sp.work = !isWorkSpace(sp); save(); render(); },
   'log-hobby': id => {
     const a = byId(data.activities, id); if (!a) return;
     data.log.push({ id: uid(), date: today(), activityId: a.id, minutes: +a.minutes || 0 });

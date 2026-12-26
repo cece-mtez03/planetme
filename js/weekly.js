@@ -21,7 +21,6 @@ function reviewCard() {
     <div class="card-actions"><button type="button" class="primary small" data-act="rev-done">Terminar revisión</button></div></section>`;
 }
 Object.assign(actions, {
-  'rev-open': () => { ui.revOpen = true; render(); const el = $('#review-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'rev-close': () => { ui.revOpen = false; render(); },
   'rev-move': id => { const t = byId(data.tasks, id), wk = reviewWeek() || weekStartYmd(); if (t) { t.date = addToYmd(wk, 7); save(); render(); } },
   'rev-nodate': id => { const t = byId(data.tasks, id); if (t) { t.date = ''; save(); render(); } },

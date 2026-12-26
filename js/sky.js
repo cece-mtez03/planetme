@@ -155,16 +155,6 @@ function weeklyPanel() {
     <div class="week-nav"><button class="icon-btn" data-act="recap-prev" aria-label="Semana anterior">‹</button><button class="text-button" data-act="recap-now">Esta</button><button class="icon-btn" data-act="recap-next" aria-label="Semana siguiente"${off === 0 ? ' disabled' : ''}>›</button></div></div>
     ${recapBody(r)}${cmp}</section>`;
 }
-function recapCard() {
-  const wk = weekStartYmd(), r = weekRecap(wk), ts = today();
-  const days = Array.from({ length: 7 }, (_, i) => { const d = addToYmd(wk, i);
-    const n = data.tasks.filter(t => t.done && t.doneAt === d).length + data.log.filter(l => l.date === d).length + data.plan.filter(p => p.kind === 'rest' && p.done && p.date === d).length;
-    return { d, n, l: ['L', 'M', 'X', 'J', 'V', 'S', 'D'][i] }; });
-  const mx = Math.max(1, ...days.map(x => x.n));
-  const strip = `<div class="wk-days">${days.map(x => `<div class="wk-day${x.d === ts ? ' today' : ''}${x.d > ts ? ' future' : ''}"><i style="height:${x.n ? 8 + Math.round(x.n / mx * 34) : 4}px"></i><b>${x.n || ''}</b><span>${x.l}</span></div>`).join('')}</div>`;
-  return `<section class="panel recap-card week-card"><div class="section-head"><div><h2>Tu semana</h2><p class="muted tiny">${esc(fmtDate(wk))} – ${esc(fmtDate(addToYmd(wk, 6)))}</p></div><button class="text-button" data-act="go" data-id="tracker">Ver tracker →</button></div>
-    ${strip}${recapBody(r)}</section>`;
-}
 function skyHtml() {
   const list = skyList(), total = list.length, level = levelOf(total), seen = data.sky.seen || 0;
   const into = total % STARS_PER_LEVEL, pct = Math.round(into / STARS_PER_LEVEL * 100);

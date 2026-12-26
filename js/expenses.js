@@ -1,5 +1,4 @@
 'use strict';
-const EXP_COLORS = ['#e8b64a', '#c98bb9', '#7fb6e6', '#e58f8f', '#9bc59b', '#f0a56b', '#a99be0', '#6fc3b3'];
 const expColor = c => { const sp = data.spaces.find(x => norm(x.name) === norm(c)); return sp ? spaceColor(sp) : '#a9a3c4'; };
 const planColor = pl => { if (!pl) return ''; if (pl.cat) return expColor(pl.cat); if (pl.kind === 'task') { const t = byId(data.tasks, pl.refId), sp = t && byId(data.spaces, t.spaceId); return sp ? spaceColor(sp) : ''; } if ((pl.kind === 'hobby' || pl.kind === 'rest') && pl.refId) { const a = byId(data.activities, pl.refId); return a ? catColor(a.stack) : ''; } return ''; };
 const showPrice = () => data.settings.showPrices === true;
@@ -155,14 +154,7 @@ function todayTaskCards(list) {
   list.filter(t => !t.done).forEach(t => { const k = byId(data.spaces, t.spaceId) ? String(t.spaceId) : 'general'; (groups.get(k) || groups.set(k, []).get(k)).push(t); });
   const cards = [...groups.entries()].map(([k, l]) => { l.sort((a, b) => PRIO_RANK[prioOf(a)] - PRIO_RANK[prioOf(b)] || (a.date || '9999').localeCompare(b.date || '9999')); const key = 'tt|' + k, t = l[(ui.shuffle[key] || 0) % l.length], sp = byId(data.spaces, k); return { t, sp, key, n: l.length }; });
   cards.sort((a, b) => PRIO_RANK[prioOf(a.t)] - PRIO_RANK[prioOf(b.t)]);
-  return cards.map(({ t, sp, key, n }) => `<div class="cat-card k-task" style="--cc:${spaceColor(sp)}"><button type="button" class="sugg-opt cc-main" data-act="task-plan" data-id="${esc(t.id)}"><small>${esc((sp ? sp.name : generalName()).toUpperCase())}</small><b>${esc(t.name)}</b><span>${prioOf(t)}${minOf(t) ? ' · ' + dur(minOf(t)) : ''}${t.date ? ' · ' + fmtDate(t.date) : ''}</span><em>▦</em></button><label class="cc-done" title="Marcar como hecha"><input type="checkbox" data-task="${esc(t.id)}" aria-label="Hecha"></label>${n > 1 ? `<button type="button" class="cc-swap" data-act="cat-swap" data-id="${esc(key)}" aria-label="Otra tarea de ${esc(sp ? sp.name : generalName())}" title="Otra tarea">↻</button>` : ''}</div>${same(ui.taskPlan, t.id) ? `<div class="cc-form">${taskPlanForm(t)}</div>` : ''}`).join('');
-}
-function catPicker() {
-  const cats = orderedCats();
-  if (cats.length < 2) return '';
-  const hid = data.settings.hideCats || [];
-  return `<div class="cat-pick"><button type="button" class="text-button" data-act="cat-pick">${ui.catOpen ? '▾' : '▸'} Elegir categorías${hid.length ? ` (${hid.length} oculta${hid.length > 1 ? 's' : ''})` : ''}</button>
-    ${ui.catOpen ? `<p class="tiny">Máximo ${MAX_CARDS} a la vez.</p><div class="chips">${cats.map(c => `<label class="chip${hid.includes(c) ? '' : ' active'}"><input type="checkbox" data-cat="${esc(c)}" ${hid.includes(c) ? '' : 'checked'} hidden>${esc(c)}</label>`).join('')}</div>` : ''}</div>`;
+  return cards.map(({ t, sp, key, n }) => `<div class="cat-card k-task" style="--cc:${spaceColor(sp)}"><button type="button" class="sugg-opt cc-main" data-act="task-menu" data-id="${esc(t.id)}" aria-expanded="${same(ui.taskMenu, t.id)}"><small>${esc((sp ? sp.name : generalName()).toUpperCase())}</small><b>${esc(t.name)}</b><span>${prioOf(t)}${minOf(t) ? ' · ' + dur(minOf(t)) : ''}${t.date ? ' · ' + fmtDate(t.date) : ''}</span><em>⋯</em></button><label class="cc-done" title="Marcar como hecha"><input type="checkbox" data-task="${esc(t.id)}" aria-label="Hecha"></label>${n > 1 ? `<button type="button" class="cc-swap" data-act="cat-swap" data-id="${esc(key)}" aria-label="Otra tarea de ${esc(sp ? sp.name : generalName())}" title="Otra tarea">↻</button>` : ''}</div>${same(ui.editTask, t.id) ? `<div class="cc-form">${taskEditForm(t)}</div>` : same(ui.taskMenu, t.id) ? `<div class="cc-form">${taskPanel(t)}</div>` : ''}${same(ui.taskPlan, t.id) ? `<div class="cc-form">${taskPlanForm(t)}</div>` : ''}`).join('');
 }
 function gapHtml(g) {
   return `<div class="sugg" data-fs="${g.fs}"><div class="sugg-head"><b>${fmtMin(g.s)}–${fmtMin(g.e)}</b><span>${dur(g.len)} libres.</span></div>

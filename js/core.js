@@ -145,19 +145,6 @@ function pickAlternatives(list, seed, n = 2) {
   for (const a of r) if (out.length < n && !out.includes(a)) out.push(a);
   return out;
 }
-function pickMix(list, budget, seed) {
-  const ranked = rankActs(list, seed), chosen = [];
-  let left = budget;
-  for (const pass of [1, 2]) {
-    for (const a of ranked) {
-      if (chosen.includes(a) || a.minutes > left) continue;
-      if (chosen.filter(c => c.stack === a.stack).length >= pass) continue;
-      chosen.push(a); left -= a.minutes;
-      if (left < 10) return chosen;
-    }
-  }
-  return chosen;
-}
 function streak() {
   const days = new Set(data.log.map(l => l.date));
   const d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);

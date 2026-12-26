@@ -244,15 +244,6 @@ function renderTopAccount() {
   el.title = `${S.user.email} · ${stat}`;
   el.innerHTML = (S.user.photo ? `<img src="${esc(S.user.photo)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc((name[0] || '?').toUpperCase())}</i>`) + `<span>${esc(name)}</span>`;
 }
-function trackerCard() {
-  const wk = weekStartYmd(), e = new Date(parseYmd(wk)); e.setDate(e.getDate() + 6);
-  const logs = data.log.filter(l => l.date >= wk && l.date <= ymd(e)), mins = logs.reduce((t, l) => t + (+l.minutes || 0), 0), sk = streak();
-  return `<button type="button" class="sky-card tracker-card" data-act="go" data-id="tracker" aria-label="Abrir el Tracker">
-    <span class="sc-icon" aria-hidden="true">◔</span>
-    <span class="sc-main"><small>TRACKER · ESTA SEMANA</small><b>${logs.length ? `${logs.length} ${logs.length === 1 ? 'sesión' : 'sesiones'} · ${dur(mins)}` : 'Aún sin sesiones'}</b>
-      <small>${sk > 1 ? `Racha: ${sk} días seguidos` : 'Cada rato para ti cuenta'}</small></span>
-    <span class="sc-go" aria-hidden="true">→</span></button>`;
-}
 function skyCard() {
   const total = skyList().length, level = levelOf(total), into = total % STARS_PER_LEVEL;
   const cur = weekStats()[weekStartYmd()] || { tp: 0, h: 0, r: 0 };
