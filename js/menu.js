@@ -8,3 +8,6 @@ document.addEventListener('click', e => {
   if (inMenu) ui.menu = null; else if (!tog) { ui.menu = null; render(); }
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.menu) { ui.menu = null; render(); } });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button][data-act]') && !e.target.matches('button')) { e.preventDefault(); e.target.click(); }
+});

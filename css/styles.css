@@ -1460,3 +1460,24 @@ a.primary{display:inline-flex;align-items:center;text-decoration:none}
 .more-menu button{background:none;border:0;text-align:left;padding:11px 12px;min-height:44px;font:inherit;color:inherit;border-radius:10px;cursor:pointer}
 .more-menu button:hover,.more-menu button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .more-menu .danger{color:var(--danger)}
+/* v112 tocar para abrir */
+.pc-main.tap,.task-main.tap{cursor:pointer;border-radius:10px}.task-main.tap:focus-visible{outline-offset:3px}
+.task-panel{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;margin:-2px 0 8px;border:1px dashed var(--line);border-radius:14px;background:color-mix(in srgb,var(--paper) 70%,transparent)}
+.task-panel .text-button{min-height:40px}
+.edit-grid .check-fld .checks{display:flex;flex-wrap:wrap;gap:6px 14px;min-height:40px;align-items:center}
+/* v112 cuenta atrás */
+.cd-wrap{margin:0 0 14px}
+.cd-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cd-row::-webkit-scrollbar{display:none}
+.cd-li{flex:0 0 min(86%,360px);scroll-snap-align:start}.cd-li:only-child{flex-basis:100%}
+.cd-card{--cd:#9289B5;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--card-r,20px);color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--cd) 42%,var(--paper)),color-mix(in srgb,var(--cd) 14%,var(--paper)));box-shadow:var(--card-sh,0 6px 18px rgba(0,0,0,.12));overflow:hidden;min-height:128px}
+.cd-art{flex:0 0 112px;width:112px;height:84px;overflow:visible}
+.cd-txt{min-width:0}.cd-count{display:flex;align-items:baseline;gap:6px;line-height:1}
+.cd-n{font-size:46px;font-weight:700;letter-spacing:-1px}.cd-n.cd-today{font-size:30px}.cd-u{font-size:16px}
+.cd-txt h3{margin:6px 0 2px;font-size:18px;overflow-wrap:anywhere}.cd-txt p{margin:0;font-size:13px;opacity:.8}.cd-txt p::first-letter{text-transform:uppercase}
+.cd-float{animation:cdFloat 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.cd-float2{animation:cdFloat 5.5s ease-in-out -2s infinite;transform-box:fill-box;transform-origin:center}
+.cd-flame{animation:cdFlicker 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}.cd-sun{animation:cdPulse 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes cdFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes cdFlicker{0%,100%{transform:scale(1)}50%{transform:scale(1.15,.9)}}
+@keyframes cdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.cd-form{display:grid;gap:10px}
+.task-panel .primary{min-height:40px}

@@ -13,16 +13,17 @@ const taskSpaceOptions = keep => {
     + data.spaces.filter(s => !taskCatHidden(s.id) || (keep !== undefined && same(s.id, keep))).map(s => `<option value="${esc(s.id)}"${keep !== undefined && same(s.id, keep) ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
 };
 function taskEditForm(t) {
-  return `<div class="item editing"><form class="task-edit" data-form="task-edit-form" data-id="${esc(t.id)}">
+  return `<div class="item editing"><form class="task-edit" data-form="task-edit-form" data-id="${esc(t.id)}" autocomplete="off">
     <input class="field" name="name" value="${esc(t.name)}" required aria-label="Nombre de la tarea">
-    <div class="edit-row">
-      <select name="space" aria-label="Espacio">${taskSpaceOptions(t.spaceId || '')}</select>
-      <input class="field date" name="date" type="date" value="${esc(t.date || '')}" aria-label="Fecha" oninput="this.form.nodate.checked=!this.value">
-      <label class="check"><input type="checkbox" name="nodate"${t.date ? '' : ' checked'} onchange="if(this.checked)this.form.date.value=''"> Sin fecha</label>
-      ${minutesSelect(minOf(t))}${prioritySelect(prioOf(t))}${repeatSelect(t.repeat)}
-      <label class="check"><input type="checkbox" name="withsubs"${(t.subs || []).length || t.withSubs ? ' checked' : ''}> Con subtareas</label>
+    <div class="edit-grid">
+      <label class="fld"><span>Categoría</span><select name="space">${taskSpaceOptions(t.spaceId || '')}</select></label>
+      <label class="fld"><span>Fecha</span><input class="field date" name="date" type="date" value="${esc(t.date || '')}" oninput="this.form.nodate.checked=!this.value"></label>
+      <label class="fld"><span>Duración</span>${minutesSelect(minOf(t))}</label>
+      <label class="fld"><span>Prioridad</span>${prioritySelect(prioOf(t))}</label>
+      <label class="fld"><span>Repetir</span>${repeatSelect(t.repeat)}</label>
+      <label class="fld check-fld"><span>Opciones</span><span class="checks"><label class="check"><input type="checkbox" name="nodate"${t.date ? '' : ' checked'} onchange="if(this.checked)this.form.date.value=''"> Sin fecha</label><label class="check"><input type="checkbox" name="withsubs"${(t.subs || []).length || t.withSubs ? ' checked' : ''}> Con subtareas</label></span></label>
     </div>
-    <div class="card-actions"><button class="primary">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
+    <div class="card-actions"><button class="primary small">Guardar</button><button type="button" class="text-button" data-act="cancel-task-edit">Cancelar</button></div>
   </form></div>`;
 }
 function hobbyPlanForm(a) {
@@ -77,7 +78,7 @@ function askTimeForm(t) {
     <button type="button" class="text-button" data-act="actual-skip">Omitir</button></div></div>`;
 }
 function taskRow(t, showSpace = true, mv = false) {
-  if (ui.view === 'tasks' && same(ui.editTask, t.id)) return taskEditForm(t);
+  if (same(ui.editTask, t.id)) return taskEditForm(t);
   const sp = byId(data.spaces, t.spaceId);
   const meta = `<span class="chip-p p-${prioOf(t).toLowerCase()}">${prioOf(t)}</span>`
     + (minOf(t) ? `<span class="meta-t">⏱ ${dur(minOf(t))}</span>` : (!t.done && taskHistory(t.name, t.id) ? `<span class="meta-t est" title="${esc(histText(taskHistory(t.name, t.id)))}">≈ ${dur(taskHistory(t.name, t.id).med)}</span>` : ''))
@@ -94,13 +95,26 @@ function subsPanel(t) {
   return `<div class="subs-panel">${(t.subs || []).map(s => `<div class="sub-item"><input type="checkbox" data-sub="${esc(t.id)}|${esc(s.id)}" ${s.done ? 'checked' : ''} aria-label="${esc(s.text)}"><span class="${s.done ? 'done' : ''}">${esc(s.text)}</span><button type="button" class="icon-btn" data-act="sub-del" data-id="${esc(t.id)}|${esc(s.id)}" aria-label="Quitar subtarea">×</button></div>`).join('')}
     <form data-form="sub-form" data-id="${esc(t.id)}" class="form-row"><input class="field" name="text" placeholder="Añadir subtarea…" required autocomplete="off" aria-label="Nueva subtarea"><button class="primary small" aria-label="Añadir subtarea">+</button></form></div>`;
 }
+function taskSlot(t) {
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), len = minOf(t) || (taskHistory(t.name, t.id) || {}).med || 45;
+  const gap = dayInfo(today()).slots.find(x => x.kind === 'free' && x.e - Math.max(x.s, nowMin) >= Math.min(len, MIN_GAP));
+  if (!gap) return null;
+  const st = Math.ceil(Math.max(gap.s, nowMin) / 5) * 5;
+  return { st, en: Math.min(gap.e, st + len) };
+}
+function taskPanel(t) {
+  const slot = t.done ? null : taskSlot(t), open = !t.done && (ui.view === 'today' || ui.view === 'tasks');
+  return `<div class="item task-panel" role="group" aria-label="Acciones de la tarea">
+    ${open && slot ? `<button type="button" class="primary small" data-act="task-plan-now" data-id="${esc(t.id)}"><span>▦ Agendar hoy</span> ${fmtMin(slot.st)}–${fmtMin(slot.en)}</button>` : ''}
+    <button type="button" class="text-button" data-act="task-check" data-id="${esc(t.id)}">${t.done ? '↺ Marcar pendiente' : '✓ Hecha'}</button>
+    ${open ? `<button type="button" class="text-button" data-act="task-plan" data-id="${esc(t.id)}">${slot ? '🕒 Elegir otra hora' : '▦ Agendar'}</button>` : ''}
+    <button type="button" class="text-button" data-act="edit-task" data-id="${esc(t.id)}">✎ Editar</button>
+    ${t.date ? `<button type="button" class="text-button" data-act="ics-task" data-id="${esc(t.id)}">${calApp() === 'google' ? '📅 Añadir a Google Calendar' : '📅 Añadir a Calendario de Apple'}</button><button type="button" class="text-button" data-act="cd-from-task" data-id="${esc(t.id)}">⏳ Cuenta atrás</button>` : ''}
+    <button type="button" class="text-button danger" data-act="del-task" data-id="${esc(t.id)}">× Eliminar</button></div>`;
+}
 function taskRowMain(t, sp, meta, canPlan, open, mv) {
-  const tasksView = ui.view === 'tasks';
-  const acts = tasksView ? `<button class="icon-btn" data-act="edit-task" data-id="${esc(t.id)}" aria-label="Editar tarea" title="Editar tarea">✎</button>${moreMenu('t:' + t.id, [['task-focus', t.id, t.fw === weekStartYmd() ? 'Quitar de mi foco' : 'Poner en mi foco de la semana ⭐'], ...(canPlan ? [['task-plan', t.id, 'Ponerla en mi agenda']] : []), ...(t.date ? [['ics-task', t.id, calApp() === 'google' ? 'Añadir a Google Calendar' : 'Añadir a Calendario de Apple']] : []), ['del-task', t.id, 'Eliminar', 1]])}`
-    : (canPlan ? `<button class="text-button tp-btn tp-quick" data-act="task-plan" data-id="${esc(t.id)}" aria-label="Ponerla en mi agenda">▦ Agenda</button>` : '');
   return `<div class="item task-item"${mv ? ` data-ro-item="${esc(t.id)}"` : ''}>${mv ? '<span class="grip" data-ro-grip title="Arrastra para ordenar" aria-label="Arrastrar para ordenar">⋮⋮</span>' : ''}<input type="checkbox" data-task="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Hecha">
-    <div class="task-main"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div>
-    <div class="task-acts">${acts}</div></div>${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
+    <div class="task-main tap" role="button" tabindex="0" data-act="task-menu" data-id="${esc(t.id)}" aria-expanded="${open}"><span class="${t.done ? (ui.view === 'today' ? 'done-soft' : 'done') : ''}">${esc(t.name)}</span><div class="meta">${meta}</div></div></div>${open ? taskPanel(t) : ''}${same(ui.taskPlan, t.id) ? taskPlanForm(t) : ''}${same(ui.taskWork, t.id) && !t.done ? taskWorkForm(t) : ''}${same(ui.askTime, t.id) && t.done ? askTimeForm(t) : ''}`;
 }
 const REPEATS = [['', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']];
 const repeatSelect = v => `<select name="repeat" aria-label="Repetir">${REPEATS.map(([k, n]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;

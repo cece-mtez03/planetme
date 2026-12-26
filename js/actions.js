@@ -107,7 +107,13 @@ const actions = {
     const nb = $(`[data-act="task-move"][data-id="${CSS.escape(String(id))}"][data-dir="${b.dataset.dir}"]`); if (nb) nb.focus();
   },
   'task-auto': id => { spaceList(byId(data.spaces, id) || null).forEach(t => { delete t.ord; }); save(); render(); },
-  'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; render(); },
+  'task-check': id => { ui.taskMenu = null; const c = document.querySelector(`input[data-task="${CSS.escape(String(id))}"]`); if (c) c.click(); },
+  'task-plan-now': id => {
+    const t = byId(data.tasks, id), sl = t && taskSlot(t); if (!sl) return;
+    data.plan.push({ id: uid(), date: today(), start: fmtMin(sl.st), end: fmtMin(sl.en), kind: 'task', refId: t.id, text: t.name, done: false });
+    ui.taskMenu = null; save(); render(); toast(`«${t.name}» está en tu agenda de hoy de ${fmtMin(sl.st)} a ${fmtMin(sl.en)}.`);
+  },
+  'task-menu': id => { ui.taskMenu = same(ui.taskMenu, id) ? null : id; ui.taskPlan = null; render(); },
   'hobby-menu': id => { ui.hobbyMenu = same(ui.hobbyMenu, id) ? null : id; render(); },
   'del-task': id => { ui.taskMenu = null; data.tasks = data.tasks.filter(t => !same(t.id, id)); save(); render(); },
   'open-cats': () => { ui.prev = ui.view; page('settings'); ui.settingsSec = 'cats'; render(); },
